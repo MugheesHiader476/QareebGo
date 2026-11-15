@@ -1,0 +1,25 @@
+@import 'tailwindcss';
+@import 'preline/variants.css';
+@import 'preline/theme.css';
+/* QareebGo colours, radii, type and shadows (packages/design-tokens) */
+@import '@qareebgo/design-tokens/theme.css';
+@source "../node_modules/preline/dist/*.js";
+@plugin "@tailwindcss/forms" {
+	strategy: 'class';
+}
+
+@layer base {
+	html {
+		-webkit-font-smoothing: antialiased;
+	}
+	body {
+		background: var(--color-surface-soft);
+		color: var(--color-ink);
+		font-family: var(--font-sans);
+		font-size: 15px;
+	}
+	:focus-visible {
+		outline: 2px solid var(--color-brand-600);
+		outline-offset: 2px;
+	}
+}

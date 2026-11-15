@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="300 230 580 580" role="img" aria-label="QareebGo"><title>QareebGo</title><g id="symbol">
+	<defs><clipPath id="pin-inside"><path d="M668 722 L542.3 587.4 A172 172 0 1 1 793.7 587.4 Z"/></clipPath></defs>
+	<g fill="none" stroke="#16921B" stroke-width="30" stroke-linecap="round">
+		<path d="M397 532 H462"/><path d="M338 582 H492"/><path d="M409 636 H533"/>
+	</g>
+	<path d="M668 722 L542.3 587.4 A172 172 0 1 1 793.7 587.4 Z" fill="#FFFFFF"/>
+	<g clip-path="url(#pin-inside)">
+		<g stroke="#16921B" stroke-width="14" stroke-linecap="round">
+			<path d="M586 470 V720"/><path d="M764 470 V720"/>
+		</g>
+		<rect x="637" y="524" width="62" height="84" rx="4" fill="#222F2C"/>
+	</g>
+	<path d="M575 388 L762 388 L805 460 A27 27 0 0 1 751 460 A27 27 0 0 1 697 460 A27 27 0 0 1 643 460 A27 27 0 0 1 589 460 A27 27 0 0 1 535 460 Z" fill="#16921B" stroke="#16921B" stroke-width="12" stroke-linejoin="round"/>
+	<path d="M619.2 402 L643.0 402 L636.0 460 A20.0 20.0 0 0 1 596.0 460 Z" fill="#FFFFFF"/>
+	<path d="M694.0 402 L717.8 402 L744.0 460 A20.0 20.0 0 0 1 704.0 460 Z" fill="#FFFFFF"/>
+	<path d="M668 722 L542.3 587.4 A172 172 0 1 1 793.7 587.4 Z" fill="none" stroke="#16921B" stroke-width="36" stroke-linejoin="round"/>
+	<g fill="#FFFFFF" stroke="#222F2C" stroke-width="26">
+		<circle cx="556" cy="716" r="27"/><circle cx="756" cy="716" r="27"/>
+	</g>
+</g></svg>

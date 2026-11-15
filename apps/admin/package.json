@@ -1,6 +1,42 @@
 {
 	"name": "@qareebgo/admin",
-	"version": "0.0.0",
+	"version": "0.1.0",
 	"private": true,
-	"description": "Admin panel for QareebGo staff (Next.js + Tailwind v4 + Preline UI)."
+	"description": "Staff-only QareebGo admin panel (Next.js + Tailwind v4 + Preline). Used on a computer, never by customers.",
+	"type": "module",
+	"scripts": {
+		"dev": "next dev --hostname 127.0.0.1 --port 3100",
+		"build": "next build",
+		"start": "next start --hostname 127.0.0.1 --port 3100",
+		"typecheck": "next typegen && tsc --noEmit",
+		"lint": "eslint . --max-warnings=0"
+	},
+	"engines": {
+		"node": ">=22.12.0"
+	},
+	"dependencies": {
+		"@qareebgo/design-tokens": "workspace:*",
+		"@qareebgo/shared": "workspace:*",
+		"jose": "6.2.17",
+		"next": "16.4.6",
+		"preline": "5.1.0",
+		"qrcode": "1.5.4",
+		"react": "19.3.1",
+		"react-dom": "19.3.1",
+		"server-only": "0.0.1",
+		"zod": "4.6.7"
+	},
+	"devDependencies": {
+		"@qareebgo/config": "workspace:*",
+		"@tailwindcss/forms": "0.5.11",
+		"@tailwindcss/postcss": "4.3.5",
+		"@types/node": "24.19.2",
+		"@types/qrcode": "1.5.6",
+		"@types/react": "19.3.0",
+		"@types/react-dom": "19.3.0",
+		"eslint": "9.39.5",
+		"prettier": "3.10.1",
+		"tailwindcss": "4.3.5",
+		"typescript": "5.9.3"
+	}
 }
