@@ -1,0 +1,14 @@
+{
+	"name": "@qareebgo/brand",
+	"version": "0.0.0",
+	"private": true,
+	"description": "QareebGo logo SVGs, app/store icons and export scripts.",
+	"scripts": {
+		"build:svg": "python3 scripts/build_logo.py",
+		"export:png": "node scripts/export_png.mjs",
+		"sync:web": "cp qareebgo-symbol.svg qareebgo-logo-horizontal.svg qareebgo-logo-stacked.svg ../../apps/web/public/brand/ && cp qareebgo-symbol.svg ../../apps/web/app/icon.svg"
+	},
+	"devDependencies": {
+		"@resvg/resvg-js": "2.6.2"
+	}
+}

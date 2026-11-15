@@ -15,7 +15,7 @@ TypeScript everywhere, `strict: true`.
 | Local state | Zustand (basket, current mode, settings) | Tiny, simple |
 | Storage | `react-native-mmkv` (cache), `expo-secure-store` (tokens) | Fast; tokens in Android Keystore |
 | Forms | react-hook-form + Zod (schemas from `packages/shared`) | Same validation as server |
-| Styling | NativeWind (Tailwind for RN) | Same mental model as the existing Tailwind/Preline web app |
+| Styling | NativeWind (Tailwind for RN) + `@qareebgo/design-tokens` | Same Tailwind class mental model as the web template. **Preline UI itself cannot run in the app** (it is HTML + browser JavaScript); its look is re-created with native components — see [10 §0](10-mobile-app-ux.md) |
 | i18n | i18next + react-i18next, `I18nManager` for RTL | Urdu RTL + English |
 | Fonts | Noto Nastaliq Urdu (headings optional) + Noto Sans Arabic/Naskh for body, Inter for Latin | Nastaliq is beautiful but heavy & slow — use Naskh-style for dense UI |
 | Images | `expo-image` (disk cache, WebP) | Low data |

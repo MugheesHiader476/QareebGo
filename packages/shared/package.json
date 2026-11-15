@@ -1,0 +1,6 @@
+{
+	"name": "@qareebgo/shared",
+	"version": "0.0.0",
+	"private": true,
+	"description": "Shared Zod schemas, enums, money helpers, state machines and text normalisation used by API and apps."
+}

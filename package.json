@@ -1,33 +1,22 @@
 {
 	"name": "qareebgo",
-	"version": "0.1.0",
 	"private": true,
-	"scripts": {
-		"dev": "next dev --hostname 127.0.0.1",
-		"build": "next build",
-		"start": "next start --hostname 127.0.0.1",
-		"typecheck": "next typegen && tsc --noEmit",
-		"lint": "eslint . --max-warnings=0"
-	},
-	"dependencies": {
-		"next": "~16.4.6",
-		"preline": "~5.1.0",
-		"react": "~19.3.1",
-		"react-dom": "~19.3.1"
-	},
-	"devDependencies": {
-		"@tailwindcss/forms": "~0.5.11",
-		"@tailwindcss/postcss": "~4.3.5",
-		"@types/node": "^24.19.2",
-		"@types/react": "~19.3.0",
-		"@types/react-dom": "~19.3.0",
-		"eslint": "~9.39.5",
-		"eslint-config-next": "~16.4.6",
-		"tailwindcss": "~4.3.5",
-		"typescript": "~5.9.3"
-	},
+	"description": "QareebGo — district marketplace (Android app, API, admin panel, website)",
+	"packageManager": "pnpm@11.24.0",
 	"engines": {
 		"node": ">=20.9.0",
-		"npm": ">=10"
+		"pnpm": ">=11"
+	},
+	"scripts": {
+		"dev": "turbo run dev",
+		"dev:web": "turbo run dev --filter=@qareebgo/web",
+		"build": "turbo run build",
+		"lint": "turbo run lint",
+		"typecheck": "turbo run typecheck",
+		"test": "turbo run test",
+		"check": "turbo run lint typecheck test build"
+	},
+	"devDependencies": {
+		"turbo": "2.11.11"
 	}
 }

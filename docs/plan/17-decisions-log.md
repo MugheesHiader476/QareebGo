@@ -26,6 +26,9 @@ the choice, and why. Add new entries at the bottom; never delete old ones.
 | D-017 | Default commission 5 % of items, 15 % of delivery fee; fee table per vehicle | Proposed | Placeholder numbers; tune with local market (Q-02, Q-03) |
 | D-018 | Product name is **QareebGo** everywhere (Play Store, app, web, SMS sender). Logo redrawn as vector with the correct wordmark; assets in `brand/` (→ `packages/brand/` after task 0.2) | Accepted (owner, answers Q-04) | Supplied artwork said "QasbaGo" |
 | D-019 | One root `.gitignore` for the monorepo; env files, keystores, Firebase/Play credentials and Expo-generated `android/`/`ios/` are never committed | Accepted | Secrets come from EAS/CI secrets |
+| D-020 | The Android app is built natively (Expo/React Native). The Preline web template is a **visual reference only** — not wrapped in a WebView/Capacitor. Preline stays in `apps/web` and `apps/admin` | Accepted (owner clarified the template is web-based but the product is an app) | Wrapped web apps are slow on low-end phones and can't reliably do loud order alerts, rider foreground location, offline use or SMS auto-fill |
+| D-021 | Shared design tokens package (`packages/design-tokens`) feeds Tailwind v4 (web/admin) and NativeWind (mobile) | Accepted | One look across web and app; change colours in one place |
+| D-022 | Brand assets live in `packages/brand` (moved from `brand/` in task 0.2) | Accepted | Every app imports the same logo files |
 
 ## Assumptions (correct them if wrong)
 - A-01 Launch in **one district in Pakistan**; currency PKR; timezone Asia/Karachi.

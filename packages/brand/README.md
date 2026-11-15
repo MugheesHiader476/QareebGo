@@ -17,9 +17,8 @@ The product name is **QareebGo** (one word, capital Q and G). Never "QasbaGo" or
 | `png/qareebgo-logo-*.png` | Raster logos for places that can't take SVG |
 | `archive/original-logo-qasbago.png` | The originally supplied artwork with the wrong name. Reference only — do not use |
 
-The website uses copies in `public/brand/` and `app/icon.svg` / `app/apple-icon.png`.
-The mobile app (roadmap task 1.10) should copy from `png/`. When the monorepo exists (task 0.2),
-move this folder to `packages/brand/` so every app imports the same files.
+The website uses copies in `apps/web/public/brand/` and `apps/web/app/icon.svg` / `apple-icon.png`
+(`pnpm --filter @qareebgo/brand sync:web` refreshes them). The mobile app (task 1.10) uses `png/`.
 
 ## Colours
 
@@ -35,10 +34,9 @@ Wordmark font: Noto Sans ExtraBold (SIL Open Font License), converted to outline
 ## Regenerating
 
 ```bash
-# from qareebgo/
-python -m pip install fonttools          # once
-python brand/scripts/build_logo.py       # rebuilds the three SVGs
-npm i --no-save @resvg/resvg-js          # once (until the monorepo adds it)
-node brand/scripts/export_png.mjs        # rebuilds png/
-cp brand/qareebgo-*.svg public/brand/ && cp brand/qareebgo-symbol.svg app/icon.svg
+# from the monorepo root
+python3 -m pip install fonttools                 # once (for build:svg)
+pnpm --filter @qareebgo/brand build:svg          # rebuild the three SVGs
+pnpm --filter @qareebgo/brand export:png         # rebuild png/
+pnpm --filter @qareebgo/brand sync:web           # copy SVGs into apps/web
 ```

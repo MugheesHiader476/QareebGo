@@ -12,7 +12,7 @@ Legend: **Docs** = what to read first. **AC** = acceptance criteria.
 
 - [x] **0.1 Own repository.** `qareebgo/` currently sits untracked inside a Preline UI clone. Make `qareebgo/` its own git repo (`git init`, first commit of the existing site + docs), create the remote (GitHub, private). Do not modify the parent Preline repo.
   AC: `git -C qareebgo log` shows history; parent repo untouched.
-- [ ] **0.2 Monorepo skeleton.** pnpm workspaces + Turborepo. Move the existing Next.js site to `apps/web` (keep it working). Create `apps/api`, `apps/admin`, `apps/mobile`, `packages/shared`, `packages/config`, `packages/api-client`, `packages/category-seed`. Move `brand/` to `packages/brand/` (add `@resvg/resvg-js` as a dev dependency for `export_png.mjs`).
+- [x] **0.2 Monorepo skeleton.** pnpm workspaces + Turborepo. Move the existing Next.js site to `apps/web` (keep it working). Create `apps/api`, `apps/admin`, `apps/mobile`, `packages/shared`, `packages/config`, `packages/api-client`, `packages/category-seed`. Move `brand/` to `packages/brand/` (add `@resvg/resvg-js` as a dev dependency for `export_png.mjs`).
   Docs: 02 §3, 03 §6. AC: `pnpm install && pnpm turbo build` succeeds; `apps/web` runs as before.
 - [ ] **0.3 Shared tooling.** ESLint flat config, Prettier (tabs, single quotes), tsconfig bases, Husky + lint-staged, commitlint.
 - [ ] **0.4 Local infra.** `infra/docker/docker-compose.dev.yml` with PostGIS, Redis, MinIO (+ bucket init), Mailpit; `.env.example` per app.
@@ -20,6 +20,8 @@ Legend: **Docs** = what to read first. **AC** = acceptance criteria.
 - [ ] **0.5 `packages/shared` base.** Enums (04), money utils (`toPaisa`, `formatPKR`, commission & fee calculators with tests), text normaliser (07 §2.1), state-machine tables (08 §1–2) with tests, Zod schema conventions, i18n key structure.
   AC: 90 % coverage; used by api and mobile builds.
 - [ ] **0.6 CI pipeline.** GitHub Actions per 14 §7 (without deploy yet).
+- [ ] **0.7 Design tokens (web → app).** Extract colours, fonts, radii, spacing, shadows from `apps/web/app/globals.css` into `packages/design-tokens` (TypeScript source of truth + generated Tailwind v4 `@theme` CSS for web/admin + NativeWind theme object for mobile). Web switches to the generated CSS with no visual change.
+  Docs: 10 §0. AC: one colour change in tokens updates web and mobile; web screenshots unchanged.
 
 ## M1 — Backend core & accounts
 
@@ -34,7 +36,7 @@ Legend: **Docs** = what to read first. **AC** = acceptance criteria.
 - [ ] **1.7 Admin auth & audit.** admin_users, argon2id, TOTP, admin JWT, permission matrix (05 §3), audit interceptor.
 - [ ] **1.8 Geo module.** Districts, service areas, `/geo/resolve`, addresses CRUD.
 - [ ] **1.9 Admin panel scaffold** *(parallel after 1.7)*. Next.js + Preline layout, login + TOTP, session cookie via route handlers, role-based sidebar, audit log page.
-- [ ] **1.10 Mobile app scaffold** *(parallel)*. Expo + Expo Router + NativeWind + i18next (ur/en, RTL) + TanStack Query + SecureStore token storage + api-client + Sentry; onboarding screens: language → phone → OTP → name → location. Mode switcher shell with empty Buyer/Shop/Rider tabs.
+- [ ] **1.10 Mobile app scaffold** *(parallel)*. Expo + Expo Router + NativeWind (themed from `packages/design-tokens`) + i18next (ur/en, RTL) + TanStack Query + SecureStore token storage + api-client + Sentry; native base components converted from the web template per 10 §0 (Button, Card, ProductCard, BottomSheet, Stepper, Chip, Header, Tabs); onboarding screens: language → phone → OTP → name → location. Mode switcher shell with empty Buyer/Shop/Rider tabs.
   App name "QareebGo"; icon, adaptive icon (foreground + monochrome) and splash from `packages/brand/png/` (see `brand/README.md`).
   AC: login works against local API on a physical low-end Android device; RTL correct.
 

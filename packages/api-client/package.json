@@ -1,0 +1,6 @@
+{
+	"name": "@qareebgo/api-client",
+	"version": "0.0.0",
+	"private": true,
+	"description": "Typed API client + TanStack Query hooks generated from the API's OpenAPI spec (orval)."
+}

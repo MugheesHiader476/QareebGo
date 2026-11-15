@@ -1,5 +1,47 @@
 # 10 — Mobile App UX (rural-first)
 
+## 0. From the web template to a real app (read this first)
+
+The current QareebGo design is a **website template** (Next.js + Tailwind + Preline UI).
+The product is an **Android app**. These are different technologies:
+
+| | Web template (today) | Android app (what we ship) |
+|---|---|---|
+| Runs in | A browser | Natively on the phone (React Native) |
+| UI building blocks | HTML `div`, `button`, CSS | Native `View`, `Text`, `Pressable`, `FlatList` |
+| Preline UI (dropdowns, drawers, accordions) | Works | **Does not work** — it needs a browser DOM |
+| Tailwind classes | Tailwind CSS v4 | NativeWind (Tailwind classes compiled to native styles) |
+| Phone features (push, GPS in background, camera, SMS auto-fill) | Limited | Full access |
+
+**Decision (D-020):** the app is built natively with Expo/React Native, **not** by wrapping the
+website in a WebView/Capacitor shell. Wrapped websites are slow on 2 GB phones, work poorly
+offline, and can't reliably do loud order alerts, foreground location for riders, or
+SMS auto-fill — all core to QareebGo. The web template is used as the **visual reference**:
+
+1. **Design tokens** (task 0.7): colours, fonts, radii, spacing, shadows are moved out of
+   `apps/web/app/globals.css` into `packages/design-tokens`; both the website (Tailwind v4 `@theme`)
+   and the app (NativeWind theme) read the same values.
+2. **Component conversion**: each web pattern gets a native equivalent in `apps/mobile/components`:
+
+| Web template piece | Native app version |
+|---|---|
+| Top header + desktop nav links | Bottom tab bar (Home, Categories, Basket, Orders, Account) |
+| Preline location **dropdown** | Bottom sheet with district/area list + "Use my location" |
+| Preline basket **offcanvas drawer** | Basket tab screen with sticky checkout button |
+| Preline sort **dropdown** | Bottom sheet with radio options |
+| Preline **accordion** (FAQ) | Native collapsible rows (Reanimated layout animation) |
+| Hero section with big image | Compact home banner card (smaller image to save data) |
+| Category chips row | Horizontal scroll of picture tiles |
+| Product card grid (CSS grid) | 2-column `FlashList` product cards with − qty + stepper |
+| Search input + filter bar | Search screen with recent searches, filter bottom sheet |
+| Footer | Account tab (help, privacy, language, delete account) |
+| Hover effects | Pressed states + light haptics (no hover on phones) |
+
+3. The website (`apps/web`) keeps Preline and stays the marketing/legal site; the admin panel
+   (`apps/admin`) also uses Preline. Only those two use Preline.
+
+## Modes
+
 One Android app, three **modes**: Buyer (default), My Shop, Rider. A user who has
 a shop or rider role sees a mode switcher on the Account tab; the app remembers
 the last mode. Each mode has its own bottom tabs and colour accent so users always
@@ -19,7 +61,7 @@ know where they are.
 10. **Trust signals.** "Verified shop ✓" / "Verified rider ✓" badges, rider photo and number plate, OTP explanation ("Give this code only when you receive your parcel").
 
 ### Visual system
-- Reuse QareebGo brand from the existing web app (logo, primary green, warm orange accent) mapped to NativeWind tokens in `apps/mobile/theme`.
+- Colours, radii, spacing and font sizes come from `packages/design-tokens` (extracted from the web template's `globals.css`), so the app and website look like one product. Logo and icons from `packages/brand`.
 - Mode accents: Buyer = brand green, Shop = blue, Rider = orange.
 - Status colours: pending = amber, in progress = blue, done = green, problem = red — always paired with an icon & word.
 - Fonts: Noto Naskh Arabic (Urdu UI), Inter (English). Line height for Urdu ≥ 1.6.

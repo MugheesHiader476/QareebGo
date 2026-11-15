@@ -21,7 +21,7 @@ Your job is to implement them faithfully, not to redesign them.
 5. **Implement** following the conventions below. Shared types, enums, Zod schemas, money math and
    state machines go in `packages/shared` first, then API, then clients.
 6. **Verify** against the task's AC and the Definition of Done (`15-testing-and-quality.md` §2):
-   `pnpm turbo lint typecheck test` (or the web-demo `npm` scripts before task 0.2).
+   `pnpm check` (Turborepo: lint, typecheck, test, build).
 7. **Update the plan:** tick the roadmap checkbox; if anything differs from the docs, edit the doc and
    append a `D-xxx` row to the decisions log; update "Current state" in `CLAUDE.md` when a milestone lands.
 
@@ -47,7 +47,8 @@ Your job is to implement them faithfully, not to redesign them.
 
 ## Conventions (summary — docs are authoritative)
 
-- **Monorepo:** `apps/{api,mobile,admin,web}`, `packages/{shared,api-client,config,category-seed}`, `infra/`.
+- **Monorepo:** `apps/{api,mobile,admin,web}`, `packages/{shared,api-client,config,category-seed,design-tokens,brand}`, `infra/`. Package names `@qareebgo/<folder>`.
+- **Web template → app:** the mobile app is native (Expo); never import Preline or web components into `apps/mobile` — convert per `10-mobile-app-ux.md` §0.
 - **API module boundaries:** a module only touches its own tables (table ownership in `02-architecture.md` §2); cross-module = exported service or domain event.
 - **IDs:** UUIDv7. **Money:** `bigint` paisa, `*_paisa`. **Rates:** `*_bps`. **Time:** UTC in DB, `Asia/Karachi` in UI.
 - **Errors:** `{ error: { code, message, details, requestId } }`; 404 for not-found *and* not-yours; 409 for state conflicts.
@@ -57,7 +58,7 @@ Your job is to implement them faithfully, not to redesign them.
 - **Every external service** behind an interface with a fake implementation for local/tests.
 - **Mobile:** strings via i18next (`ur` default, `en`), RTL-safe styles (`start`/`end`, not `left`/`right`), touch targets ≥ 48 dp, loading/empty/error/offline states, `FLAG_SECURE` on OTP/code/KYC screens.
 - **Formatting:** Prettier with tabs and single quotes (matches existing code).
-- **Brand:** name is always "QareebGo". Use logo files and colours from `brand/` (later `packages/brand/`) per `brand/README.md`; never the archived "QasbaGo" image.
+- **Brand:** name is always "QareebGo". Use logo files and colours from `packages/brand/` per `packages/brand/README.md`; never the archived "QasbaGo" image.
 - **Git hygiene:** new tooling outputs, generated folders or secret files get a rule in the root `.gitignore` in the same change.
 
 ## Red lines (stop and ask if a request conflicts with these)

@@ -17,11 +17,13 @@ which tells you which plan docs to read for the task and the rules to follow.
 
 ## Current state (update this section as milestones land)
 
-- Only the web demo exists: Next.js + Tailwind v4 + Preline at the root of this folder
-  (sample catalog, in-memory basket, no backend). See `README.md`.
-- This folder is its own git repository (branch `main`, task 0.1 done). It sits inside a Preline UI clone (`../`) on disk — never commit QareebGo work into that parent repository; always run git from this folder.
-- Roadmap task 0.2 moves the site to `apps/web` and creates the monorepo.
-- Brand: the product name is **QareebGo** (never "QasbaGo"). Logo sources, colours and exports are in `brand/` — read `brand/README.md` before using any logo or brand colour.
+- pnpm + Turborepo monorepo (task 0.2 done). Only `apps/web` has real code: the Next.js + Tailwind v4 + Preline
+  website (sample catalog, in-memory basket, no backend). Other `apps/*` and `packages/*` are placeholders whose
+  README names the roadmap task that builds them.
+- The product is a **native Android app** (`apps/mobile`, Expo). The Preline web template is only the visual
+  reference — Preline cannot run in React Native. Follow `docs/plan/10-mobile-app-ux.md` §0 when converting web UI to app UI.
+- This folder is its own git repository (remote `origin` = github.com/MugheesHiader476/QareebGo, branch `main`). It sits inside a Preline UI clone (`../`) on disk — never commit QareebGo work into that parent repository; always run git from this folder.
+- Brand: the product name is **QareebGo** (never "QasbaGo"). Logo sources, colours and exports are in `packages/brand/` — read `packages/brand/README.md` before using any logo or brand colour.
 - `.gitignore` at this folder's root covers the whole future monorepo; extend it (don't add per-app ignore files) when new tooling appears.
 
 ## Target stack (details in docs/plan/03-tech-stack.md)
@@ -42,14 +44,16 @@ pnpm + Turborepo monorepo · `apps/api` NestJS + Prisma + PostgreSQL/PostGIS + R
 8. LLM output (category suggestion) is only accepted if it matches the active category allow-list.
 9. Library APIs change: read current docs (Context7 or official docs) before coding against a library. For anything using Claude/Anthropic APIs, load the `claude-api` skill first.
 
-## Commands (web demo today)
+## Commands (from this folder)
 
 ```bash
-npm ci && npm run dev        # dev server on 127.0.0.1
-npm run typecheck && npm run lint && npm run build
+pnpm install                 # all workspaces
+pnpm dev:web                 # website on 127.0.0.1
+pnpm check                   # lint + typecheck + test + build via Turborepo
+pnpm --filter <package> <script>   # e.g. pnpm --filter @qareebgo/web build
 ```
-After task 0.2 these become `pnpm install`, `pnpm dev`, `pnpm turbo lint typecheck test build` — update this section then.
+Add dependencies to the package that uses them (`pnpm --filter @qareebgo/web add x`), never to the root except tooling (`pnpm add -Dw`).
 
-## Next.js-specific rules
+## Next.js-specific rules (apps/web, apps/admin)
 
-@AGENTS.md
+@apps/web/AGENTS.md

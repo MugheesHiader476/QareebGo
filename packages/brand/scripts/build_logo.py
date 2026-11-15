@@ -1,7 +1,7 @@
 """Build QareebGo logo assets (SVG) from vector shapes + Noto Sans ExtraBold glyph outlines.
 
-Usage (needs fontTools):  python brand/scripts/build_logo.py
-Writes SVGs into brand/. PNG exports are made by brand/scripts/export_png.sh.
+Usage (needs fontTools):  pnpm --filter @qareebgo/brand build:svg
+Writes SVGs into packages/brand/. PNG exports: scripts/export_png.mjs.
 
 The symbol is a vector redraw of the original supplied artwork (pin + shop + speed
 lines + wheels). The wordmark text is converted to paths so it renders identically

@@ -93,7 +93,9 @@ qareebgo/                      ← its own git repository (see roadmap task 0.1)
 │   ├── shared/                Zod schemas, enums, state machines, money utils, i18n keys
 │   ├── api-client/            Generated typed client + TanStack Query hooks (from OpenAPI)
 │   ├── config/                eslint, tsconfig, prettier presets
-│   └── category-seed/         Category tree + keyword dictionary (JSON) + seed script
+│   ├── category-seed/         Category tree + keyword dictionary (JSON) + seed script
+│   ├── design-tokens/         Colours, fonts, radii, spacing → Tailwind v4 (web/admin) + NativeWind (mobile)
+│   └── brand/                 Logo SVGs, app/store icons, export scripts
 ├── infra/
 │   ├── docker/                Dockerfiles, docker-compose.dev.yml
 │   ├── terraform/             (stage 2) cloud resources

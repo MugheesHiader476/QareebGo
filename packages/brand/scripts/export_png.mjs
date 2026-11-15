@@ -1,7 +1,5 @@
 // Export PNG versions of the QareebGo logo for stores, the mobile app and the web.
-// Usage (from qareebgo/):
-//   npm i --no-save @resvg/resvg-js   (until the monorepo adds it as a dev dependency)
-//   node brand/scripts/export_png.mjs
+// Usage: pnpm --filter @qareebgo/brand export:png
 import { Resvg } from '@resvg/resvg-js';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
