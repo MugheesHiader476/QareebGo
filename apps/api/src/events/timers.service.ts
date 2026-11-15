@@ -4,7 +4,8 @@
  * Redis is not a source of truth (docs/plan/14 §5): if delayed jobs are lost, each feature
  * registers a reconciler that looks at the DATABASE and re-schedules what is missing. The
  * worker runs all reconcilers on start and every 5 minutes. Timer job ids are deterministic
- * (`<timer>:<entityId>:<version>`), so re-scheduling an existing timer is a no-op.
+ * (`<timer>.<entityId>.<version>`), so re-scheduling an existing timer is a no-op.
+ * (BullMQ forbids `:` in custom job ids, hence the dots.)
  */
 import { Injectable, Logger } from '@nestjs/common';
 import { QUEUES, QueueService } from '../queue/queue.service.js';
@@ -20,7 +21,7 @@ export type TimerHandler = (job: TimerJob) => Promise<void> | void;
 export type TimerReconciler = () => Promise<number>;
 
 export const timerJobId = (timer: string, entityId: string, version: number) =>
-	`${timer}:${entityId}:${version}`;
+	`${timer}.${entityId}.${version}`;
 
 @Injectable()
 export class TimersService {

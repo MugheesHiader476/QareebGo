@@ -12,6 +12,8 @@ process.env.DATABASE_URL = testDb;
 process.env.REDIS_URL =
 	(process.env.REDIS_URL ?? 'redis://127.0.0.1:63790').replace(/\/\d+$/, '') + '/15';
 process.env.NODE_ENV = 'test';
+// Tests upload from this computer, so signed links point at the local storage port.
+process.env.S3_PUBLIC_ENDPOINT = process.env.S3_ENDPOINT ?? 'http://127.0.0.1:9000';
 process.env.LOG_LEVEL = 'silent';
 process.env.LOG_PRETTY = 'false';
 process.env.DEV_FIXED_OTP = '123456';

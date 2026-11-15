@@ -12,6 +12,7 @@ import {
 	type OnApplicationShutdown,
 } from '@nestjs/common';
 import { EventBus } from '../events/event-bus.js';
+import { FilesService } from '../files/files.service.js';
 import { OutboxRelay, type PublishedEvent } from '../events/outbox.service.js';
 import { type TimerJob, TimersService } from '../events/timers.service.js';
 import { QUEUES, QueueService } from '../queue/queue.service.js';
@@ -31,12 +32,18 @@ export class WorkerService implements OnApplicationBootstrap, OnApplicationShutd
 		private readonly bus: EventBus,
 		private readonly timers: TimersService,
 		private readonly maintenance: MaintenanceService,
+		private readonly files: FilesService,
 	) {}
 
 	async onApplicationBootstrap(): Promise<void> {
 		this.queues.work(QUEUES.events, (job) => this.bus.dispatch(job.data as PublishedEvent), 10);
 		this.queues.work(QUEUES.timers, (job) => this.timers.fire(job.data as TimerJob), 10);
 		this.queues.work(QUEUES.maintenance, (job) => this.runMaintenance(job.name), 1);
+		this.queues.work(
+			QUEUES.images,
+			(job) => this.files.processUpload((job.data as { fileId: string }).fileId),
+			2,
+		);
 
 		const maintenance = this.queues.queue(QUEUES.maintenance);
 		await maintenance.upsertJobScheduler(

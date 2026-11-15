@@ -35,6 +35,7 @@
 		"@qareebgo/shared": "workspace:*",
 		"argon2": "0.45.2",
 		"bullmq": "6.7.6",
+		"exif-reader": "2.0.3",
 		"file-type": "22.3.0",
 		"helmet": "8.3.0",
 		"ioredis": "6.0.0",

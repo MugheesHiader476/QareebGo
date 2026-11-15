@@ -50,7 +50,7 @@ export class QueueService implements OnModuleDestroy {
 		return queue;
 	}
 
-	/** Adds a job. Pass `jobId` to make re-adding the same job a no-op. */
+	/** Adds a job. Pass `jobId` to make re-adding the same job a no-op (no `:` allowed in ids). */
 	add(name: QueueName, jobName: string, data: unknown, options: JobsOptions = {}) {
 		return this.queue(name).add(jobName, data, options);
 	}
