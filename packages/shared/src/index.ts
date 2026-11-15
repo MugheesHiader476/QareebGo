@@ -21,3 +21,5 @@ export * from './text/identity';
 export * from './schemas/common';
 
 export * from './i18n';
+
+export * from './contracts/auth';

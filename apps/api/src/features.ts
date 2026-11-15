@@ -2,6 +2,7 @@
  * Feature modules loaded by BOTH the API and the worker, so event/timer handlers registered in
  * a module's onModuleInit are available in the worker. Add new feature modules here.
  */
+import { AuthModule } from './auth/auth.module.js';
 import { HealthModule } from './health/health.controller.js';
 
-export const FEATURE_MODULES = [HealthModule];
+export const FEATURE_MODULES = [HealthModule, AuthModule];
