@@ -1,0 +1,57 @@
+/**
+ * Applies HTTP-level settings to the Nest app. Shared by main.ts and the integration tests,
+ * so tests exercise exactly what production runs.
+ */
+import { RequestMethod, type INestApplication } from '@nestjs/common';
+import type { NestExpressApplication } from '@nestjs/platform-express';
+import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+import helmet from 'helmet';
+import { Logger } from 'nestjs-pino';
+import { AllExceptionsFilter } from './common/http-exception.filter.js';
+import { ENV } from './config/config.module.js';
+import { apiDocsEnabled, type Env } from './config/env.js';
+
+export const API_PREFIX = 'v1';
+
+export function configureApp(app: NestExpressApplication): INestApplication {
+	const env = app.get<Env>(ENV);
+	app.useLogger(app.get(Logger));
+	app.set('trust proxy', 1); // behind Cloudflare / load balancer
+	app.disable('x-powered-by');
+	// Uploads go straight to file storage, so request bodies stay small (docs/plan/13 §2).
+	app.useBodyParser('json', { limit: '100kb' });
+	app.use(
+		helmet({
+			contentSecurityPolicy: apiDocsEnabled(env) ? false : undefined,
+			crossOriginResourcePolicy: { policy: 'same-site' },
+		}),
+	);
+	// Only the staff admin panel calls the API from a browser; the Android app does not need CORS.
+	app.enableCors({
+		origin: env.CORS_ORIGINS.length ? env.CORS_ORIGINS : false,
+		credentials: false,
+		exposedHeaders: ['X-Request-Id', 'Retry-After'],
+	});
+	app.setGlobalPrefix(API_PREFIX, {
+		exclude: [
+			{ path: 'health/live', method: RequestMethod.GET },
+			{ path: 'health/ready', method: RequestMethod.GET },
+		],
+	});
+	app.useGlobalFilters(new AllExceptionsFilter());
+	app.enableShutdownHooks();
+
+	if (apiDocsEnabled(env)) {
+		const config = new DocumentBuilder()
+			.setTitle('QareebGo API')
+			.setDescription(
+				'District marketplace API. Money is integer paisa; times are UTC; errors use { error: { code, message } }.',
+			)
+			.setVersion('1')
+			.addBearerAuth()
+			.build();
+		const document = SwaggerModule.createDocument(app, config);
+		SwaggerModule.setup('docs', app, document, { jsonDocumentUrl: 'docs/openapi.json' });
+	}
+	return app;
+}

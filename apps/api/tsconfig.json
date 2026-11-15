@@ -1,0 +1,24 @@
+{
+	"extends": "@qareebgo/config/tsconfig/node.json",
+	"compilerOptions": {
+		"module": "nodenext",
+		"moduleResolution": "nodenext",
+		"resolvePackageJsonExports": true,
+		"target": "ES2023",
+		"lib": ["ES2023"],
+		"declaration": false,
+		"removeComments": true,
+		"emitDecoratorMetadata": true,
+		"experimentalDecorators": true,
+		"verbatimModuleSyntax": false,
+		"allowSyntheticDefaultImports": true,
+		"strictPropertyInitialization": false,
+		"sourceMap": true,
+		"outDir": "./dist",
+		"rootDir": ".",
+		"incremental": true,
+		"noEmit": false,
+		"types": ["node", "vitest/globals"]
+	},
+	"include": ["src", "test", "prisma", "scripts", "*.config.ts"]
+}

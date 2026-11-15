@@ -1,0 +1,136 @@
+/**
+ * Environment configuration, validated once at startup. The process refuses to boot with
+ * missing, malformed or unsafe values (docs/plan/13-security.md: "boot fails on missing or
+ * default secrets in prod"). Every variable is documented in apps/api/.env.example.
+ */
+import { z } from 'zod';
+
+const bool = z.enum(['true', 'false', '1', '0']).transform((v) => v === 'true' || v === '1');
+
+const csv = z
+	.string()
+	.default('')
+	.transform((v) =>
+		v
+			.split(',')
+			.map((s) => s.trim())
+			.filter(Boolean),
+	);
+
+const PLACEHOLDER = /replace-me/i;
+
+const envSchema = z
+	.object({
+		NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+		PORT: z.coerce.number().int().min(1).max(65_535).default(4000),
+		HOST: z.string().default('0.0.0.0'),
+		APP_BASE_URL: z.url().default('http://127.0.0.1:4000'),
+		LOG_LEVEL: z
+			.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'])
+			.default('info'),
+		LOG_PRETTY: bool.default(false),
+		CORS_ORIGINS: csv,
+		API_DOCS_ENABLED: bool.optional(),
+
+		DATABASE_URL: z.string().startsWith('postgresql://'),
+		REDIS_URL: z.string().startsWith('redis://'),
+
+		S3_ENDPOINT: z.url(),
+		S3_REGION: z.string().default('us-east-1'),
+		S3_ACCESS_KEY: z.string().min(1),
+		S3_SECRET_KEY: z.string().min(1),
+		S3_PUBLIC_BUCKET: z.string().min(1),
+		S3_PRIVATE_BUCKET: z.string().min(1),
+		S3_FORCE_PATH_STYLE: bool.default(true),
+		/** Endpoint the PHONE uses for presigned uploads (LAN IP in dev; defaults to S3_ENDPOINT). */
+		S3_PUBLIC_ENDPOINT: z.url().optional(),
+		PUBLIC_ASSET_BASE_URL: z.url(),
+
+		JWT_PRIVATE_KEY_PEM: z.string().min(1),
+		JWT_PUBLIC_KEY_PEM: z.string().min(1),
+		JWT_KEY_ID: z.string().min(1),
+		ACCESS_TOKEN_TTL_SECONDS: z.coerce.number().int().min(60).max(3600).default(900),
+		REFRESH_TOKEN_TTL_DAYS: z.coerce.number().int().min(1).max(90).default(30),
+		ADMIN_ACCESS_TOKEN_TTL_SECONDS: z.coerce.number().int().min(60).max(3600).default(900),
+		ADMIN_IDLE_TIMEOUT_MINUTES: z.coerce.number().int().min(5).max(240).default(30),
+		ADMIN_ABSOLUTE_TIMEOUT_HOURS: z.coerce.number().int().min(1).max(24).default(12),
+		OTP_HMAC_SECRET: z.string().min(32),
+		DEV_FIXED_OTP: z
+			.string()
+			.regex(/^\d{6}$/)
+			.optional()
+			.or(z.literal('').transform(() => undefined)),
+		DEV_OTP_ALLOWLIST: csv,
+
+		DATA_ENCRYPTION_KEY: z.string().min(1),
+		CNIC_HMAC_SECRET: z.string().min(32),
+
+		SMS_PROVIDER: z.enum(['console']).default('console'),
+		SMS_DAILY_BUDGET: z.coerce.number().int().min(0).default(2000),
+		PUSH_PROVIDER: z.enum(['console']).default('console'),
+		MAIL_PROVIDER: z.enum(['smtp', 'console']).default('console'),
+		SMTP_URL: z.string().optional(),
+		LLM_PROVIDER: z.enum(['none']).default('none'),
+
+		SEED_SUPER_ADMIN_EMAIL: z.email().optional(),
+		SEED_SUPER_ADMIN_PASSWORD: z.string().optional(),
+
+		SENTRY_DSN: z.string().optional(),
+	})
+	.superRefine((env, ctx) => {
+		const key = Buffer.from(env.DATA_ENCRYPTION_KEY, 'base64');
+		if (key.length !== 32) {
+			ctx.addIssue({
+				code: 'custom',
+				path: ['DATA_ENCRYPTION_KEY'],
+				message:
+					'must be 32 random bytes, base64-encoded (run: pnpm --filter @qareebgo/api keys:generate)',
+			});
+		}
+		if (env.NODE_ENV !== 'production') return;
+		// Production safety: no dev shortcuts, no placeholders.
+		if (env.DEV_FIXED_OTP || env.DEV_OTP_ALLOWLIST.length) {
+			ctx.addIssue({
+				code: 'custom',
+				path: ['DEV_FIXED_OTP'],
+				message: 'must not be set in production',
+			});
+		}
+		for (const name of [
+			'JWT_PRIVATE_KEY_PEM',
+			'OTP_HMAC_SECRET',
+			'DATA_ENCRYPTION_KEY',
+			'CNIC_HMAC_SECRET',
+			'S3_SECRET_KEY',
+		] as const) {
+			if (PLACEHOLDER.test(env[name]) || env[name].includes('dev')) {
+				ctx.addIssue({ code: 'custom', path: [name], message: 'looks like a development value' });
+			}
+		}
+		if (env.SMS_PROVIDER === 'console') {
+			ctx.addIssue({
+				code: 'custom',
+				path: ['SMS_PROVIDER'],
+				message: 'console SMS cannot be used in production',
+			});
+		}
+	});
+
+export type Env = z.infer<typeof envSchema>;
+
+export class EnvError extends Error {
+	override name = 'EnvError';
+}
+
+/** Parses and validates; the message lists every bad variable (names only — never values). */
+export function parseEnv(source: Record<string, string | undefined> = process.env): Env {
+	const result = envSchema.safeParse(source);
+	if (!result.success) {
+		const lines = result.error.issues.map((i) => `  - ${i.path.join('.')}: ${i.message}`);
+		throw new EnvError(`Invalid environment configuration:\n${lines.join('\n')}`);
+	}
+	return result.data;
+}
+
+/** Docs page on unless production (or explicitly set). */
+export const apiDocsEnabled = (env: Env) => env.API_DOCS_ENABLED ?? env.NODE_ENV !== 'production';

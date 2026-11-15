@@ -1,0 +1,18 @@
+/**
+ * Runs before every test file: point the API at the TEST database and a separate Redis db,
+ * so tests never touch development data.
+ */
+import { existsSync } from 'node:fs';
+
+if (existsSync('.env')) process.loadEnvFile('.env');
+
+const testDb = process.env.DATABASE_TEST_URL;
+if (!testDb) throw new Error('DATABASE_TEST_URL must be set for tests (see apps/api/.env.example)');
+process.env.DATABASE_URL = testDb;
+process.env.REDIS_URL =
+	(process.env.REDIS_URL ?? 'redis://127.0.0.1:63790').replace(/\/\d+$/, '') + '/15';
+process.env.NODE_ENV = 'test';
+process.env.LOG_LEVEL = 'silent';
+process.env.LOG_PRETTY = 'false';
+process.env.DEV_FIXED_OTP = '123456';
+process.env.DEV_OTP_ALLOWLIST = '+923000000001,+923000000002';

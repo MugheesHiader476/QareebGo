@@ -1,0 +1,62 @@
+import { describe, expect, it } from 'vitest';
+import { EnvError, apiDocsEnabled, parseEnv } from './env.js';
+
+const base = {
+	DATABASE_URL: 'postgresql://u:p@localhost:5432/db',
+	REDIS_URL: 'redis://localhost:6379',
+	S3_ENDPOINT: 'http://localhost:9000',
+	S3_ACCESS_KEY: 'k',
+	S3_SECRET_KEY: 'super-secret-prod-key',
+	S3_PUBLIC_BUCKET: 'pub',
+	S3_PRIVATE_BUCKET: 'priv',
+	PUBLIC_ASSET_BASE_URL: 'https://img.example.com',
+	JWT_PRIVATE_KEY_PEM: 'private',
+	JWT_PUBLIC_KEY_PEM: 'public',
+	JWT_KEY_ID: 'k1',
+	OTP_HMAC_SECRET: 'x'.repeat(40),
+	DATA_ENCRYPTION_KEY: Buffer.alloc(32, 7).toString('base64'),
+	CNIC_HMAC_SECRET: 'y'.repeat(40),
+};
+
+describe('parseEnv', () => {
+	it('accepts a complete development config with defaults', () => {
+		const env = parseEnv(base);
+		expect(env.PORT).toBe(4000);
+		expect(env.NODE_ENV).toBe('development');
+		expect(env.DEV_OTP_ALLOWLIST).toEqual([]);
+		expect(apiDocsEnabled(env)).toBe(true);
+	});
+
+	it('lists every missing variable by name, never by value', () => {
+		try {
+			parseEnv({ ...base, DATABASE_URL: undefined, REDIS_URL: 'http://wrong' });
+			expect.unreachable();
+		} catch (error) {
+			expect(error).toBeInstanceOf(EnvError);
+			expect((error as Error).message).toMatch(/DATABASE_URL/);
+			expect((error as Error).message).toMatch(/REDIS_URL/);
+			expect((error as Error).message).not.toMatch(/super-secret/);
+		}
+	});
+
+	it('rejects an encryption key that is not 32 bytes', () => {
+		expect(() => parseEnv({ ...base, DATA_ENCRYPTION_KEY: 'short' })).toThrow(
+			/DATA_ENCRYPTION_KEY/,
+		);
+	});
+
+	it('blocks development shortcuts and placeholder secrets in production', () => {
+		const prod = { ...base, NODE_ENV: 'production', SMS_PROVIDER: 'console' };
+		expect(() => parseEnv({ ...prod, DEV_FIXED_OTP: '123456' })).toThrow(/DEV_FIXED_OTP/);
+		expect(() =>
+			parseEnv({ ...prod, OTP_HMAC_SECRET: 'replace-me-with-32-random-bytes-xxxx' }),
+		).toThrow(/OTP_HMAC_SECRET/);
+		expect(() => parseEnv(prod)).toThrow(/SMS_PROVIDER/);
+	});
+
+	it('API docs are off in production unless enabled', () => {
+		const env = { ...base, NODE_ENV: 'production' as const };
+		expect(apiDocsEnabled({ ...parseEnv(base), ...env })).toBe(false);
+		expect(apiDocsEnabled({ ...parseEnv(base), ...env, API_DOCS_ENABLED: true })).toBe(true);
+	});
+});
