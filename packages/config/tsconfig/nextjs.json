@@ -1,0 +1,18 @@
+{
+	"$schema": "https://json.schemastore.org/tsconfig",
+	"display": "QareebGo Next.js app",
+	"extends": "./base.json",
+	"compilerOptions": {
+		"target": "ES2017",
+		"lib": ["dom", "dom.iterable", "esnext"],
+		"module": "esnext",
+		"moduleResolution": "bundler",
+		"allowJs": false,
+		"noEmit": true,
+		"jsx": "react-jsx",
+		"incremental": true,
+		"verbatimModuleSyntax": false,
+		"noUncheckedIndexedAccess": false,
+		"plugins": [{ "name": "next" }]
+	}
+}

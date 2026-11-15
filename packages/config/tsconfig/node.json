@@ -1,0 +1,9 @@
+{
+	"$schema": "https://json.schemastore.org/tsconfig",
+	"display": "QareebGo Node.js app (API, worker)",
+	"extends": "./base.json",
+	"compilerOptions": {
+		"lib": ["ES2023"],
+		"types": ["node"]
+	}
+}

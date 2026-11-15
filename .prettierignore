@@ -1,0 +1,15 @@
+# Generated / vendored
+pnpm-lock.yaml
+**/node_modules/
+**/dist/
+**/.next/
+**/.turbo/
+**/coverage/
+**/.expo/
+apps/mobile/android/
+apps/mobile/ios/
+# Raw audit outputs and binary-ish assets
+apps/web/docs/audit-*.json
+packages/brand/*.svg
+apps/web/public/
+apps/web/app/icon.svg
