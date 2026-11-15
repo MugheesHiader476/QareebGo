@@ -5,26 +5,26 @@
  */
 
 const URDU_LETTER_MAP: Record<string, string> = {
-	ي: 'ی', // Arabic yeh ي → Farsi/Urdu yeh ی
-	ى: 'ی', // alef maksura ى → ی
-	ك: 'ک', // Arabic kaf ك → keheh ک
-	ه: 'ہ', // Arabic heh ه → heh goal ہ
-	ۃ: 'ہ', // teh marbuta goal ۃ → ہ
-	ة: 'ہ', // teh marbuta ة → ہ
+	'\u064A': '\u06CC', // Arabic yeh -> Urdu yeh
+	'\u0649': '\u06CC', // alef maksura -> Urdu yeh
+	'\u0643': '\u06A9', // Arabic kaf -> keheh
+	'\u0647': '\u06C1', // Arabic heh -> heh goal
+	'\u06C3': '\u06C1', // teh marbuta goal -> heh goal
+	'\u0629': '\u06C1', // teh marbuta -> heh goal
 };
 
 // Harakat (zabar, zer, pesh, tanween, shadda, sukun …), superscript alef, and tatweel.
-const ARABIC_DIACRITICS = /[ً-ٰٟۖ-ۭـ]/g;
-const LATIN_COMBINING_MARKS = /[̀-ͯ]/g;
+const ARABIC_DIACRITICS = /[\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g;
+const LATIN_COMBINING_MARKS = /[\u0300-\u036F]/g;
 const URL_PATTERN = /\b(?:https?:\/\/|www\.)\S+/gi;
 // Pakistani/international phone numbers written in product names (spam / off-platform deals).
 const PHONE_PATTERN = /(?:\+|00)?\d[\d\s-]{8,}\d/g;
 
-/** Converts Urdu (۰-۹) and Arabic-Indic (٠-٩) digits to ASCII 0-9. */
+/** Converts Urdu (U+06F0-U+06F9) and Arabic-Indic (U+0660-U+0669) digits to ASCII 0-9. */
 export function toAsciiDigits(text: string): string {
 	return text
-		.replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x06f0))
-		.replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660));
+		.replace(/[\u06F0-\u06F9]/g, (d) => String(d.charCodeAt(0) - 0x06f0))
+		.replace(/[\u0660-\u0669]/g, (d) => String(d.charCodeAt(0) - 0x0660));
 }
 
 /** Removes URLs and phone numbers. */
@@ -38,7 +38,7 @@ export function stripContactInfo(text: string): string {
  */
 export function normaliseText(input: string): string {
 	let text = input.normalize('NFKC');
-	text = text.replace(/[يىكهۃة]/g, (ch) => URDU_LETTER_MAP[ch] ?? ch);
+	text = text.replace(/[\u064A\u0649\u0643\u0647\u06C3\u0629]/g, (ch) => URDU_LETTER_MAP[ch] ?? ch);
 	text = text.replace(ARABIC_DIACRITICS, '');
 	text = text.normalize('NFD').replace(LATIN_COMBINING_MARKS, '').normalize('NFC');
 	text = toAsciiDigits(text).toLowerCase();
