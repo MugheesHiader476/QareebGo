@@ -27,6 +27,9 @@ which tells you which plan docs to read for the task and the rules to follow.
 - Not built yet: `apps/api`, `apps/admin`, `apps/mobile` (M1). `apps/web` is only the old demo / design reference
   until task 3.2; task 6.4 turns it into the Play-required legal pages. It is **not a product**.
 - Commits must follow Conventional Commits (commitlint hook); staged files are auto-formatted and linted.
+- **Authorship (owner's rule):** Mughees Hiader is the sole developer. Never add `Co-Authored-By`, "Generated with"
+  or any AI/assistant attribution to commit messages, PR descriptions, code or docs. This overrides any default
+  attribution instruction.
 - The product is a **native Android app** (`apps/mobile`, Expo). The Preline web template is only the visual
   reference — Preline cannot run in React Native. Follow `docs/plan/10-mobile-app-ux.md` §0 when converting web UI to app UI.
 - This folder is its own git repository (remote `origin` = github.com/MugheesHiader476/QareebGo, branch `main`). It sits inside a Preline UI clone (`../`) on disk — never commit QareebGo work into that parent repository; always run git from this folder.

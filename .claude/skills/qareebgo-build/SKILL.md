@@ -77,6 +77,7 @@ For each task inside the milestone:
 - **Formatting:** Prettier with tabs and single quotes (matches existing code).
 - **Brand:** name is always "QareebGo". Use logo files and colours from `packages/brand/` per `packages/brand/README.md`; never the archived "QasbaGo" image.
 - **Git hygiene:** new tooling outputs, generated folders or secret files get a rule in the root `.gitignore` in the same change.
+- **Authorship:** the owner (Mughees Hiader) is the only author. No `Co-Authored-By` lines or AI attribution in commits or PRs — ever.
 
 ## Red lines (stop and ask if a request conflicts with these)
 
