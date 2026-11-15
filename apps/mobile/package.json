@@ -1,6 +1,53 @@
 {
 	"name": "@qareebgo/mobile",
-	"version": "0.0.0",
+	"version": "0.1.0",
 	"private": true,
-	"description": "The QareebGo Android app (Expo / React Native) with Buyer, Shop and Rider modes. Native app — the Preline web template is only a visual reference (see docs/plan/10-mobile-app-ux.md §0)."
+	"description": "The QareebGo Android app (Expo / React Native) — Buyer, Shop and Rider modes.",
+	"main": "expo-router/entry",
+	"scripts": {
+		"dev": "expo start",
+		"android": "expo start --android",
+		"typecheck": "tsc --noEmit",
+		"lint": "eslint . --max-warnings=0",
+		"test": "vitest run",
+		"bundle:check": "expo export --platform android --output-dir .expo-export-check --clear && rm -rf .expo-export-check"
+	},
+	"dependencies": {
+		"@expo-google-fonts/inter": "^0.4.2",
+		"@expo-google-fonts/noto-naskh-arabic": "^0.4.5",
+		"@expo/vector-icons": "^15.1.1",
+		"@qareebgo/api-client": "workspace:*",
+		"@qareebgo/design-tokens": "workspace:*",
+		"@qareebgo/shared": "workspace:*",
+		"@react-native-async-storage/async-storage": "2.2.0",
+		"@tanstack/react-query": "5.107.1",
+		"expo": "58.0.25",
+		"expo-constants": "~58.0.16",
+		"expo-font": "~58.0.12",
+		"expo-image": "~58.0.18",
+		"expo-linking": "~58.0.17",
+		"expo-localization": "~58.0.5",
+		"expo-location": "~58.0.22",
+		"expo-router": "~58.0.31",
+		"expo-secure-store": "~58.0.3",
+		"expo-splash-screen": "~58.0.14",
+		"expo-status-bar": "~58.0.5",
+		"expo-system-ui": "~58.0.7",
+		"i18next": "27.1.2",
+		"react": "19.3.0",
+		"react-dom": "19.3.0",
+		"react-i18next": "18.0.1",
+		"react-native": "0.88.1",
+		"react-native-safe-area-context": "~5.11.1",
+		"react-native-screens": "~4.30.1",
+		"zod": "4.6.7",
+		"zustand": "5.1.0"
+	},
+	"devDependencies": {
+		"@qareebgo/config": "workspace:*",
+		"@types/react": "19.3.0",
+		"eslint": "9.39.5",
+		"typescript": "5.9.3",
+		"vitest": "5.1.0"
+	}
 }

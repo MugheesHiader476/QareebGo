@@ -9,3 +9,5 @@ allowBuilds:
   esbuild: true
   msgpackr-extract: true
   prisma: true
+minimumReleaseAgeExclude:
+  - i18next@27.1.2
