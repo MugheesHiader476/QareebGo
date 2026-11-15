@@ -1,0 +1,72 @@
+# QareebGo continuous integration (roadmap task 0.6).
+# Runs on every push to main and every pull request. Deployment jobs come later (task 6.3).
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Lint, typecheck, test, build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - uses: pnpm/action-setup@v6 # version comes from "packageManager" in package.json
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Formatting
+        run: pnpm format:check
+
+      - name: Lint, typecheck, test, build
+        run: pnpm turbo run lint typecheck test build
+
+      - name: Commit messages (pull requests)
+        if: github.event_name == 'pull_request'
+        run: pnpm exec commitlint --from ${{ github.event.pull_request.base.sha }} --to ${{ github.event.pull_request.head.sha }} --verbose
+
+      - name: Dependency audit (fail on high/critical)
+        run: pnpm audit --prod --audit-level high
+
+  local-services:
+    name: Local Docker services start and work
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Start services
+        run: |
+          docker compose -f infra/docker/docker-compose.dev.yml up -d --wait db redis storage mail
+          docker compose -f infra/docker/docker-compose.dev.yml run --rm storage-init
+
+      - name: Check every service
+        run: sh infra/docker/check.sh
+
+      - name: Show logs on failure
+        if: failure()
+        run: docker compose -f infra/docker/docker-compose.dev.yml logs --tail=200
+
+      - name: Stop services
+        if: always()
+        run: docker compose -f infra/docker/docker-compose.dev.yml down -v
