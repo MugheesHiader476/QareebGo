@@ -13,7 +13,7 @@ export const ignores = {
 export const sharedRules = {
 	rules: {
 		'no-console': ['warn', { allow: ['warn', 'error'] }],
-		eqeqeq: ['error', 'always'],
+		eqeqeq: ['error', 'always', { null: 'ignore' }],
 		'prefer-const': 'error',
 		'@typescript-eslint/no-unused-vars': [
 			'error',
