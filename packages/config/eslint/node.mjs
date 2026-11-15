@@ -2,9 +2,11 @@
 import globals from 'globals';
 import base from './base.mjs';
 
-export default [
-	...base,
-	{
-		languageOptions: { globals: { ...globals.node } },
-	},
-];
+/** Node.js globals (process, console, Buffer …) — reusable for script folders in other packages. */
+export const nodeGlobals = {
+	languageOptions: { globals: { ...globals.node } },
+};
+
+const config = [...base, nodeGlobals];
+
+export default config;
