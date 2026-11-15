@@ -1,6 +1,6 @@
 # QareebGo — instructions for Claude
 
-QareebGo is a district-level marketplace app for Pakistan (Android first):
+QareebGo is a district-level marketplace **Android app** for Pakistan (app only — no web shop):
 verified shops list products, buyers order (Cash on Delivery), verified riders /
 loader rickshaws / pickups deliver, and the platform earns commission.
 
@@ -10,6 +10,8 @@ The full design lives in [`docs/plan/`](docs/plan/00-README.md). Before building
 anything, use the **`qareebgo-build`** skill (`.claude/skills/qareebgo-build/`),
 which tells you which plan docs to read for the task and the rules to follow.
 
+- **Before starting any roadmap task, brief the owner** (what was done before, where we are, what this
+  task will do in detail) and wait for a go-ahead — see step 1 of the skill. The owner wants to follow every step.
 - Next work item: first unchecked task in [`docs/plan/16-implementation-roadmap.md`](docs/plan/16-implementation-roadmap.md).
 - If you must deviate from the plan, update the relevant doc and add a row to
   [`docs/plan/17-decisions-log.md`](docs/plan/17-decisions-log.md) in the same change.
@@ -17,8 +19,9 @@ which tells you which plan docs to read for the task and the rules to follow.
 
 ## Current state (update this section as milestones land)
 
-- pnpm + Turborepo monorepo (task 0.2 done). Only `apps/web` has real code: the Next.js + Tailwind v4 + Preline
-  website (sample catalog, in-memory basket, no backend). Other `apps/*` and `packages/*` are placeholders whose
+- pnpm + Turborepo monorepo (task 0.2 done). Only `apps/web` has real code: the old Next.js + Preline demo
+  (sample catalog, in-memory basket). It is **not a product** — just the app's design reference until task 3.2;
+  task 6.4 turns it into the Play-required legal pages (privacy, terms, delete account). Other `apps/*` and `packages/*` are placeholders whose
   README names the roadmap task that builds them.
 - The product is a **native Android app** (`apps/mobile`, Expo). The Preline web template is only the visual
   reference — Preline cannot run in React Native. Follow `docs/plan/10-mobile-app-ux.md` §0 when converting web UI to app UI.
@@ -30,7 +33,7 @@ which tells you which plan docs to read for the task and the rules to follow.
 
 pnpm + Turborepo monorepo · `apps/api` NestJS + Prisma + PostgreSQL/PostGIS + Redis/BullMQ + Socket.IO ·
 `apps/mobile` Expo React Native + Expo Router + NativeWind + TanStack Query + i18next (Urdu RTL / English) ·
-`apps/admin` & `apps/web` Next.js + Tailwind v4 + Preline · `packages/shared` Zod schemas, enums, money & state machines.
+`apps/admin` (staff-only, computer) Next.js + Tailwind v4 + Preline · `apps/web` legal pages only · `packages/shared` Zod schemas, enums, money & state machines.
 
 ## Non-negotiable rules
 
@@ -48,7 +51,7 @@ pnpm + Turborepo monorepo · `apps/api` NestJS + Prisma + PostgreSQL/PostGIS + R
 
 ```bash
 pnpm install                 # all workspaces
-pnpm dev:web                 # website on 127.0.0.1
+pnpm dev:web                 # old demo / design reference on 127.0.0.1
 pnpm check                   # lint + typecheck + test + build via Turborepo
 pnpm --filter <package> <script>   # e.g. pnpm --filter @qareebgo/web build
 ```

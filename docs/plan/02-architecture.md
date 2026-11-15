@@ -7,7 +7,7 @@ flowchart LR
     subgraph Clients
         M[Android app<br/>Expo React Native<br/>Buyer / Shop / Rider modes]
         A[Admin panel<br/>Next.js]
-        W[Public website<br/>Next.js - existing qareebgo]
+        W[Legal pages site<br/>privacy · terms · delete account<br/>required by Google Play]
     end
 
     CF[Cloudflare<br/>DNS · CDN · WAF · rate limits]
@@ -40,8 +40,8 @@ flowchart LR
 | Component | Responsibility |
 |-----------|---------------|
 | **Mobile app** (`apps/mobile`) | One Play Store app. After login the user enters a *mode*: Buyer (default), My Shop, Rider. Each mode is a separate navigation stack. |
-| **Admin panel** (`apps/admin`) | Internal web app for staff. Separate subdomain, separate auth, behind Cloudflare Access. |
-| **Website** (`apps/web`) | The existing `qareebgo` Next.js site becomes the public marketing site, privacy policy, account-deletion page, and (later) web storefront. |
+| **Admin panel** (`apps/admin`) | Staff-only tool used on a computer (never seen by customers): KYC review, orders, disputes, finance. Separate subdomain, separate auth, behind Cloudflare Access. |
+| **Legal pages site** (`apps/web`) | **Not a product.** Only the public pages Google Play requires: privacy policy, terms, account deletion, and a "Get it on Google Play" page. Until the app's buyer screens exist (task 3.2) it still holds the old demo pages as the app's design reference; task 6.4 replaces them with the legal pages. |
 | **API** (`apps/api`) | NestJS modular monolith. REST for commands/queries, Socket.IO for live updates. Stateless — any instance can serve any request. |
 | **Workers** (`apps/api`, `worker` entrypoint) | Same codebase, separate process. Runs queues: notifications, SMS, dispatch waves, timeouts, image processing, ledger posting, reports. |
 | **PostgreSQL + PostGIS** | System of record. Geo queries for nearby shops/riders. |
@@ -94,7 +94,7 @@ qareebgo/                      ← its own git repository (see roadmap task 0.1)
 │   ├── api-client/            Generated typed client + TanStack Query hooks (from OpenAPI)
 │   ├── config/                eslint, tsconfig, prettier presets
 │   ├── category-seed/         Category tree + keyword dictionary (JSON) + seed script
-│   ├── design-tokens/         Colours, fonts, radii, spacing → Tailwind v4 (web/admin) + NativeWind (mobile)
+│   ├── design-tokens/         Colours, fonts, radii, spacing → NativeWind (mobile) + Tailwind v4 (admin)
 │   └── brand/                 Logo SVGs, app/store icons, export scripts
 ├── infra/
 │   ├── docker/                Dockerfiles, docker-compose.dev.yml

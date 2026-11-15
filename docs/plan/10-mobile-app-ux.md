@@ -19,8 +19,8 @@ offline, and can't reliably do loud order alerts, foreground location for riders
 SMS auto-fill — all core to QareebGo. The web template is used as the **visual reference**:
 
 1. **Design tokens** (task 0.7): colours, fonts, radii, spacing, shadows are moved out of
-   `apps/web/app/globals.css` into `packages/design-tokens`; both the website (Tailwind v4 `@theme`)
-   and the app (NativeWind theme) read the same values.
+   `apps/web/app/globals.css` into `packages/design-tokens`, which the app (NativeWind theme) and the
+   staff admin panel read.
 2. **Component conversion**: each web pattern gets a native equivalent in `apps/mobile/components`:
 
 | Web template piece | Native app version |
@@ -37,8 +37,10 @@ SMS auto-fill — all core to QareebGo. The web template is used as the **visual
 | Footer | Account tab (help, privacy, language, delete account) |
 | Hover effects | Pressed states + light haptics (no hover on phones) |
 
-3. The website (`apps/web`) keeps Preline and stays the marketing/legal site; the admin panel
-   (`apps/admin`) also uses Preline. Only those two use Preline.
+3. **Customers, shopkeepers and riders only ever use the Android app.** Preline is used only in the
+   staff admin panel (`apps/admin`, on a computer) and in the small legal-pages site Google Play
+   requires (`apps/web`). The old demo pages in `apps/web` stay only as a design reference until the
+   app's buyer screens are built (task 3.2), then task 6.4 replaces them with the legal pages.
 
 ## Modes
 
@@ -61,7 +63,7 @@ know where they are.
 10. **Trust signals.** "Verified shop ✓" / "Verified rider ✓" badges, rider photo and number plate, OTP explanation ("Give this code only when you receive your parcel").
 
 ### Visual system
-- Colours, radii, spacing and font sizes come from `packages/design-tokens` (extracted from the web template's `globals.css`), so the app and website look like one product. Logo and icons from `packages/brand`.
+- Colours, radii, spacing and font sizes come from `packages/design-tokens` (extracted from the web template's `globals.css`), so the app matches the chosen design. Logo and icons from `packages/brand`.
 - Mode accents: Buyer = brand green, Shop = blue, Rider = orange.
 - Status colours: pending = amber, in progress = blue, done = green, problem = red — always paired with an icon & word.
 - Fonts: Noto Naskh Arabic (Urdu UI), Inter (English). Line height for Urdu ≥ 1.6.
@@ -164,6 +166,6 @@ Battery-optimisation guidance screen for shops/riders (some Android skins kill b
 - Voice-over of order status (R2, text-to-speech button on tracking screen).
 - Never rely on colour alone. Avoid jargon ("KYC" → "Shanakht ki tasdeeq / Identity check").
 
-## 8. Web parity
-`apps/web` keeps the same brand. R1 web has: landing, how it works, become a seller/rider info,
-privacy policy, terms, **delete-account page** (Play policy), download link.
+## 8. Web pages (Play Store requirement only)
+There is no web version of QareebGo. `apps/web` only serves the public links Google Play requires:
+privacy policy, terms, account deletion, support contact, and a "Get it on Google Play" page (task 6.4).

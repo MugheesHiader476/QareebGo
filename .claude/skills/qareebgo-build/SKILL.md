@@ -12,7 +12,11 @@ Your job is to implement them faithfully, not to redesign them.
 
 1. **Pick the task.** If the user didn't name one, take the first unchecked `- [ ]` item in
    `docs/plan/16-implementation-roadmap.md` (respect milestone order; *(parallel)* tasks may go early).
-   Confirm the task ID with the user in one line before large work.
+   **Owner briefing (required before any code):** in plain, simple English, tell the owner
+   (a) what the previous task(s) delivered and how it was checked, (b) where we are in the
+   milestones, and (c) what this task will do in detail — goal, why it matters, each step, files that
+   change, how you'll verify it, and what will *not* change. Then wait for the owner's go-ahead.
+   After the task, report what was done the same way. Commit/push only when the owner asks.
 2. **Load only the docs you need** using the map below. Read the sections the task's "Docs" line names.
 3. **Check open questions** in `docs/plan/17-decisions-log.md`. If the task depends on an unanswered
    `Q-xx`, ask the user or use the documented default and say so.
@@ -48,7 +52,7 @@ Your job is to implement them faithfully, not to redesign them.
 ## Conventions (summary — docs are authoritative)
 
 - **Monorepo:** `apps/{api,mobile,admin,web}`, `packages/{shared,api-client,config,category-seed,design-tokens,brand}`, `infra/`. Package names `@qareebgo/<folder>`.
-- **Web template → app:** the mobile app is native (Expo); never import Preline or web components into `apps/mobile` — convert per `10-mobile-app-ux.md` §0.
+- **App only:** QareebGo ships only as an Android app (D-023). Never add buying/selling features to `apps/web` — it is only the design reference now and Play-required legal pages later. The app is native (Expo); never import Preline or web components into `apps/mobile` — convert per `10-mobile-app-ux.md` §0. Staff admin work lives in `apps/admin` (D-024).
 - **API module boundaries:** a module only touches its own tables (table ownership in `02-architecture.md` §2); cross-module = exported service or domain event.
 - **IDs:** UUIDv7. **Money:** `bigint` paisa, `*_paisa`. **Rates:** `*_bps`. **Time:** UTC in DB, `Asia/Karachi` in UI.
 - **Errors:** `{ error: { code, message, details, requestId } }`; 404 for not-found *and* not-yours; 409 for state conflicts.

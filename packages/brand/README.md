@@ -7,7 +7,7 @@ The product name is **QareebGo** (one word, capital Q and G). Never "QasbaGo" or
 | File | Use |
 |------|-----|
 | `qareebgo-symbol.svg` | Symbol only (pin + shop + speed lines + wheels). Favicon, app icon, header |
-| `qareebgo-logo-horizontal.svg` | Symbol left, wordmark right. Website header, documents, emails |
+| `qareebgo-logo-horizontal.svg` | Symbol left, wordmark right. Admin panel, legal pages, documents, emails |
 | `qareebgo-logo-stacked.svg` | Symbol above wordmark. Splash, store graphics, posters |
 | `png/play-store-icon-512.png` | Google Play listing icon (512×512, opaque) |
 | `png/app-icon-1024.png` | Expo `icon` (1024×1024, opaque) |

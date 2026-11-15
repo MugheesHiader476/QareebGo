@@ -107,7 +107,9 @@ sequenceDiagram
 basket, voice search, photo-to-product (AI), shop staff accounts, scheduled
 deliveries, batching several orders per rider trip, promotions/coupons, buyer
 wallet & refunds to wallet, field-agent verification app, standalone courier
-(parcel-only) jobs, iOS app, web storefront ordering.
+(parcel-only) jobs, iOS app.
+
+**Not planned at all:** buying or selling through a website. QareebGo is an **Android app only** (D-023). The only public web pages are the ones Google Play requires (privacy policy, terms, account deletion).
 
 ## 7. Non-functional requirements
 

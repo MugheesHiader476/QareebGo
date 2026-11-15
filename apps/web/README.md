@@ -1,6 +1,6 @@
 # QareebGo website (`@qareebgo/web`)
 
-The public QareebGo website (marketing, legal pages, later a read-only catalog), part of the QareebGo monorepo. The product itself is the Android app in `apps/mobile`; this site's Preline design is the visual reference for it (see `docs/plan/10-mobile-app-ux.md` §0).
+**Not a product.** QareebGo is an Android app only (D-023). This folder holds the original Preline demo, kept as the **design reference** while the app screens are built (until task 3.2). In task 6.4 it is replaced by the pages Google Play requires: privacy policy, terms, account deletion, support and a "Get it on Google Play" page. Do not add shopping features here.
 
 Built with Next.js App Router, React, strict TypeScript, Tailwind CSS, and free Preline UI components.
 

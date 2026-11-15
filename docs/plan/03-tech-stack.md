@@ -62,11 +62,12 @@ finance charts, the generated `api-client`. Server-side session cookie
 sees the bearer token. **Important:** this Next.js version differs from older
 ones; read `node_modules/next/dist/docs/` before writing code (see `AGENTS.md`).
 
-## 4. Website — `apps/web`
+## 4. Legal pages site — `apps/web`
 
-The current `qareebgo` Next.js app (Preline, Tailwind v4). Becomes marketing site +
-`/privacy`, `/terms`, `/delete-account` (Play requirement), `/shop-signup` info,
-and later a read-only web catalog.
+**QareebGo is not sold on the web.** This tiny Next.js site exists only because Google Play requires
+public web links. Today it holds the old demo (the app's design reference) until task 3.2; in task 6.4
+it is cut down to: `/` (what QareebGo is + "Get it on Google Play"), `/privacy`, `/terms`,
+`/delete-account` (Play policy), `/support`. No catalog, no basket, no ordering.
 
 ## 5. Third-party services
 

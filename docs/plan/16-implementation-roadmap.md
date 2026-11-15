@@ -20,8 +20,8 @@ Legend: **Docs** = what to read first. **AC** = acceptance criteria.
 - [ ] **0.5 `packages/shared` base.** Enums (04), money utils (`toPaisa`, `formatPKR`, commission & fee calculators with tests), text normaliser (07 §2.1), state-machine tables (08 §1–2) with tests, Zod schema conventions, i18n key structure.
   AC: 90 % coverage; used by api and mobile builds.
 - [ ] **0.6 CI pipeline.** GitHub Actions per 14 §7 (without deploy yet).
-- [ ] **0.7 Design tokens (web → app).** Extract colours, fonts, radii, spacing, shadows from `apps/web/app/globals.css` into `packages/design-tokens` (TypeScript source of truth + generated Tailwind v4 `@theme` CSS for web/admin + NativeWind theme object for mobile). Web switches to the generated CSS with no visual change.
-  Docs: 10 §0. AC: one colour change in tokens updates web and mobile; web screenshots unchanged.
+- [ ] **0.7 Design tokens (template → app).** Extract colours, fonts, radii, spacing, shadows from the chosen template (`apps/web/app/globals.css`) into `packages/design-tokens` (TypeScript source of truth + NativeWind theme for the app + Tailwind v4 `@theme` CSS for the staff admin panel).
+  Docs: 10 §0. AC: one colour change in tokens updates the app and admin theme.
 
 ## M1 — Backend core & accounts
 
@@ -94,7 +94,7 @@ Legend: **Docs** = what to read first. **AC** = acceptance criteria.
 - [ ] **6.1 Security pass** — work through every checkbox in 13 §2; ZAP scan; IDOR review.
 - [ ] **6.2 Performance pass** — k6 targets (15 §1), mobile perf budget on a low-end device (10 §6).
 - [ ] **6.3 Infrastructure as code & staging/prod** (14 §3, §7), backups, alerts, runbooks (`docs/runbooks/`).
-- [ ] **6.4 Play Store readiness** — signing, privacy policy & delete-account pages on `apps/web`, Data safety form, location disclosure, store listing in Urdu & English, internal → closed testing.
+- [ ] **6.4 Play Store readiness** — signing; replace the old demo in `apps/web` with the Play-required pages only (privacy, terms, delete account, support, Get-it-on-Google-Play) and delete the demo code; Data safety form, location disclosure, store listing in Urdu & English, internal → closed testing.
 - [ ] **6.5 Pilot** — 2-week field test (15 §3), fix list, then staged production rollout.
 
 ## M7 — Release 2 (after launch)
