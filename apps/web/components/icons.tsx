@@ -19,11 +19,9 @@ const paths = {
 		'M3 10v11h18V10M2 10l2-7h16l2 7M2 10c0 4 5 4 5 0 0 4 5 4 5 0 0 4 5 4 5 0 0 4 5 4 5 0M9 21v-7h6v7',
 	bread: 'M4 10C-1 6 6 0 12 4c6-4 13 2 8 6v10H4V10Zm4-3 2 3m4-3 2 3',
 	milk: 'M8 2h8v4l3 5v11H5V11l3-5V2Zm0 4h8M5 11h14M8 15h3',
-	apple:
-		'M12 6c-8-4-12 4-8 12 3 6 6 2 8 2s5 4 8-2c4-8 0-16-8-12Zm0 0c0-3 2-5 5-5M9 2l3 4',
+	apple: 'M12 6c-8-4-12 4-8 12 3 6 6 2 8 2s5 4 8-2c4-8 0-16-8-12Zm0 0c0-3 2-5 5-5M9 2l3 4',
 	home: 'm3 10 9-8 9 8v12H3V10Zm6 12v-8h6v8',
-	coffee:
-		'M3 8h13v8a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5V8Zm13 0h2a4 4 0 0 1 0 8h-2M6 1v3m4-3v3m4-3v3',
+	coffee: 'M3 8h13v8a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5V8Zm13 0h2a4 4 0 0 1 0 8h-2M6 1v3m4-3v3m4-3v3',
 	menu: 'M4 6h16M4 12h16M4 18h16',
 	heart:
 		'M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8Z',
@@ -31,10 +29,7 @@ const paths = {
 
 export type IconName = keyof typeof paths;
 
-export function Icon({
-	name,
-	...props
-}: SVGProps<SVGSVGElement> & { name: IconName }) {
+export function Icon({ name, ...props }: SVGProps<SVGSVGElement> & { name: IconName }) {
 	return (
 		<svg
 			width="20"

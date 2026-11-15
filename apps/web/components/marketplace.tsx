@@ -29,10 +29,7 @@ export function Marketplace({ fullMarket = false }: { fullMarket?: boolean }) {
 					: 0,
 		);
 	const visible =
-		fullMarket ||
-		query ||
-		category !== 'All essentials' ||
-		sort !== 'Recommended'
+		fullMarket || query || category !== 'All essentials' || sort !== 'Recommended'
 			? filtered
 			: filtered.slice(0, 4);
 
@@ -57,8 +54,7 @@ export function Marketplace({ fullMarket = false }: { fullMarket?: boolean }) {
 						</h1>
 						<p>
 							Fresh finds. Everyday essentials. Your favorite local shops.
-							<br className="desktop-break" /> All a little closer with
-							QareebGo.
+							<br className="desktop-break" /> All a little closer with QareebGo.
 						</p>
 						<a className="button-primary hero-cta" href="#market">
 							Explore the market
@@ -225,27 +221,20 @@ export function Marketplace({ fullMarket = false }: { fullMarket?: boolean }) {
 							className="hs-dropdown-menu group dropdown-panel hidden opacity-0 hs-dropdown-open:opacity-100"
 							role="menu"
 							aria-labelledby="sort-toggle">
-							{['Recommended', 'Price: low to high', 'Price: high to low'].map(
-								(option) => (
-									<button
-										type="button"
-										key={option}
-										className="dropdown-item"
-										role="menuitemradio"
-										aria-checked={sort === option}
-										onClick={() => setSort(option)}>
-										{option}
-										{sort === option && (
-											<Icon
-												className="ml-auto text-brand"
-												name="check"
-												width={14}
-												height={14}
-											/>
-										)}
-									</button>
-								),
-							)}
+							{['Recommended', 'Price: low to high', 'Price: high to low'].map((option) => (
+								<button
+									type="button"
+									key={option}
+									className="dropdown-item"
+									role="menuitemradio"
+									aria-checked={sort === option}
+									onClick={() => setSort(option)}>
+									{option}
+									{sort === option && (
+										<Icon className="ml-auto text-brand" name="check" width={14} height={14} />
+									)}
+								</button>
+							))}
 						</div>
 					</div>
 				</div>
@@ -264,9 +253,7 @@ export function Marketplace({ fullMarket = false }: { fullMarket?: boolean }) {
 									sizes="(max-width: 520px) 90vw, (max-width: 1000px) 45vw, 25vw"
 									className="object-cover transition-transform duration-500 group-hover:scale-105"
 								/>
-								<span className={`product-badge ${product.color}`}>
-									{product.badge}
-								</span>
+								<span className={`product-badge ${product.color}`}>{product.badge}</span>
 							</div>
 							<div className="product-info">
 								<span className="product-shop">
@@ -278,9 +265,7 @@ export function Marketplace({ fullMarket = false }: { fullMarket?: boolean }) {
 								<div className="product-bottom">
 									<div>
 										<strong>{money(product.price)}</strong>
-										{product.previousPrice && (
-											<del>{money(product.previousPrice)}</del>
-										)}
+										{product.previousPrice && <del>{money(product.previousPrice)}</del>}
 									</div>
 									<button
 										type="button"
@@ -322,9 +307,7 @@ export function Marketplace({ fullMarket = false }: { fullMarket?: boolean }) {
 				</p>
 			</section>
 
-			<section
-				className="page-container local-banner"
-				aria-labelledby="local-title">
+			<section className="page-container local-banner" aria-labelledby="local-title">
 				<div className="banner-art">
 					<Icon name="store" width={66} height={66} />
 					<span className="banner-spark spark-one">✳</span>
@@ -333,9 +316,7 @@ export function Marketplace({ fullMarket = false }: { fullMarket?: boolean }) {
 				<div>
 					<span className="section-kicker">SMALL SHOPS. BIG HEART.</span>
 					<h2 id="local-title">A better day starts in your neighborhood.</h2>
-					<p>
-						Behind every local shop is a familiar face. Let’s keep them close.
-					</p>
+					<p>Behind every local shop is a familiar face. Let’s keep them close.</p>
 				</div>
 				<Link href="/how-it-works" className="button-light">
 					Get to know QareebGo

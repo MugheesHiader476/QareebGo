@@ -6,6 +6,7 @@ No passwords for buyers/shops/riders — rural users forget them and SIM = ident
 (SIMs are biometrically registered to a CNIC).
 
 ### Flow
+
 ```mermaid
 sequenceDiagram
     participant App
@@ -24,6 +25,7 @@ sequenceDiagram
 ```
 
 Rules:
+
 - OTP: 6 digits (4 is too guessable at scale), single use, 5-minute TTL, max 5 verify attempts per request.
 - Rate limits (Redis sliding window): per phone 3 requests / 10 min and 10 / day; per IP 20 / hour; per device 10 / day. Global SMS budget circuit-breaker (alert + stop if spend spikes — protects against SMS-pumping fraud).
 - Only `+92` mobile numbers accepted in R1 (`3xx xxxxxxx`).
@@ -31,6 +33,7 @@ Rules:
 - In `local`/`staging`, a fixed OTP for allow-listed test numbers only (never in prod — enforced by config validation).
 
 ### Tokens
+
 - **Access token**: JWT, 15 min, signed with EdDSA (Ed25519) or RS256; key id (`kid`) for rotation. Claims: `sub` (user id), `sid` (session id), `roles`, `cap` (capability flags e.g. `shop:active`, `rider:active`), `did` (district id). No PII in token.
 - **Refresh token**: 256-bit random opaque string, stored **hashed** in `sessions`. **Rotated** on every use; presenting an already-used token revokes the whole family (theft detection).
 - Mobile stores both in `expo-secure-store` (Android Keystore-backed).
@@ -38,35 +41,39 @@ Rules:
 - Capabilities in the token can be stale for ≤ 15 min; **sensitive actions re-check the DB** (shop status before listing a product, rider status before accepting a job). Suspending a user also revokes their sessions immediately.
 
 ### Device trust (R2)
+
 Google **Play Integrity API** verdict on login and on rider job acceptance; store verdict on `devices`. Riders/shops on rooted/emulated devices get flagged for review rather than hard-blocked initially.
 
 ## 2. Authorization
 
 ### 2.1 Role & capability model
-| Capability | Granted when |
-|------------|-------------|
-| `buyer` | any active user |
-| `shop:onboarding` | has `SHOP_OWNER` role, shop not yet approved — can edit their KYC draft only |
-| `shop:active` | shop `ACTIVE` — can manage products, orders, request riders |
-| `rider:onboarding` | `RIDER` role, profile pending |
-| `rider:active` | rider `ACTIVE` — can go online, accept jobs |
+
+| Capability         | Granted when                                                                 |
+| ------------------ | ---------------------------------------------------------------------------- |
+| `buyer`            | any active user                                                              |
+| `shop:onboarding`  | has `SHOP_OWNER` role, shop not yet approved — can edit their KYC draft only |
+| `shop:active`      | shop `ACTIVE` — can manage products, orders, request riders                  |
+| `rider:onboarding` | `RIDER` role, profile pending                                                |
+| `rider:active`     | rider `ACTIVE` — can go online, accept jobs                                  |
 
 ### 2.2 Enforcement layers (NestJS)
+
 1. `JwtAuthGuard` (global) — validates token; `@Public()` for open routes.
 2. `CapabilityGuard` with `@RequireCap('shop:active')`.
 3. **Ownership checks in the service layer** (prevents IDOR): every query for a shop resource is scoped `WHERE shop_id = currentUser.shopId`; every order read checks the caller is the buyer, the shop owner, the assigned rider, or an admin. Never trust an id from the client alone.
-4. Postgres row-level security is *not* used in R1 (complexity), but repository helpers make scoping mandatory (`shopScoped(ctx)`), and integration tests assert cross-tenant access returns 404.
+4. Postgres row-level security is _not_ used in R1 (complexity), but repository helpers make scoping mandatory (`shopScoped(ctx)`), and integration tests assert cross-tenant access returns 404.
 
 ### 2.3 What each party can see about the others (privacy)
-| Data | Buyer sees | Shop sees | Rider sees |
-|------|-----------|-----------|-----------|
-| Buyer name | — | first name | first name |
-| Buyer phone | — | yes, while order active | yes, only from assignment to completion |
-| Buyer exact location | — | yes (for distance) | after accepting the job |
-| Rider name, photo, vehicle no. | after assignment | after assignment | — |
-| Rider phone | while order active | while order active | — |
-| Shop phone, location | yes | — | yes |
-| CNIC / KYC docs | never | never | never |
+
+| Data                           | Buyer sees         | Shop sees               | Rider sees                              |
+| ------------------------------ | ------------------ | ----------------------- | --------------------------------------- |
+| Buyer name                     | —                  | first name              | first name                              |
+| Buyer phone                    | —                  | yes, while order active | yes, only from assignment to completion |
+| Buyer exact location           | —                  | yes (for distance)      | after accepting the job                 |
+| Rider name, photo, vehicle no. | after assignment   | after assignment        | —                                       |
+| Rider phone                    | while order active | while order active      | —                                       |
+| Shop phone, location           | yes                | —                       | yes                                     |
+| CNIC / KYC docs                | never              | never                   | never                                   |
 
 R2 option: number masking (call through a virtual number) if harassment reports appear.
 
@@ -78,24 +85,25 @@ R2 option: number masking (call through a virtual number) if harassment reports 
 - Lockout after 5 failed attempts (15 min), alerts on new-country login.
 - Admin roles & permissions:
 
-| Permission | SUPER_ADMIN | OPS | FINANCE | CATALOG | SUPPORT |
-|------------|:-:|:-:|:-:|:-:|:-:|
-| Review/approve KYC | ✓ | ✓ | | | |
-| View KYC documents | ✓ | ✓ | | | |
-| Suspend/ban users, shops, riders | ✓ | ✓ | | | |
-| Manage categories/master catalog, moderate products | ✓ | | | ✓ | |
-| Orders board, reassign rider, cancel | ✓ | ✓ | | | view |
-| Tickets / disputes | ✓ | ✓ | | | ✓ |
-| Refunds & adjustments | ✓ | | ✓ (needs 2nd approver above threshold) | | |
-| Verify cash deposits, run payouts | ✓ | | ✓ | | |
-| Commission & fee rules, app settings | ✓ | | | | |
-| Manage admin users | ✓ | | | | |
+| Permission                                          | SUPER_ADMIN | OPS |                FINANCE                 | CATALOG | SUPPORT |
+| --------------------------------------------------- | :---------: | :-: | :------------------------------------: | :-----: | :-----: |
+| Review/approve KYC                                  |      ✓      |  ✓  |                                        |         |         |
+| View KYC documents                                  |      ✓      |  ✓  |                                        |         |         |
+| Suspend/ban users, shops, riders                    |      ✓      |  ✓  |                                        |         |         |
+| Manage categories/master catalog, moderate products |      ✓      |     |                                        |    ✓    |         |
+| Orders board, reassign rider, cancel                |      ✓      |  ✓  |                                        |         |  view   |
+| Tickets / disputes                                  |      ✓      |  ✓  |                                        |         |    ✓    |
+| Refunds & adjustments                               |      ✓      |     | ✓ (needs 2nd approver above threshold) |         |         |
+| Verify cash deposits, run payouts                   |      ✓      |     |                   ✓                    |         |         |
+| Commission & fee rules, app settings                |      ✓      |     |                                        |         |         |
+| Manage admin users                                  |      ✓      |     |                                        |         |         |
 
 Admins may be scoped to districts (`district_ids`). Every admin write → `audit_logs`; every KYC document view → audit log entry (`kyc.document.view`).
 
 ## 4. Identity verification (KYC)
 
 ### 4.1 Shop verification
+
 ```mermaid
 stateDiagram-v2
     [*] --> DRAFT: user taps "Open your shop"
@@ -110,6 +118,7 @@ stateDiagram-v2
 ```
 
 **Required from shop owner**
+
 1. Full name as on CNIC, CNIC number (13 digits, format-checked `XXXXX-XXXXXXX-X`), date of birth.
 2. CNIC front & back photos (camera only in-app, no gallery — reduces reuse of others' images).
 3. Selfie holding the CNIC.
@@ -117,6 +126,7 @@ stateDiagram-v2
 5. Shop name, type, phone, opening hours, payout account (title must match CNIC name; mismatch → flagged).
 
 **Admin checklist (shown in panel, all must be ticked)**
+
 - CNIC photo is clear, not edited; name/number match typed values; age ≥ 18.
 - Selfie face matches CNIC photo.
 - Shop photo GPS matches the pin and is inside the district; signboard name matches.
@@ -125,19 +135,22 @@ stateDiagram-v2
 - Approve → shop `ACTIVE`, user notified, capability granted; reject requires a reason code + text.
 
 ### 4.2 Rider verification
+
 Same flow, documents: CNIC front/back, selfie with CNIC, **driving licence** (required for motor vehicles), vehicle registration book (front/back), vehicle photo with readable number plate, emergency contact. For `TRUSTED` tier additionally: guarantor's name, phone, CNIC photo (admin calls guarantor), and optionally a police character certificate.
 
 **Trust tiers**
-| Tier | How to reach | Max parcel value | COD cash limit |
-|------|-------------|------------------|----------------|
-| NEW | approved | PKR 5,000 | PKR 10,000 |
-| STANDARD | 20 completed deliveries, rating ≥ 4.3, no open incidents | PKR 25,000 | PKR 30,000 |
-| TRUSTED | 100 deliveries + guarantor verified + admin approval | PKR 150,000 | PKR 75,000 |
+
+| Tier     | How to reach                                             | Max parcel value | COD cash limit |
+| -------- | -------------------------------------------------------- | ---------------- | -------------- |
+| NEW      | approved                                                 | PKR 5,000        | PKR 10,000     |
+| STANDARD | 20 completed deliveries, rating ≥ 4.3, no open incidents | PKR 25,000       | PKR 30,000     |
+| TRUSTED  | 100 deliveries + guarantor verified + admin approval     | PKR 150,000      | PKR 75,000     |
 
 (Values are defaults in `app_settings`, editable by SUPER_ADMIN.)
 
 ### 4.3 Data protection for KYC
-- Files go to the **private** bucket via presigned PUT (5 min, exact content-type & max size), never through the API body. Server validates magic bytes & dimensions after upload, strips EXIF *except* we first copy GPS/time to DB.
+
+- Files go to the **private** bucket via presigned PUT (5 min, exact content-type & max size), never through the API body. Server validates magic bytes & dimensions after upload, strips EXIF _except_ we first copy GPS/time to DB.
 - Read access only via presigned GET (60 s) generated for admins with permission; every generation is audit-logged.
 - CNIC number: AES-256-GCM encrypted (`cnic_enc`) with a data key from the secret manager; uniqueness via `cnic_hmac` (HMAC-SHA256 with a separate secret). Admin UI shows masked `35202-*****12-3` unless "reveal" (audited).
 - Future automation (R3): NADRA Verisys / licensed KYC vendor & selfie liveness — behind `KycProvider` so the flow stays the same.

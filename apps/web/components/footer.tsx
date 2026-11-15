@@ -16,9 +16,7 @@ export function Footer() {
 					</div>
 				</div>
 				<div className="footer-bottom">
-					<span>
-						© {new Date().getFullYear()} QareebGo. Made for the neighborhood.
-					</span>
+					<span>© {new Date().getFullYear()} QareebGo. Made for the neighborhood.</span>
 					<span>Demo marketplace · Sample products & prices</span>
 				</div>
 			</div>

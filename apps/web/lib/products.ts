@@ -1,14 +1,13 @@
 import type { IconName } from '@/components/icons';
 
-export const categories: { name: string; icon: IconName; subtitle: string }[] =
-	[
-		{ name: 'All essentials', icon: 'bag', subtitle: 'A little of everything' },
-		{ name: 'Fruit & veg', icon: 'apple', subtitle: 'Fresh from the farm' },
-		{ name: 'Bakery', icon: 'bread', subtitle: 'Baked with love' },
-		{ name: 'Dairy & eggs', icon: 'milk', subtitle: 'Everyday goodness' },
-		{ name: 'Pantry', icon: 'coffee', subtitle: 'Stock up on favorites' },
-		{ name: 'Home & care', icon: 'home', subtitle: 'For your happy home' },
-	];
+export const categories: { name: string; icon: IconName; subtitle: string }[] = [
+	{ name: 'All essentials', icon: 'bag', subtitle: 'A little of everything' },
+	{ name: 'Fruit & veg', icon: 'apple', subtitle: 'Fresh from the farm' },
+	{ name: 'Bakery', icon: 'bread', subtitle: 'Baked with love' },
+	{ name: 'Dairy & eggs', icon: 'milk', subtitle: 'Everyday goodness' },
+	{ name: 'Pantry', icon: 'coffee', subtitle: 'Stock up on favorites' },
+	{ name: 'Home & care', icon: 'home', subtitle: 'For your happy home' },
+];
 
 export const products = [
 	{
@@ -110,5 +109,4 @@ export const products = [
 ] as const;
 
 export type Product = (typeof products)[number];
-export const money = (amount: number) =>
-	`Rs. ${amount.toLocaleString('en-PK')}`;
+export const money = (amount: number) => `Rs. ${amount.toLocaleString('en-PK')}`;

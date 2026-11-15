@@ -11,12 +11,12 @@ with trust built through admin-verified identities, and revenue through commissi
 
 ## 2. Users and their constraints
 
-| Persona | Reality we design for |
-|---------|----------------------|
+| Persona                                | Reality we design for                                                                                                                     |
+| -------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
 | **Buyer** (farmer, housewife, student) | Low-end Android (2–3 GB RAM, Android 8+), patchy 3G/4G, prepaid data, may read Urdu better than English, may be semi-literate, cash-first |
-| **Shopkeeper** | Busy at the counter, one phone, may not know "categories", needs loud order alerts, prefers calling over typing |
-| **Rider / loader / pickup driver** | On the road, one hand free, needs big buttons, navigation via Google Maps app, paid daily/weekly, carries cash |
-| **Admin / ops staff** | Desktop browser, processes verification queues, resolves disputes, settles money |
+| **Shopkeeper**                         | Busy at the counter, one phone, may not know "categories", needs loud order alerts, prefers calling over typing                           |
+| **Rider / loader / pickup driver**     | On the road, one hand free, needs big buttons, navigation via Google Maps app, paid daily/weekly, carries cash                            |
+| **Admin / ops staff**                  | Desktop browser, processes verification queues, resolves disputes, settles money                                                          |
 
 ## 3. Roles and permissions summary
 
@@ -31,6 +31,7 @@ a separate account type (see [05](05-auth-and-identity.md)).
 ## 4. Feature list by role
 
 ### Buyer
+
 - Sign up / log in with phone number + SMS OTP. Choose language (اردو / English).
 - Set delivery location: GPS pin + landmark text ("near Jamia Masjid, Ward 5") + phone.
 - Home: category tiles with pictures, nearby shops, popular products, search.
@@ -45,6 +46,7 @@ a separate account type (see [05](05-auth-and-identity.md)).
 - Order history, re-order. Notifications inbox. Account deletion (Play Store requirement).
 
 ### Shopkeeper
+
 - "Open your shop" flow: shop name, type, address + GPS pin taken at the shop, shop-front photo, CNIC front/back, selfie, opening hours, payout account (JazzCash/Easypaisa/bank).
 - Status screen while verification is pending; notified when approved/rejected (with reason).
 - Add product in < 60 seconds:
@@ -60,6 +62,7 @@ a separate account type (see [05](05-auth-and-identity.md)).
 - Shop open/closed toggle, holiday mode.
 
 ### Rider / loader / pickup
+
 - Register: vehicle class, vehicle number, CNIC, selfie, driving licence (motor vehicles), vehicle registration photo, vehicle photo with number plate, emergency contact, guarantor (for higher tiers).
 - Online / Offline toggle (only when approved).
 - Incoming job card: pickup shop & distance, drop area & distance, parcel size/weight, delivery earnings, cash to collect. **Accept** or **Ignore** (card expires in ~45 s).
@@ -69,6 +72,7 @@ a separate account type (see [05](05-auth-and-identity.md)).
 - Cannot go online / accept jobs if cash-in-hand exceeds limit.
 
 ### Admin (web panel)
+
 - Verification queues for shops and riders (approve / reject / ask for more info).
 - Category tree and master catalog management; product moderation queue.
 - Live orders board, stuck orders, manual rider assignment, cancellations, refunds.
@@ -113,18 +117,19 @@ wallet & refunds to wallet, field-agent verification app, standalone courier
 
 ## 7. Non-functional requirements
 
-| Area | Requirement |
-|------|-------------|
-| Devices | Android 8.0+ (API 26), 2 GB RAM, 720p screens; APK download < 30 MB |
-| Network | Usable on 3G (≈ 400 kbps). Home screen < 150 KB of JSON+images on repeat visits (cache) |
-| Performance | API p95 < 300 ms for reads, < 800 ms for order placement |
-| Availability | 99.5% monthly in R1; order placement must never double-charge/double-create (idempotency) |
-| Language | Urdu (RTL) + English at launch; all strings externalised; Roman-Urdu search |
-| Accessibility | Touch targets ≥ 48 dp, icon + text on every action, font scaling supported |
-| Privacy | CNIC and KYC images encrypted & access-logged; account deletion in-app and on web |
-| Auditability | Every order status change and money movement is append-only and attributable |
+| Area          | Requirement                                                                               |
+| ------------- | ----------------------------------------------------------------------------------------- |
+| Devices       | Android 8.0+ (API 26), 2 GB RAM, 720p screens; APK download < 30 MB                       |
+| Network       | Usable on 3G (≈ 400 kbps). Home screen < 150 KB of JSON+images on repeat visits (cache)   |
+| Performance   | API p95 < 300 ms for reads, < 800 ms for order placement                                  |
+| Availability  | 99.5% monthly in R1; order placement must never double-charge/double-create (idempotency) |
+| Language      | Urdu (RTL) + English at launch; all strings externalised; Roman-Urdu search               |
+| Accessibility | Touch targets ≥ 48 dp, icon + text on every action, font scaling supported                |
+| Privacy       | CNIC and KYC images encrypted & access-logged; account deletion in-app and on web         |
+| Auditability  | Every order status change and money movement is append-only and attributable              |
 
 ## 8. Success metrics (first 90 days)
+
 - ≥ 100 verified shops, ≥ 40 verified riders in the launch district.
 - Order acceptance rate by shops ≥ 85 %; rider assigned within 10 min for ≥ 90 % of jobs.
 - Delivery completion ≥ 95 %; disputes < 3 % of orders.

@@ -14,11 +14,7 @@ export const metadata: Metadata = {
 		'Discover fresh essentials, neighborhood shops, and everyday favorites with QareebGo, your local marketplace.',
 };
 
-export default function RootLayout({
-	children,
-}: {
-	children: React.ReactNode;
-}) {
+export default function RootLayout({ children }: { children: React.ReactNode }) {
 	return (
 		<html lang="en" data-scroll-behavior="smooth">
 			<body>

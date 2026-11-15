@@ -86,10 +86,7 @@ export default function HowItWorksPage() {
 				</div>
 				<div className="hs-accordion-group">
 					{questions.map((item, index) => (
-						<div
-							className="hs-accordion faq-item"
-							id={`faq-${index}`}
-							key={item.question}>
+						<div className="hs-accordion faq-item" id={`faq-${index}`} key={item.question}>
 							<h3>
 								<button
 									type="button"

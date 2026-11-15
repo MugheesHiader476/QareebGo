@@ -55,30 +55,32 @@ erDiagram
 ### 3.1 Identity & access
 
 **users**
-| column | type | notes |
-|---|---|---|
-| id | uuid pk | |
-| phone_e164 | citext unique not null | `+923001234567`; normalised |
-| full_name | text | |
-| preferred_lang | enum `lang` (`ur`,`en`) default `ur` | |
-| status | enum `user_status` (`ACTIVE`,`SUSPENDED`,`BANNED`,`DELETED`) | |
-| phone_verified_at | timestamptz | |
-| last_login_at | timestamptz | |
-| deleted_at | timestamptz | on deletion: phone replaced by `deleted:<uuid>`, name nulled |
+
+| column            | type                                                         | notes                                                        |
+| ----------------- | ------------------------------------------------------------ | ------------------------------------------------------------ |
+| id                | uuid pk                                                      |                                                              |
+| phone_e164        | citext unique not null                                       | `+923001234567`; normalised                                  |
+| full_name         | text                                                         |                                                              |
+| preferred_lang    | enum `lang` (`ur`,`en`) default `ur`                         |                                                              |
+| status            | enum `user_status` (`ACTIVE`,`SUSPENDED`,`BANNED`,`DELETED`) |                                                              |
+| phone_verified_at | timestamptz                                                  |                                                              |
+| last_login_at     | timestamptz                                                  |                                                              |
+| deleted_at        | timestamptz                                                  | on deletion: phone replaced by `deleted:<uuid>`, name nulled |
 
 **user_roles** — `(user_id, role)` pk; `role` enum `BUYER|SHOP_OWNER|RIDER`; `granted_at`.
-A role row exists once the user *starts* onboarding; *capabilities* come from KYC status.
+A role row exists once the user _starts_ onboarding; _capabilities_ come from KYC status.
 
 **sessions** (refresh tokens)
-| column | type | notes |
-|---|---|---|
-| id | uuid pk | session id (`sid` claim) |
-| user_id | uuid fk | |
-| device_id | uuid fk devices | |
-| refresh_token_hash | bytea | SHA-256 of opaque token |
-| family_id | uuid | rotation family; reuse of an old token ⇒ revoke family |
-| expires_at, revoked_at, last_used_at | timestamptz | |
-| ip, user_agent | text | |
+
+| column                               | type            | notes                                                  |
+| ------------------------------------ | --------------- | ------------------------------------------------------ |
+| id                                   | uuid pk         | session id (`sid` claim)                               |
+| user_id                              | uuid fk         |                                                        |
+| device_id                            | uuid fk devices |                                                        |
+| refresh_token_hash                   | bytea           | SHA-256 of opaque token                                |
+| family_id                            | uuid            | rotation family; reuse of an old token ⇒ revoke family |
+| expires_at, revoked_at, last_used_at | timestamptz     |                                                        |
+| ip, user_agent                       | text            |                                                        |
 
 **devices** — `id`, `user_id`, `platform` (`android`), `app_version`, `fcm_token` (unique, nullable), `locale`, `last_seen_at`, `integrity_verdict` (R2).
 
@@ -103,21 +105,22 @@ Index `(entity_type, entity_id)`, `(actor_id, created_at)`.
 ### 3.3 Verification (KYC)
 
 **verification_requests**
-| column | type | notes |
-|---|---|---|
-| id | uuid pk | |
-| subject_type | enum `SHOP`/`RIDER` | |
-| subject_id | uuid | shop id or rider_profile id |
-| user_id | uuid fk | |
-| status | enum `DRAFT`,`SUBMITTED`,`UNDER_REVIEW`,`NEEDS_INFO`,`APPROVED`,`REJECTED` | |
-| cnic_enc | bytea | AES-GCM encrypted CNIC number |
-| cnic_hmac | bytea | HMAC-SHA256(cnic) — **unique per subject_type among APPROVED** (one CNIC → one shop / one rider); also checked against ban list |
-| full_name_on_cnic | text | |
-| date_of_birth | date | riders must be 18+ |
-| reviewer_admin_id | uuid | |
-| decision_reason | text | shown to user when rejected / needs info |
-| submitted_at, decided_at | timestamptz | |
-| version | int | resubmissions create a new row; previous kept for history |
+
+| column                   | type                                                                       | notes                                                                                                                           |
+| ------------------------ | -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| id                       | uuid pk                                                                    |                                                                                                                                 |
+| subject_type             | enum `SHOP`/`RIDER`                                                        |                                                                                                                                 |
+| subject_id               | uuid                                                                       | shop id or rider_profile id                                                                                                     |
+| user_id                  | uuid fk                                                                    |                                                                                                                                 |
+| status                   | enum `DRAFT`,`SUBMITTED`,`UNDER_REVIEW`,`NEEDS_INFO`,`APPROVED`,`REJECTED` |                                                                                                                                 |
+| cnic_enc                 | bytea                                                                      | AES-GCM encrypted CNIC number                                                                                                   |
+| cnic_hmac                | bytea                                                                      | HMAC-SHA256(cnic) — **unique per subject_type among APPROVED** (one CNIC → one shop / one rider); also checked against ban list |
+| full_name_on_cnic        | text                                                                       |                                                                                                                                 |
+| date_of_birth            | date                                                                       | riders must be 18+                                                                                                              |
+| reviewer_admin_id        | uuid                                                                       |                                                                                                                                 |
+| decision_reason          | text                                                                       | shown to user when rejected / needs info                                                                                        |
+| submitted_at, decided_at | timestamptz                                                                |                                                                                                                                 |
+| version                  | int                                                                        | resubmissions create a new row; previous kept for history                                                                       |
 
 **verification_documents** — `id`, `request_id`, `doc_type` enum
 (`CNIC_FRONT`,`CNIC_BACK`,`SELFIE`,`SELFIE_WITH_CNIC`,`SHOP_FRONT`,`DRIVING_LICENSE`,`VEHICLE_REGISTRATION`,`VEHICLE_PHOTO`,`GUARANTOR_CNIC`,`OTHER`),
@@ -128,26 +131,27 @@ Index `(entity_type, entity_id)`, `(actor_id, created_at)`.
 ### 3.4 Shops
 
 **shops**
-| column | type | notes |
-|---|---|---|
-| id | uuid pk | |
-| owner_user_id | uuid fk users unique | one shop per owner in R1 |
-| district_id | uuid fk | |
-| name, name_ur | text | |
-| slug | citext unique | |
-| shop_type | text | e.g. Kiryana, Hardware, Electronics (free for analytics) |
-| phone_public | text | shown to buyers for calls |
-| address_text, landmark_text | text | |
-| location | geography(Point) GiST | captured on-site at registration |
-| status | enum `PENDING_VERIFICATION`,`ACTIVE`,`SUSPENDED`,`CLOSED` | only `ACTIVE` shops are visible/can list |
-| is_open | bool | manual toggle |
-| auto_accept | bool default false | |
-| delivery_mode | enum `PLATFORM`,`SELF`,`BOTH` | |
-| max_delivery_km | int default 10 | |
-| min_order_paisa | bigint default 0 | |
-| commission_override_bps | int null | negotiated rate |
-| rating_avg numeric(2,1), rating_count int | | denormalised |
-| logo_file_id, cover_file_id | uuid | |
+
+| column                                    | type                                                      | notes                                                    |
+| ----------------------------------------- | --------------------------------------------------------- | -------------------------------------------------------- |
+| id                                        | uuid pk                                                   |                                                          |
+| owner_user_id                             | uuid fk users unique                                      | one shop per owner in R1                                 |
+| district_id                               | uuid fk                                                   |                                                          |
+| name, name_ur                             | text                                                      |                                                          |
+| slug                                      | citext unique                                             |                                                          |
+| shop_type                                 | text                                                      | e.g. Kiryana, Hardware, Electronics (free for analytics) |
+| phone_public                              | text                                                      | shown to buyers for calls                                |
+| address_text, landmark_text               | text                                                      |                                                          |
+| location                                  | geography(Point) GiST                                     | captured on-site at registration                         |
+| status                                    | enum `PENDING_VERIFICATION`,`ACTIVE`,`SUSPENDED`,`CLOSED` | only `ACTIVE` shops are visible/can list                 |
+| is_open                                   | bool                                                      | manual toggle                                            |
+| auto_accept                               | bool default false                                        |                                                          |
+| delivery_mode                             | enum `PLATFORM`,`SELF`,`BOTH`                             |                                                          |
+| max_delivery_km                           | int default 10                                            |                                                          |
+| min_order_paisa                           | bigint default 0                                          |                                                          |
+| commission_override_bps                   | int null                                                  | negotiated rate                                          |
+| rating_avg numeric(2,1), rating_count int |                                                           | denormalised                                             |
+| logo_file_id, cover_file_id               | uuid                                                      |                                                          |
 
 **shop_hours** — `shop_id`, `weekday 0-6`, `opens_at time`, `closes_at time`, `closed bool`.
 
@@ -157,20 +161,21 @@ Index `(entity_type, entity_id)`, `(actor_id, created_at)`.
 ### 3.5 Catalog
 
 **categories** (admin-maintained tree, max depth 3)
-| column | type | notes |
-|---|---|---|
-| id | uuid pk | |
-| parent_id | uuid null fk | |
-| slug | text unique | `grocery.cooking-oil` style path |
-| path | ltree or text | for subtree queries (`ltree` ext optional) |
-| level | smallint 1-3 | |
-| name_en, name_ur, name_roman | text | |
-| icon_key, image_file_id | | |
-| default_size_class | enum `S`,`M`,`L`,`XL` | |
-| requires_vehicle | enum `BIKE`,`RICKSHAW`,`PICKUP` null | e.g. freezers → `PICKUP` |
-| commission_bps | int null | inherit from parent if null |
-| is_restricted | bool | needs admin approval (medicines, gas cylinders...) |
-| is_active, sort_order | | |
+
+| column                       | type                                 | notes                                              |
+| ---------------------------- | ------------------------------------ | -------------------------------------------------- |
+| id                           | uuid pk                              |                                                    |
+| parent_id                    | uuid null fk                         |                                                    |
+| slug                         | text unique                          | `grocery.cooking-oil` style path                   |
+| path                         | ltree or text                        | for subtree queries (`ltree` ext optional)         |
+| level                        | smallint 1-3                         |                                                    |
+| name_en, name_ur, name_roman | text                                 |                                                    |
+| icon_key, image_file_id      |                                      |                                                    |
+| default_size_class           | enum `S`,`M`,`L`,`XL`                |                                                    |
+| requires_vehicle             | enum `BIKE`,`RICKSHAW`,`PICKUP` null | e.g. freezers → `PICKUP`                           |
+| commission_bps               | int null                             | inherit from parent if null                        |
+| is_restricted                | bool                                 | needs admin approval (medicines, gas cylinders...) |
+| is_active, sort_order        |                                      |                                                    |
 
 **category_keywords** — `id`, `category_id`, `term` (normalised lowercase), `lang` (`en`,`ur`,`roman`), `weight smallint`.
 GIN trigram index on `term`. Seeded from `packages/category-seed`, grows from admin corrections.
@@ -186,28 +191,29 @@ GIN trigram index on `term`. Seeded from `packages/category-seed`, grows from ad
 `barcode` (unique null), `default_image_file_id`, `size_class`, `weight_grams`, `search_tsv` (generated), `is_active`.
 
 **products**
-| column | type | notes |
-|---|---|---|
-| id | uuid pk | |
-| shop_id | uuid fk | |
-| district_id | uuid | denormalised for filtering |
-| category_id | uuid fk (leaf) | |
-| master_product_id | uuid null | |
-| name, name_ur | text | |
-| description | text | |
-| unit_label | text | |
-| price_paisa | bigint not null check > 0 | |
-| compare_at_paisa | bigint null | strike-through price |
-| stock_mode | enum `TOGGLE`,`TRACKED` | |
-| in_stock | bool | for TOGGLE |
-| stock_qty | int null | for TRACKED, check ≥ 0 |
-| size_class | enum | default from category |
-| weight_grams | int null | |
-| status | enum `DRAFT`,`PENDING_REVIEW`,`ACTIVE`,`REJECTED`,`HIDDEN`,`ARCHIVED` | restricted categories & flagged items → `PENDING_REVIEW` |
-| category_source | enum `SHOPKEEPER`,`SUGGESTED`,`MASTER`,`ADMIN` | to measure suggester quality |
-| search_tsv | tsvector generated (name + name_ur + category names) | GIN |
-| rating_avg, rating_count, sold_count | | denormalised |
-| deleted_at | | |
+
+| column                               | type                                                                  | notes                                                    |
+| ------------------------------------ | --------------------------------------------------------------------- | -------------------------------------------------------- |
+| id                                   | uuid pk                                                               |                                                          |
+| shop_id                              | uuid fk                                                               |                                                          |
+| district_id                          | uuid                                                                  | denormalised for filtering                               |
+| category_id                          | uuid fk (leaf)                                                        |                                                          |
+| master_product_id                    | uuid null                                                             |                                                          |
+| name, name_ur                        | text                                                                  |                                                          |
+| description                          | text                                                                  |                                                          |
+| unit_label                           | text                                                                  |                                                          |
+| price_paisa                          | bigint not null check > 0                                             |                                                          |
+| compare_at_paisa                     | bigint null                                                           | strike-through price                                     |
+| stock_mode                           | enum `TOGGLE`,`TRACKED`                                               |                                                          |
+| in_stock                             | bool                                                                  | for TOGGLE                                               |
+| stock_qty                            | int null                                                              | for TRACKED, check ≥ 0                                   |
+| size_class                           | enum                                                                  | default from category                                    |
+| weight_grams                         | int null                                                              |                                                          |
+| status                               | enum `DRAFT`,`PENDING_REVIEW`,`ACTIVE`,`REJECTED`,`HIDDEN`,`ARCHIVED` | restricted categories & flagged items → `PENDING_REVIEW` |
+| category_source                      | enum `SHOPKEEPER`,`SUGGESTED`,`MASTER`,`ADMIN`                        | to measure suggester quality                             |
+| search_tsv                           | tsvector generated (name + name_ur + category names)                  | GIN                                                      |
+| rating_avg, rating_count, sold_count |                                                                       | denormalised                                             |
+| deleted_at                           |                                                                       |                                                          |
 
 Indexes: `(shop_id, status)`, `(district_id, category_id, status)`, GIN(`search_tsv`), GIN trigram on `name`.
 
@@ -216,27 +222,28 @@ Indexes: `(shop_id, status)`, `(district_id, category_id, status)`, GIN(`search_
 ### 3.6 Orders
 
 **orders**
-| column | type | notes |
-|---|---|---|
-| id | uuid pk | |
-| order_no | text unique | `QG-` + yearly sequence |
-| buyer_user_id, shop_id, district_id | uuid | |
-| status | enum — see [08](08-orders-and-delivery.md) | |
-| address_snapshot | jsonb | landmark, lat/lng, phone at time of order |
-| delivery_location | geography(Point) | |
-| fulfilment | enum `PLATFORM_DELIVERY`,`SHOP_DELIVERY`,`PICKUP_BY_BUYER` | |
-| items_subtotal_paisa | bigint | |
-| delivery_fee_paisa | bigint | |
-| service_fee_paisa | bigint default 0 | optional small buyer fee |
-| discount_paisa | bigint default 0 | |
-| total_paisa | bigint | = subtotal + delivery + service − discount (CHECK) |
-| commission_paisa | bigint | sum of item commissions |
-| payment_method | enum `COD`,`JAZZCASH`,`EASYPAISA` | |
-| payment_status | enum `PENDING`,`COLLECTED`,`PAID_ONLINE`,`REFUNDED`,`FAILED` | |
-| buyer_note | text | |
-| cancel_reason_code, cancelled_by | | |
-| idempotency_key | text | unique per buyer |
-| placed_at, confirmed_at, ready_at, delivered_at, completed_at, cancelled_at | timestamptz | |
+
+| column                                                                      | type                                                         | notes                                              |
+| --------------------------------------------------------------------------- | ------------------------------------------------------------ | -------------------------------------------------- |
+| id                                                                          | uuid pk                                                      |                                                    |
+| order_no                                                                    | text unique                                                  | `QG-` + yearly sequence                            |
+| buyer_user_id, shop_id, district_id                                         | uuid                                                         |                                                    |
+| status                                                                      | enum — see [08](08-orders-and-delivery.md)                   |                                                    |
+| address_snapshot                                                            | jsonb                                                        | landmark, lat/lng, phone at time of order          |
+| delivery_location                                                           | geography(Point)                                             |                                                    |
+| fulfilment                                                                  | enum `PLATFORM_DELIVERY`,`SHOP_DELIVERY`,`PICKUP_BY_BUYER`   |                                                    |
+| items_subtotal_paisa                                                        | bigint                                                       |                                                    |
+| delivery_fee_paisa                                                          | bigint                                                       |                                                    |
+| service_fee_paisa                                                           | bigint default 0                                             | optional small buyer fee                           |
+| discount_paisa                                                              | bigint default 0                                             |                                                    |
+| total_paisa                                                                 | bigint                                                       | = subtotal + delivery + service − discount (CHECK) |
+| commission_paisa                                                            | bigint                                                       | sum of item commissions                            |
+| payment_method                                                              | enum `COD`,`JAZZCASH`,`EASYPAISA`                            |                                                    |
+| payment_status                                                              | enum `PENDING`,`COLLECTED`,`PAID_ONLINE`,`REFUNDED`,`FAILED` |                                                    |
+| buyer_note                                                                  | text                                                         |                                                    |
+| cancel_reason_code, cancelled_by                                            |                                                              |                                                    |
+| idempotency_key                                                             | text                                                         | unique per buyer                                   |
+| placed_at, confirmed_at, ready_at, delivered_at, completed_at, cancelled_at | timestamptz                                                  |                                                    |
 
 Indexes: `(shop_id, status, placed_at desc)`, `(buyer_user_id, placed_at desc)`, `(district_id, status)`.
 
@@ -252,48 +259,50 @@ Indexes: `(shop_id, status, placed_at desc)`, `(buyer_user_id, placed_at desc)`,
 ### 3.7 Delivery
 
 **rider_profiles**
-| column | type | notes |
-|---|---|---|
-| id | uuid pk | |
-| user_id | uuid unique | |
-| district_id | uuid | |
-| vehicle_class | enum `BIKE`,`RICKSHAW`,`PICKUP` | |
-| vehicle_number | text | |
-| vehicle_capacity_kg | int | |
-| status | enum `PENDING_VERIFICATION`,`ACTIVE`,`SUSPENDED`,`BANNED` | |
-| availability | enum `OFFLINE`,`ONLINE`,`ON_JOB` | |
-| trust_tier | enum `NEW`,`STANDARD`,`TRUSTED` | controls max parcel value & cash limit |
-| max_parcel_value_paisa | bigint | from tier, admin can override |
-| cash_limit_paisa | bigint | |
-| cash_in_hand_paisa | bigint | **denormalised from ledger**, recomputed by job; source of truth = ledger |
-| rating_avg, rating_count, completed_count, decline_count | | |
-| last_location | geography(Point) | updated at most every 60 s (fresh value lives in Redis) |
-| last_seen_at | timestamptz | |
+
+| column                                                   | type                                                      | notes                                                                     |
+| -------------------------------------------------------- | --------------------------------------------------------- | ------------------------------------------------------------------------- |
+| id                                                       | uuid pk                                                   |                                                                           |
+| user_id                                                  | uuid unique                                               |                                                                           |
+| district_id                                              | uuid                                                      |                                                                           |
+| vehicle_class                                            | enum `BIKE`,`RICKSHAW`,`PICKUP`                           |                                                                           |
+| vehicle_number                                           | text                                                      |                                                                           |
+| vehicle_capacity_kg                                      | int                                                       |                                                                           |
+| status                                                   | enum `PENDING_VERIFICATION`,`ACTIVE`,`SUSPENDED`,`BANNED` |                                                                           |
+| availability                                             | enum `OFFLINE`,`ONLINE`,`ON_JOB`                          |                                                                           |
+| trust_tier                                               | enum `NEW`,`STANDARD`,`TRUSTED`                           | controls max parcel value & cash limit                                    |
+| max_parcel_value_paisa                                   | bigint                                                    | from tier, admin can override                                             |
+| cash_limit_paisa                                         | bigint                                                    |                                                                           |
+| cash_in_hand_paisa                                       | bigint                                                    | **denormalised from ledger**, recomputed by job; source of truth = ledger |
+| rating_avg, rating_count, completed_count, decline_count |                                                           |                                                                           |
+| last_location                                            | geography(Point)                                          | updated at most every 60 s (fresh value lives in Redis)                   |
+| last_seen_at                                             | timestamptz                                               |                                                                           |
 
 **deliveries**
-| column | type | notes |
-|---|---|---|
-| id | uuid pk | |
-| order_id | uuid unique | |
-| status | enum — see [08](08-orders-and-delivery.md) | |
-| required_vehicle | enum | |
-| packages_count | smallint | |
-| est_weight_kg | numeric(6,1) | |
-| size_class | enum | |
-| is_fragile | bool | |
-| declared_value_paisa | bigint | |
-| pickup_location, drop_location | geography(Point) | |
-| distance_m | int | estimated |
-| rider_fee_paisa | bigint | rider earning |
-| platform_delivery_cut_paisa | bigint | |
-| bump_paisa | bigint default 0 | shop-added incentive |
-| rider_id | uuid null fk rider_profiles | |
-| pickup_code_hash | bytea | 4-digit code hashed with per-row salt |
-| delivery_otp_hash | bytea | |
-| otp_attempts | smallint | lock after 5 |
-| current_wave | smallint | |
-| searching_since, assigned_at, picked_up_at, delivered_at | timestamptz | |
-| failure_reason | text | |
+
+| column                                                   | type                                       | notes                                 |
+| -------------------------------------------------------- | ------------------------------------------ | ------------------------------------- |
+| id                                                       | uuid pk                                    |                                       |
+| order_id                                                 | uuid unique                                |                                       |
+| status                                                   | enum — see [08](08-orders-and-delivery.md) |                                       |
+| required_vehicle                                         | enum                                       |                                       |
+| packages_count                                           | smallint                                   |                                       |
+| est_weight_kg                                            | numeric(6,1)                               |                                       |
+| size_class                                               | enum                                       |                                       |
+| is_fragile                                               | bool                                       |                                       |
+| declared_value_paisa                                     | bigint                                     |                                       |
+| pickup_location, drop_location                           | geography(Point)                           |                                       |
+| distance_m                                               | int                                        | estimated                             |
+| rider_fee_paisa                                          | bigint                                     | rider earning                         |
+| platform_delivery_cut_paisa                              | bigint                                     |                                       |
+| bump_paisa                                               | bigint default 0                           | shop-added incentive                  |
+| rider_id                                                 | uuid null fk rider_profiles                |                                       |
+| pickup_code_hash                                         | bytea                                      | 4-digit code hashed with per-row salt |
+| delivery_otp_hash                                        | bytea                                      |                                       |
+| otp_attempts                                             | smallint                                   | lock after 5                          |
+| current_wave                                             | smallint                                   |                                       |
+| searching_since, assigned_at, picked_up_at, delivered_at | timestamptz                                |                                       |
+| failure_reason                                           | text                                       |                                       |
 
 **delivery_offers** — `id`, `delivery_id`, `rider_id`, `wave`, `distance_m`, `sent_at`, `expires_at`,
 `response` enum (`PENDING`,`ACCEPTED`,`DECLINED`,`EXPIRED`,`LOST` (someone else won)), `responded_at`.
@@ -343,14 +352,14 @@ Balances: materialised `account_balances (account_id, balance_paisa, updated_at)
 
 ## 4. Key queries & their indexes
 
-| Query | Implementation |
-|-------|---------------|
-| Nearby open shops for a buyer | `ST_DWithin(shops.location, :point, :radius)` + `status='ACTIVE'`, GiST on `location`, order by `ST_Distance` |
-| Products in a category subtree in district | `category_id = ANY(:leafIds)` + `(district_id, category_id, status)` index |
-| Product search | `search_tsv @@ websearch_to_tsquery('simple', unaccent(:q))` OR `name % :q` (trigram), ranked; boosted by distance & stock |
-| Eligible riders near shop | Redis `GEOSEARCH` on online riders (fast path) → filter in SQL by status/tier/cash limit/vehicle |
-| Shop's pending orders | `(shop_id, status, placed_at desc)` |
-| Ledger balance | `account_balances` row; full recompute job nightly compares Σ entries |
+| Query                                      | Implementation                                                                                                             |
+| ------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------- |
+| Nearby open shops for a buyer              | `ST_DWithin(shops.location, :point, :radius)` + `status='ACTIVE'`, GiST on `location`, order by `ST_Distance`              |
+| Products in a category subtree in district | `category_id = ANY(:leafIds)` + `(district_id, category_id, status)` index                                                 |
+| Product search                             | `search_tsv @@ websearch_to_tsquery('simple', unaccent(:q))` OR `name % :q` (trigram), ranked; boosted by distance & stock |
+| Eligible riders near shop                  | Redis `GEOSEARCH` on online riders (fast path) → filter in SQL by status/tier/cash limit/vehicle                           |
+| Shop's pending orders                      | `(shop_id, status, placed_at desc)`                                                                                        |
+| Ledger balance                             | `account_balances` row; full recompute job nightly compares Σ entries                                                      |
 
 ## 5. Migrations, seeding, backups
 
@@ -361,11 +370,11 @@ Balances: materialised `account_balances (account_id, balance_paisa, updated_at)
 
 ## 6. Data retention
 
-| Data | Retention |
-|------|-----------|
-| Orders, order_items, ledger | Indefinite (financial records; minimum required by tax law) |
-| location_pings | 90 days |
-| KYC documents | While account active + 1 year after closure, then delete files, keep hashes |
-| Proof photos | 180 days unless linked to an open ticket |
-| Notifications | 90 days |
-| Deleted user | Anonymise PII within 30 days; keep order/ledger rows with anonymised user |
+| Data                        | Retention                                                                   |
+| --------------------------- | --------------------------------------------------------------------------- |
+| Orders, order_items, ledger | Indefinite (financial records; minimum required by tax law)                 |
+| location_pings              | 90 days                                                                     |
+| KYC documents               | While account active + 1 year after closure, then delete files, keep hashes |
+| Proof photos                | 180 days unless linked to an open ticket                                    |
+| Notifications               | 90 days                                                                     |
+| Deleted user                | Anonymise PII within 30 days; keep order/ledger rows with anonymised user   |

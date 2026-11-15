@@ -10,38 +10,38 @@ The root `package.json` and `package-lock.json` already had uncommitted changes 
 
 ## Installed application stack
 
-| Package | Verified version |
-| --- | --- |
-| Next.js / eslint-config-next | 16.4.6 |
-| React / React DOM | 19.3.1 |
-| TypeScript | 5.9.3 |
-| Tailwind CSS / PostCSS plugin | 4.3.5 |
-| Preline UI | 5.1.0 |
-| Tailwind Forms | 0.5.11 |
-| ESLint | 9.39.5 |
+| Package                       | Verified version |
+| ----------------------------- | ---------------- |
+| Next.js / eslint-config-next  | 16.4.6           |
+| React / React DOM             | 19.3.1           |
+| TypeScript                    | 5.9.3            |
+| Tailwind CSS / PostCSS plugin | 4.3.5            |
+| Preline UI                    | 5.1.0            |
+| Tailwind Forms                | 0.5.11           |
+| ESLint                        | 9.39.5           |
 
 These are new application dependencies; no original dependency was upgraded across a major version. Most new dependency ranges are restricted to compatible patches. No `--force`, dependency overrides, or premium components were used.
 
 ## Security results
 
-| Scope | Info | Low | Moderate | High | Critical |
-| --- | --- | --- | --- | --- | --- |
-| Existing repository, initial and final audit | 0 | 0 | 0 | 0 | 0 |
-| New application, before compatible fixes | 0 | 0 | 7 | 0 | 0 |
-| New application, after `npm audit fix` | 0 | 0 | 7 | 0 | 0 |
-| New application, production dependencies only | 0 | 0 | 0 | 0 | 0 |
+| Scope                                         | Info | Low | Moderate | High | Critical |
+| --------------------------------------------- | ---- | --- | -------- | ---- | -------- |
+| Existing repository, initial and final audit  | 0    | 0   | 0        | 0    | 0        |
+| New application, before compatible fixes      | 0    | 0   | 7        | 0    | 0        |
+| New application, after `npm audit fix`        | 0    | 0   | 7        | 0    | 0        |
+| New application, production dependencies only | 0    | 0   | 0        | 0    | 0        |
 
 All seven remaining entries are development dependencies affected by one underlying advisory, [GHSA-g3hv-75wg-m249 / CVE-2026-118764](https://github.com/advisories/GHSA-g3hv-75wg-m249): potential denial of service through glob pattern amplification in `minimatch`.
 
-| Flagged package | Severity | Dependency cause |
-| --- | --- | --- |
-| `minimatch` 10.2.6 | Moderate | Directly affected by the advisory |
-| `@typescript-eslint/typescript-estree` 8.72.2 | Moderate | Depends on `minimatch ^10.2.2` |
-| `@typescript-eslint/parser` 8.72.2 | Moderate | Depends on affected typescript-estree |
-| `@typescript-eslint/type-utils` 8.72.2 | Moderate | Depends on affected typescript-estree/utils |
-| `@typescript-eslint/utils` 8.72.2 | Moderate | Depends on affected typescript-estree |
-| `@typescript-eslint/eslint-plugin` 8.72.2 | Moderate | Depends on affected type-utils/utils |
-| `typescript-eslint` 8.72.2 | Moderate | Aggregates the affected tooling |
+| Flagged package                               | Severity | Dependency cause                            |
+| --------------------------------------------- | -------- | ------------------------------------------- |
+| `minimatch` 10.2.6                            | Moderate | Directly affected by the advisory           |
+| `@typescript-eslint/typescript-estree` 8.72.2 | Moderate | Depends on `minimatch ^10.2.2`              |
+| `@typescript-eslint/parser` 8.72.2            | Moderate | Depends on affected typescript-estree       |
+| `@typescript-eslint/type-utils` 8.72.2        | Moderate | Depends on affected typescript-estree/utils |
+| `@typescript-eslint/utils` 8.72.2             | Moderate | Depends on affected typescript-estree       |
+| `@typescript-eslint/eslint-plugin` 8.72.2     | Moderate | Depends on affected type-utils/utils        |
+| `typescript-eslint` 8.72.2                    | Moderate | Aggregates the affected tooling             |
 
 `npm audit fix` completed dependency reconciliation but did not remove these findings. npm still advertises an automatic fix, but rerunning the compatible resolver leaves the affected chain installed. Registry inspection confirmed that 8.72.2 is the latest published TypeScript ESLint release and still requests `minimatch ^10.2.2`. The advisory's patched range starts at 11.0.1, outside that dependency range. A forced major-version override was therefore not applied. These findings are absent from `npm audit --omit=dev`.
 

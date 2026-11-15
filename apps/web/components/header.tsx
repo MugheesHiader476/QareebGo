@@ -10,8 +10,7 @@ import { money, products } from '@/lib/products';
 
 export function Header() {
 	const pathname = usePathname();
-	const { count, city, setCity, quantities, total, changeQuantity } =
-		useBasket();
+	const { count, city, setCity, quantities, total, changeQuantity } = useBasket();
 
 	// These DOM-owned Preline nodes remount on navigation, while basket state
 	// stays in the root provider. This prevents duplicate listeners on shared UI.
@@ -20,9 +19,7 @@ export function Header() {
 			<div className="announcement">
 				<Icon name="leaf" width={14} height={14} />
 				<span>A little closer. A little fresher. A lot more local.</span>
-				<span className="announcement-right">
-					Your neighborhood marketplace
-				</span>
+				<span className="announcement-right">Your neighborhood marketplace</span>
 			</div>
 			<header className="site-header">
 				<div className="page-container header-inner">
@@ -59,21 +56,14 @@ export function Header() {
 									<Icon name="pin" width={16} height={16} />
 									{location}
 									{city === location && (
-										<Icon
-											className="ml-auto text-brand"
-											name="check"
-											width={16}
-											height={16}
-										/>
+										<Icon className="ml-auto text-brand" name="check" width={16} height={16} />
 									)}
 								</button>
 							))}
 						</div>
 					</div>
 					<nav aria-label="Main navigation" className="desktop-nav">
-						<Link
-							className={pathname === '/shop' ? 'active-link' : ''}
-							href="/shop">
+						<Link className={pathname === '/shop' ? 'active-link' : ''} href="/shop">
 							Explore the market
 						</Link>
 						<Link
@@ -110,10 +100,7 @@ export function Header() {
 							<Link role="menuitem" className="dropdown-item" href="/shop">
 								Explore the market
 							</Link>
-							<Link
-								role="menuitem"
-								className="dropdown-item"
-								href="/how-it-works">
+							<Link role="menuitem" className="dropdown-item" href="/how-it-works">
 								How it works
 							</Link>
 						</div>
@@ -204,9 +191,8 @@ export function Header() {
 							<span>{money(total)}</span>
 						</div>
 						<p className="rounded-xl bg-surface p-4 text-sm leading-relaxed text-muted">
-							You’re exploring a demo marketplace. Checkout, payments, and
-							deliveries aren’t available yet. Your basket stays with you while
-							you browse, and resets on refresh.
+							You’re exploring a demo marketplace. Checkout, payments, and deliveries aren’t
+							available yet. Your basket stays with you while you browse, and resets on refresh.
 						</p>
 					</div>
 				</div>

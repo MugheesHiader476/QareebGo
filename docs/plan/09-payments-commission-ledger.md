@@ -5,12 +5,12 @@ collected and riders/shops are paid correctly — even though almost everything 
 
 ## 1. Revenue model (defaults, editable in admin)
 
-| Stream | Default | Paid by |
-|--------|---------|---------|
-| Sales commission | 5 % of item subtotal (per-category and per-shop overrides; min/max per order optional) | Shop (deducted from payout) |
-| Delivery cut | 15 % of delivery fee | Rider (deducted from rider earning) |
-| Service fee | 0 PKR at launch (switch exists) | Buyer |
-| Later | Featured listings, shop subscription plans | Shop |
+| Stream           | Default                                                                                | Paid by                             |
+| ---------------- | -------------------------------------------------------------------------------------- | ----------------------------------- |
+| Sales commission | 5 % of item subtotal (per-category and per-shop overrides; min/max per order optional) | Shop (deducted from payout)         |
+| Delivery cut     | 15 % of delivery fee                                                                   | Rider (deducted from rider earning) |
+| Service fee      | 0 PKR at launch (switch exists)                                                        | Buyer                               |
+| Later            | Featured listings, shop subscription plans                                             | Shop                                |
 
 Commission is **snapshotted per order item** at order time (`commission_bps`, `commission_paisa`).
 Changing rules never changes past orders.
@@ -48,56 +48,61 @@ Every money event = one `ledger_transactions` row with ≥ 2 `ledger_entries` wh
 credits (DB-enforced). Balances are derived, never edited.
 
 ### Accounts
-| Code | Type | Meaning |
-|------|------|---------|
-| `PLATFORM:CASH` | asset | Money in QareebGo's bank/wallet accounts |
-| `PLATFORM:COMMISSION_REVENUE` | revenue | Sales commission earned |
-| `PLATFORM:DELIVERY_REVENUE` | revenue | Delivery cut earned |
-| `PLATFORM:ORDER_CLEARING` | liability (transient, nets to 0 per order) | |
-| `RIDER:{id}:CASH_CUSTODY` | asset | Cash the rider holds that belongs to the platform |
-| `RIDER:{id}:EARNINGS` | liability | What the platform owes the rider |
-| `SHOP:{id}:PAYABLE` | liability | What the platform owes the shop (can go negative = shop owes) |
-| `PLATFORM:REFUNDS_EXPENSE` | expense | Goodwill refunds |
+
+| Code                          | Type                                       | Meaning                                                       |
+| ----------------------------- | ------------------------------------------ | ------------------------------------------------------------- |
+| `PLATFORM:CASH`               | asset                                      | Money in QareebGo's bank/wallet accounts                      |
+| `PLATFORM:COMMISSION_REVENUE` | revenue                                    | Sales commission earned                                       |
+| `PLATFORM:DELIVERY_REVENUE`   | revenue                                    | Delivery cut earned                                           |
+| `PLATFORM:ORDER_CLEARING`     | liability (transient, nets to 0 per order) |                                                               |
+| `RIDER:{id}:CASH_CUSTODY`     | asset                                      | Cash the rider holds that belongs to the platform             |
+| `RIDER:{id}:EARNINGS`         | liability                                  | What the platform owes the rider                              |
+| `SHOP:{id}:PAYABLE`           | liability                                  | What the platform owes the shop (can go negative = shop owes) |
+| `PLATFORM:REFUNDS_EXPENSE`    | expense                                    | Goodwill refunds                                              |
 
 ### Postings (T = total, G = items subtotal, D = delivery fee, C = commission, P = platform cut of D)
 
 **1. Order delivered, COD, platform rider** (`ORDER_DELIVERED`, idempotency key = order id)
-| Account | Debit | Credit |
-|---------|------:|------:|
-| RIDER:CASH_CUSTODY | T | |
-| PLATFORM:ORDER_CLEARING | | T |
-| PLATFORM:ORDER_CLEARING | T | |
-| SHOP:PAYABLE | | G − C |
-| PLATFORM:COMMISSION_REVENUE | | C |
-| RIDER:EARNINGS | | D − P |
-| PLATFORM:DELIVERY_REVENUE | | P |
+
+| Account                     | Debit | Credit |
+| --------------------------- | ----: | -----: |
+| RIDER:CASH_CUSTODY          |     T |        |
+| PLATFORM:ORDER_CLEARING     |       |      T |
+| PLATFORM:ORDER_CLEARING     |     T |        |
+| SHOP:PAYABLE                |       |  G − C |
+| PLATFORM:COMMISSION_REVENUE |       |      C |
+| RIDER:EARNINGS              |       |  D − P |
+| PLATFORM:DELIVERY_REVENUE   |       |      P |
 
 **2. Rider deposits cash, keeping their earnings (netting)** — rider deposits X = custody − earnings:
-| Account | Debit | Credit |
-|---------|------:|------:|
-| PLATFORM:CASH | X | |
-| RIDER:EARNINGS | E (earnings netted) | |
-| RIDER:CASH_CUSTODY | | X + E |
+
+| Account            |               Debit | Credit |
+| ------------------ | ------------------: | -----: |
+| PLATFORM:CASH      |                   X |        |
+| RIDER:EARNINGS     | E (earnings netted) |        |
+| RIDER:CASH_CUSTODY |                     |  X + E |
 
 (Posted only when finance marks the `cash_deposits` row `VERIFIED` against the bank/wallet statement.)
 
 **3. Weekly shop payout** (`PAYOUT`) — amount paid A:
-| Account | Debit | Credit |
-|---------|------:|------:|
-| SHOP:PAYABLE | A | |
-| PLATFORM:CASH | | A |
+
+| Account       | Debit | Credit |
+| ------------- | ----: | -----: |
+| SHOP:PAYABLE  |     A |        |
+| PLATFORM:CASH |       |      A |
 
 **4. Shop-delivered order** — Dr `SHOP:PAYABLE` C / Cr `PLATFORM:COMMISSION_REVENUE` C (shop now owes commission).
 
 **5. Refund / adjustment** — explicit transaction kinds, each requiring a ticket or admin reason; amounts above a threshold need a second FINANCE approver.
 
 ### Invariants checked by a nightly reconciliation job
+
 1. Σ debits = Σ credits globally and per transaction.
 2. `PLATFORM:ORDER_CLEARING` balance = 0.
 3. Every `DELIVERED` COD order has exactly one `ORDER_DELIVERED` transaction (and vice versa).
 4. `rider_profiles.cash_in_hand_paisa` = balance(CASH_CUSTODY) − balance(EARNINGS) (denormalised value fixed if drifted, alert raised).
 5. Commission revenue for period = Σ `orders.commission_paisa` of delivered orders in period.
-Failures → alert to FINANCE + SUPER_ADMIN; report visible in admin panel.
+   Failures → alert to FINANCE + SUPER_ADMIN; report visible in admin panel.
 
 ## 4. Rider cash handling
 
@@ -117,6 +122,7 @@ Failures → alert to FINANCE + SUPER_ADMIN; report visible in admin panel.
 ## 6. Online payments (R2)
 
 JazzCash & Easypaisa (mobile wallets) via `PaymentProvider`:
+
 1. `POST /orders` with `paymentMethod: JAZZCASH` → order `PLACED` with `payment_status=PENDING` → provider checkout.
 2. Webhook/callback verified by signature + server-to-server status inquiry → `PAID_ONLINE`.
 3. Shop is notified only after payment is confirmed. Unpaid after 15 min → auto-cancel.
@@ -124,6 +130,7 @@ JazzCash & Easypaisa (mobile wallets) via `PaymentProvider`:
 5. Refunds via provider API, posted as `REFUND`.
 
 ## 7. Reports (admin → Finance)
+
 - Commission by day/week/month, by district, category, shop.
 - Delivery revenue by vehicle class, rider earnings.
 - Outstanding: riders' cash custody (sorted, with age), shops with negative balance.

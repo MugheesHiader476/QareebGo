@@ -26,18 +26,14 @@ export function BasketProvider({ children }: { children: ReactNode }) {
 		}));
 	}
 
-	const count = Object.values(quantities).reduce(
-		(sum, quantity) => sum + quantity,
-		0,
-	);
+	const count = Object.values(quantities).reduce((sum, quantity) => sum + quantity, 0);
 	const total = products.reduce(
 		(sum, product) => sum + product.price * (quantities[product.id] ?? 0),
 		0,
 	);
 
 	return (
-		<BasketContext.Provider
-			value={{ quantities, changeQuantity, count, total, city, setCity }}>
+		<BasketContext.Provider value={{ quantities, changeQuantity, count, total, city, setCity }}>
 			{children}
 		</BasketContext.Provider>
 	);
