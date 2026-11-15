@@ -5,6 +5,7 @@
 import { AdminModule } from './admin/admin.module.js';
 import { AuthModule } from './auth/auth.module.js';
 import { FilesModule } from './files/files.module.js';
+import { GeoModule } from './geo/geo.module.js';
 import { HealthModule } from './health/health.controller.js';
 
-export const FEATURE_MODULES = [HealthModule, AuthModule, FilesModule, AdminModule];
+export const FEATURE_MODULES = [HealthModule, AuthModule, FilesModule, AdminModule, GeoModule];
