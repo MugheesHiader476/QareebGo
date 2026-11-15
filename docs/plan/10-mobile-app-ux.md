@@ -1,0 +1,127 @@
+# 10 — Mobile App UX (rural-first)
+
+One Android app, three **modes**: Buyer (default), My Shop, Rider. A user who has
+a shop or rider role sees a mode switcher on the Account tab; the app remembers
+the last mode. Each mode has its own bottom tabs and colour accent so users always
+know where they are.
+
+## 1. Design principles
+
+1. **Urdu first.** Default language Urdu (RTL); English one tap away on the first screen and in settings. All strings via i18next; no hard-coded text. Numbers shown in Western digits (more familiar for prices) — configurable.
+2. **Pictures + words.** Every category, action and status has an icon/photo *and* a short label. Never icon-only.
+3. **Big and few.** Touch targets ≥ 48 dp (primary actions 56 dp, full width). Max one primary action per screen. Body text ≥ 16 sp; honour system font scale.
+4. **Minimal typing.** Phone number + OTP (auto-filled), GPS pin + landmark, pickers, steppers, master catalog, voice input (R2).
+5. **Always tell status.** Order timeline with plain words ("Shop is packing your order"), colours + icons, and a phone button to call shop/rider.
+6. **Forgiving.** Undo for remove-from-basket, confirmation for destructive actions, clear error messages in Urdu with "Try again".
+7. **Works on bad networks.** Skeletons not spinners, cached data shown immediately with "updated 5 min ago", retries with backoff, offline banner, queued actions where safe (stock toggles, location pings).
+8. **Cheap phones.** FlashList for lists, images 200/400 px WebP thumbnails, no heavy animations, no maps unless needed, Hermes, JS bundle < 6 MB.
+9. **Familiar patterns.** WhatsApp-like lists and bottom tabs, Daraz/Foodpanda-like product cards.
+10. **Trust signals.** "Verified shop ✓" / "Verified rider ✓" badges, rider photo and number plate, OTP explanation ("Give this code only when you receive your parcel").
+
+### Visual system
+- Reuse QareebGo brand from the existing web app (logo, primary green, warm orange accent) mapped to NativeWind tokens in `apps/mobile/theme`.
+- Mode accents: Buyer = brand green, Shop = blue, Rider = orange.
+- Status colours: pending = amber, in progress = blue, done = green, problem = red — always paired with an icon & word.
+- Fonts: Noto Naskh Arabic (Urdu UI), Inter (English). Line height for Urdu ≥ 1.6.
+
+## 2. Navigation map
+
+```
+Onboarding: Language → Phone → OTP → Name → Location (GPS + landmark) → Home
+
+BUYER tabs:      Home | Categories | Basket (badge) | Orders | Account
+SHOP tabs:       Orders (badge) | Products | Earnings | Shop
+RIDER tabs:      Jobs (online toggle) | Active job | Earnings | Account
+```
+
+## 3. Screens
+
+### 3.1 Common
+| Screen | Key elements |
+|--------|--------------|
+| Language picker | Two huge buttons "اردو" / "English" |
+| Phone entry | +92 prefix fixed, numeric keypad, "Send code" |
+| OTP | 6 boxes, auto-fill via SMS Retriever, resend timer, "Call me instead" (R2) |
+| Location | "Use my location" (GPS) → map pin confirm → landmark text (required, with examples) → saved |
+| Account | Name, language, addresses, mode switcher, "Open your shop", "Become a rider", help (WhatsApp/call support), privacy, delete account, app version |
+| Forced update | When API returns 426 |
+| Notifications inbox | Grouped by day |
+
+### 3.2 Buyer
+| Screen | Key elements |
+|--------|--------------|
+| Home | Location bar (district/area), search bar (with mic R2), category picture grid (2×4, "More"), nearby open shops carousel, popular products, re-order last basket |
+| Categories | Department list with pictures → sub-category chips → product grid |
+| Product list | 2-column cards: photo, name, unit, price (strike-through), shop + distance, `+` button that becomes a − qty + stepper; filters sheet (price, in-stock, shop); sort |
+| Product detail | Photo carousel, price, unit, shop card (verified, rating, distance, call), description, similar items, sticky "Add to basket" |
+| Shop page | Cover, verified badge, open/closed, hours, rating, categories, products |
+| Basket | Single-shop basket; lines with steppers; unavailable lines flagged; delivery fee & ETA from quote; "Change shop?" dialog when adding from another shop |
+| Checkout | Address card (change), delivery estimate, payment "Cash on delivery" (selected), note, total breakdown, big "Place order" — disabled while quoting |
+| Order placed | Success animation (light), order no., "Track order" |
+| Order tracking | Timeline (Placed → Accepted → Packed → Rider on the way → Delivered), rider card (photo, name, vehicle no., call), map when picked up, **delivery code** card, cancel (when allowed), help |
+| Order history | List with status chips; re-order |
+| Rate order | Stars for shop & rider, quick tags ("Fast", "Polite", "Fresh"), optional comment |
+| Report problem | Category tiles, photo, text |
+
+### 3.3 Shop
+| Screen | Key elements |
+|--------|--------------|
+| Open your shop (wizard, 6 steps with progress) | 1 Shop info → 2 Location at shop (GPS check) → 3 Shop front photo → 4 CNIC front/back (camera with frame overlay) → 5 Selfie with CNIC → 6 Payout account → Review & submit |
+| Verification status | Pending (expected time), Needs info (what to fix, button), Rejected (reason, re-apply date), Approved (celebration → add first product) |
+| Orders | Tabs: New (ringing, accept/reject big buttons, countdown) / Preparing / Ready / Out / Done. New-order screen takes over full screen with sound until acted on |
+| Order detail (shop) | Items checklist to pack, buyer first name + area + distance, call buyer, "Packed" → "Request rider" sheet (pre-filled parcel details: packages, weight, size, fragile, declared value, optional bonus) or "I'll deliver" → status of search → rider card + **pickup code** big display |
+| Products | Search, filter by status, each row: photo, name, price (tap to edit inline), in-stock switch |
+| Add product | Step 1: search master catalog / scan barcode / type name → Step 2: category suggestion cards (3) + "Something else" → Step 3: price, unit, stock, photo → Save. Target < 60 s |
+| Earnings | This week: sales, commission, net; payouts list; statements |
+| Shop settings | Open/closed big toggle, hours, holiday mode, auto-accept, delivery mode, payout account (change → re-verify) |
+
+### 3.4 Rider
+| Screen | Key elements |
+|--------|--------------|
+| Become a rider (wizard) | Vehicle class (picture cards: bike / loader rickshaw / pickup) → vehicle details & photos → CNIC → licence → selfie → emergency contact → (guarantor optional) → submit |
+| Jobs (home) | Huge Online/Offline switch; cash-in-hand bar with limit; when online: "Waiting for jobs…" + incoming **job offer card** full-screen with sound & vibration: shop name & distance, drop area & distance, size/weight icon, **You earn PKR X**, **Collect PKR Y**, 45 s ring, Accept (big) / Ignore |
+| Active job | Step cards: 1 Go to shop (Navigate → Google Maps, Call shop, "I've arrived") → 2 Pick up (enter pickup code, take parcel photo) → 3 Go to buyer (Navigate, Call buyer) → 4 Hand over (collect PKR Y, enter buyer code, photo) → Done. "Problem?" button on each step |
+| Buyer not available | Call buttons (logged), wait timer, then "Return to shop" |
+| Earnings | Today/week, jobs list, cash to deposit, deposit instructions + submit deposit (amount, method, reference, screenshot), payout history |
+
+## 4. Offline & network behaviour
+
+| Feature | Offline behaviour |
+|---------|-------------------|
+| Browsing | Show cached home/categories/products (TanStack Query persisted, 24 h) with "offline" banner |
+| Basket | Fully local (Zustand + MMKV) |
+| Place order | Requires network; button disabled with message; retries are safe (Idempotency-Key generated once per checkout attempt) |
+| Shop stock toggles | Queued and replayed in order |
+| Rider location | Buffered (max 500 points) and uploaded when back online |
+| Rider pickup/deliver | Requires network for OTP check; if offline at drop → show "Move to better signal" + ops phone; R2: offline OTP verification using a signed code |
+| Images | Disk cache; low-data mode setting loads thumbnails only |
+
+## 5. Notifications UX (Android channels)
+| Channel | Importance | Sound |
+|---------|-----------|-------|
+| `orders_shop` | MAX, full-screen intent | custom loud ring, repeats |
+| `job_offers_rider` | MAX | custom ring + vibration |
+| `order_updates` | HIGH | default |
+| `promotions` (R2) | LOW | none |
+
+Request `POST_NOTIFICATIONS` permission with a pre-prompt explaining why (Android 13+).
+Battery-optimisation guidance screen for shops/riders (some Android skins kill background apps) with device-specific instructions.
+
+## 6. Performance budget
+| Metric | Budget (on a 2 GB RAM Android 8 device) |
+|--------|----------------------------------------|
+| Cold start to interactive home (cached) | < 3 s |
+| Home data on first load (3G) | < 4 s |
+| AAB download size | < 30 MB |
+| JS bundle | < 6 MB |
+| Memory | < 250 MB |
+| Product list scroll | 60 fps target, no blank cells after 1 s |
+
+## 7. Accessibility & literacy
+- Screen reader labels on all controls (TalkBack), Urdu labels.
+- Voice-over of order status (R2, text-to-speech button on tracking screen).
+- Never rely on colour alone. Avoid jargon ("KYC" → "Shanakht ki tasdeeq / Identity check").
+
+## 8. Web parity
+`apps/web` keeps the same brand. R1 web has: landing, how it works, become a seller/rider info,
+privacy policy, terms, **delete-account page** (Play policy), download link.

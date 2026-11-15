@@ -1,0 +1,106 @@
+# 16 — Implementation Roadmap
+
+Build in **vertical milestones**: each milestone ships backend + mobile + admin for a
+slice that can be demoed end to end. Do tasks in order unless marked *(parallel)*.
+Tick `[x]` when the task meets its acceptance criteria and the Definition of Done ([15](15-testing-and-quality.md) §2).
+
+Legend: **Docs** = what to read first. **AC** = acceptance criteria.
+
+---
+
+## M0 — Foundation
+
+- [x] **0.1 Own repository.** `qareebgo/` currently sits untracked inside a Preline UI clone. Make `qareebgo/` its own git repo (`git init`, first commit of the existing site + docs), create the remote (GitHub, private). Do not modify the parent Preline repo.
+  AC: `git -C qareebgo log` shows history; parent repo untouched.
+- [ ] **0.2 Monorepo skeleton.** pnpm workspaces + Turborepo. Move the existing Next.js site to `apps/web` (keep it working). Create `apps/api`, `apps/admin`, `apps/mobile`, `packages/shared`, `packages/config`, `packages/api-client`, `packages/category-seed`. Move `brand/` to `packages/brand/` (add `@resvg/resvg-js` as a dev dependency for `export_png.mjs`).
+  Docs: 02 §3, 03 §6. AC: `pnpm install && pnpm turbo build` succeeds; `apps/web` runs as before.
+- [ ] **0.3 Shared tooling.** ESLint flat config, Prettier (tabs, single quotes), tsconfig bases, Husky + lint-staged, commitlint.
+- [ ] **0.4 Local infra.** `infra/docker/docker-compose.dev.yml` with PostGIS, Redis, MinIO (+ bucket init), Mailpit; `.env.example` per app.
+  AC: `docker compose up` healthy; README "Run locally" section.
+- [ ] **0.5 `packages/shared` base.** Enums (04), money utils (`toPaisa`, `formatPKR`, commission & fee calculators with tests), text normaliser (07 §2.1), state-machine tables (08 §1–2) with tests, Zod schema conventions, i18n key structure.
+  AC: 90 % coverage; used by api and mobile builds.
+- [ ] **0.6 CI pipeline.** GitHub Actions per 14 §7 (without deploy yet).
+
+## M1 — Backend core & accounts
+
+- [ ] **1.1 NestJS app scaffold.** Config validation (Zod), pino logging with redaction, request id, Helmet, global validation pipe, error filter (06 §1 error shape), `/health/*`, OpenAPI generation, graceful shutdown, `worker` entrypoint with BullMQ.
+- [ ] **1.2 Prisma schema v1 + migrations.** All tables in 04 §3 (including raw SQL for PostGIS, tsvector, triggers for ledger balance check, append-only grants). Seed script (districts, settings, super admin).
+  AC: `prisma migrate deploy` on empty DB; seed idempotent; ER matches 04.
+- [ ] **1.3 Outbox + event bus.** Outbox table writer helper, relay with `SKIP LOCKED`, BullMQ publisher, idempotent consumers. Timer reconcile job skeleton (14 §5).
+- [ ] **1.4 Auth: OTP + JWT + refresh rotation.** 05 §1. `SmsProvider` (console + real adapter interface), rate limits, SMS budget breaker, sessions & devices, `/me`.
+  AC: integration tests for rate limits, OTP expiry/attempts, refresh reuse detection revokes family.
+- [ ] **1.5 Authorization framework.** JwtAuthGuard, `@RequireCap`, ownership helpers, cross-tenant test utilities.
+- [ ] **1.6 Files module.** Presigned upload/download, magic-byte validation, EXIF strip + GPS extraction, image variants worker (sharp).
+- [ ] **1.7 Admin auth & audit.** admin_users, argon2id, TOTP, admin JWT, permission matrix (05 §3), audit interceptor.
+- [ ] **1.8 Geo module.** Districts, service areas, `/geo/resolve`, addresses CRUD.
+- [ ] **1.9 Admin panel scaffold** *(parallel after 1.7)*. Next.js + Preline layout, login + TOTP, session cookie via route handlers, role-based sidebar, audit log page.
+- [ ] **1.10 Mobile app scaffold** *(parallel)*. Expo + Expo Router + NativeWind + i18next (ur/en, RTL) + TanStack Query + SecureStore token storage + api-client + Sentry; onboarding screens: language → phone → OTP → name → location. Mode switcher shell with empty Buyer/Shop/Rider tabs.
+  App name "QareebGo"; icon, adaptive icon (foreground + monochrome) and splash from `packages/brand/png/` (see `brand/README.md`).
+  AC: login works against local API on a physical low-end Android device; RTL correct.
+
+## M2 — Catalog & shop onboarding
+
+- [ ] **2.1 Category tree & keyword dictionary.** Produce `packages/category-seed/categories.json` (~150 leaves, EN/UR/Roman, size class, vehicle, restricted) and keywords/synonyms (≥ 10 per leaf). Seed + admin export script.
+  Docs: 07 §1. AC: reviewed by owner (Urdu names checked by a native reader).
+- [ ] **2.2 Catalog API.** categories (cached, ETag), master products, admin CRUD for both, keyword suggestions queue.
+- [ ] **2.3 Category suggester.** Barcode → master → keyword scorer → LLM fallback with allow-list validation, cache, rate limit, cost cap (07 §2). Load the `claude-api` skill before writing the LLM adapter.
+  AC: ≥ 80 % top-3 accuracy on a 300-item labelled test set (create it), < 50 ms p95 without LLM, injection test strings never produce a non-allow-listed id.
+- [ ] **2.4 Shop onboarding & KYC API.** Draft/submit/needs-info flow, encryption of CNIC, HMAC uniqueness & ban list (05 §4).
+- [ ] **2.5 Admin verification UI.** Queue, claim, detail view with checklist, decisions, audited document views, watermark (11).
+- [ ] **2.6 Mobile: Open-your-shop wizard + status screen** (10 §3.3).
+- [ ] **2.7 Products API.** Shop product CRUD, stock modes, moderation statuses, prohibited keyword filter, price outlier flag.
+- [ ] **2.8 Mobile: shop Products tab + Add product (< 60 s flow).**
+- [ ] **2.9 Admin: category editor, master products (CSV import), moderation queue.**
+- [ ] **2.10 Master catalog content** *(ops task, parallel)*: 1,500 common items with photos.
+
+## M3 — Browsing & ordering
+
+- [ ] **3.1 Browse & search API.** `/home`, `/shops`, `/products`, `/search/suggest` with PostGIS distance & ranking (07 §4), Redis caching.
+- [ ] **3.2 Mobile buyer browsing.** Home, categories, product list/detail, shop page, search, offline cache.
+- [ ] **3.3 Checkout quote + order placement.** Quote, idempotent order creation, stock locking, commission snapshot, outbox events (02 §4.1).
+  AC: concurrency tests (double submit, stock race) pass.
+- [ ] **3.4 Shop order handling API + timers.** Accept/reject/ready, shop timeout auto-cancel, reminders (08 §1).
+- [ ] **3.5 Notifications module.** FCM provider, templates ur/en, inbox, ack + SMS fallback, Android channels (12).
+- [ ] **3.6 Mobile: basket, checkout, order tracking (status only), shop Orders tab with ringing new-order screen.**
+- [ ] **3.7 Socket.IO gateway** with Redis adapter, rooms & auth (06 §3).
+- [ ] **3.8 Admin: live orders board + order detail + cancel.**
+
+## M4 — Delivery
+
+- [ ] **4.1 Rider onboarding & KYC** (API + mobile wizard + admin queue reuse).
+- [ ] **4.2 Rider availability & location ingest** (Redis GEO, pings partition table, cash-limit gate).
+- [ ] **4.3 Dispatch engine.** Request rider, waves, offers, atomic accept, revoke, NO_RIDER_FOUND & retry/bump, self-delivery (08 §3).
+  AC: 20-parallel-accept test → exactly one winner; wave expansion tested with fake clock.
+- [ ] **4.4 Delivery fee calculator** wired into quote & dispatch (08 §4), admin fee rules UI with preview.
+- [ ] **4.5 Pickup/drop proofs.** Pickup code, delivery OTP (hash, attempts, lock), photos, GPS-distance check, fail/return flow.
+- [ ] **4.6 Mobile rider mode.** Online toggle, job offer full-screen, active job steps, navigation deep links, foreground-service location, buyer-not-available flow.
+- [ ] **4.7 Live tracking.** Buyer map after pickup, shop view, throttled socket events.
+- [ ] **4.8 Admin: manual assign/redispatch, rider live map, job GPS trail, offers log.**
+
+## M5 — Money
+
+- [ ] **5.1 Ledger core.** Accounts, transactions, balanced-entry constraint, balances table, posting service with idempotency (09 §3).
+  AC: property tests for invariants.
+- [ ] **5.2 Postings** on delivered (platform & shop delivery), refunds/adjustments.
+- [ ] **5.3 Rider cash** — custody display, limits, deposits (API + mobile + admin verification).
+- [ ] **5.4 Payouts** — weekly generation, approval (two-person), mark paid, statements (PDF), mobile earnings screens for shop & rider.
+- [ ] **5.5 Reconciliation job + finance reports** (09 §3 invariants, 09 §7).
+- [ ] **5.6 Reviews & tickets** (API, mobile, admin resolution with ledger adjustments).
+
+## M6 — Hardening & launch
+
+- [ ] **6.1 Security pass** — work through every checkbox in 13 §2; ZAP scan; IDOR review.
+- [ ] **6.2 Performance pass** — k6 targets (15 §1), mobile perf budget on a low-end device (10 §6).
+- [ ] **6.3 Infrastructure as code & staging/prod** (14 §3, §7), backups, alerts, runbooks (`docs/runbooks/`).
+- [ ] **6.4 Play Store readiness** — signing, privacy policy & delete-account pages on `apps/web`, Data safety form, location disclosure, store listing in Urdu & English, internal → closed testing.
+- [ ] **6.5 Pilot** — 2-week field test (15 §3), fix list, then staged production rollout.
+
+## M7 — Release 2 (after launch)
+- [ ] Online payments (JazzCash, Easypaisa) — 09 §6
+- [ ] Multi-shop basket
+- [ ] Voice search & voice product entry (ur-PK)
+- [ ] Photo-to-product (vision LLM, same allow-list validation)
+- [ ] Play Integrity, certificate pinning, number masking
+- [ ] OSRM routing, Meilisearch, order batching for riders
+- [ ] Shop staff accounts, promotions/coupons, featured listings
+- [ ] Field-agent verification app, NADRA/KYC vendor integration
