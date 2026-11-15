@@ -25,9 +25,12 @@ export class RedisService implements OnModuleDestroy {
 	/** General-purpose client (commands, rate limits, cache). */
 	readonly client: Redis;
 	readonly options: RedisOptions;
+	/** Connection settings for BullMQ queues and workers (BullMQ 6 accepts the URL directly). */
+	readonly bullConnection: { url: string };
 
 	constructor(@InjectEnv() env: Env) {
 		this.options = redisOptionsFromUrl(env.REDIS_URL);
+		this.bullConnection = { url: env.REDIS_URL };
 		this.client = new Redis({ ...this.options, lazyConnect: false, maxRetriesPerRequest: 3 });
 	}
 
