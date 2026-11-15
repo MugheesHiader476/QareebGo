@@ -1,0 +1,94 @@
+# QareebGo local development services (roadmap task 0.4).
+# Start: pnpm infra:up   Check: pnpm infra:check   Stop: pnpm infra:down   Wipe data: pnpm infra:reset
+# Development-only credentials. Never reuse them anywhere else.
+name: qareebgo
+
+services:
+  db:
+    # PostgreSQL 17 + PostGIS 3.7 (maps / distance queries)
+    image: postgis/postgis:17-3.7-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-qareebgo}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-qareebgo_dev}
+      POSTGRES_DB: ${POSTGRES_DB:-qareebgo}
+    ports:
+      - '127.0.0.1:${POSTGRES_PORT:-54320}:5432'
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      # Runs once, on first start: extensions + test database
+      - ./init/postgres/20-qareebgo.sh:/docker-entrypoint-initdb.d/20-qareebgo.sh:ro
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}']
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  redis:
+    # Cache, login codes, job queues, live rider locations
+    image: redis:7.4.12-alpine
+    command: ['redis-server', '--appendonly', 'yes', '--maxmemory-policy', 'noeviction']
+    ports:
+      - '127.0.0.1:${REDIS_PORT:-63790}:6379'
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  storage:
+    # S3-compatible file storage (production uses Cloudflare R2).
+    # MinIO no longer publishes Docker images, so RustFS is used locally — same S3 API.
+    image: rustfs/rustfs:1.0.5
+    environment:
+      RUSTFS_ACCESS_KEY: ${S3_ACCESS_KEY:-qareebgo}
+      RUSTFS_SECRET_KEY: ${S3_SECRET_KEY:-qareebgo_dev_secret}
+      RUSTFS_ADDRESS: 0.0.0.0:9000
+      RUSTFS_CONSOLE_ADDRESS: 0.0.0.0:9001
+      RUSTFS_CONSOLE_ENABLE: 'true'
+      RUSTFS_VOLUMES: /data
+    ports:
+      - '127.0.0.1:${S3_PORT:-9000}:9000'
+      - '127.0.0.1:${S3_CONSOLE_PORT:-9001}:9001'
+    volumes:
+      - s3data:/data
+    healthcheck:
+      test: ['CMD-SHELL', 'curl -fsS http://127.0.0.1:9000/health']
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  storage-init:
+    # One-shot job: creates the two buckets, then exits.
+    image: amazon/aws-cli:2.40.3
+    depends_on:
+      storage:
+        condition: service_healthy
+    environment:
+      AWS_ACCESS_KEY_ID: ${S3_ACCESS_KEY:-qareebgo}
+      AWS_SECRET_ACCESS_KEY: ${S3_SECRET_KEY:-qareebgo_dev_secret}
+      AWS_DEFAULT_REGION: us-east-1
+      PUBLIC_BUCKET: ${S3_PUBLIC_BUCKET:-qareebgo-public}
+      PRIVATE_BUCKET: ${S3_PRIVATE_BUCKET:-qareebgo-private}
+    volumes:
+      - ./init/storage:/init:ro
+    entrypoint: ['/bin/sh', '/init/create-buckets.sh']
+    restart: 'no'
+
+  mail:
+    # Catches emails sent in development (web inbox on port 8025)
+    image: axllent/mailpit:v1.33.1
+    ports:
+      - '127.0.0.1:${MAIL_UI_PORT:-8025}:8025'
+      - '127.0.0.1:${MAIL_SMTP_PORT:-1025}:1025'
+    healthcheck:
+      test: ['CMD', '/mailpit', 'readyz']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  pgdata:
+  redisdata:
+  s3data:
