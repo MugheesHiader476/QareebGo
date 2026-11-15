@@ -10,9 +10,10 @@ The full design lives in [`docs/plan/`](docs/plan/00-README.md). Before building
 anything, use the **`qareebgo-build`** skill (`.claude/skills/qareebgo-build/`),
 which tells you which plan docs to read for the task and the rules to follow.
 
-- **Before starting any roadmap task, brief the owner** (what was done before, where we are, what this
-  task will do in detail) and wait for a go-ahead — see step 1 of the skill. The owner wants to follow every step.
-- Next work item: first unchecked task in [`docs/plan/16-implementation-roadmap.md`](docs/plan/16-implementation-roadmap.md).
+- **Work milestone by milestone** (owner's rule): brief the owner on the whole milestone (what was done before,
+  where we are, what this milestone does in detail) → wait for go-ahead → implement all its tasks →
+  verify & test → owner checks → push only when the owner says → next milestone. Details: the skill's Workflow section.
+- Next work item: the current milestone = the one holding the first unchecked task in [`docs/plan/16-implementation-roadmap.md`](docs/plan/16-implementation-roadmap.md).
 - If you must deviate from the plan, update the relevant doc and add a row to
   [`docs/plan/17-decisions-log.md`](docs/plan/17-decisions-log.md) in the same change.
 - Open questions for the owner are in `17-decisions-log.md` → ask before deciding them yourself.
@@ -55,6 +56,7 @@ pnpm dev:web                 # old demo / design reference on 127.0.0.1
 pnpm check                   # lint + typecheck + test + build via Turborepo
 pnpm --filter <package> <script>   # e.g. pnpm --filter @qareebgo/web build
 ```
+
 Add dependencies to the package that uses them (`pnpm --filter @qareebgo/web add x`), never to the root except tooling (`pnpm add -Dw`).
 
 ## Next.js-specific rules (apps/web, apps/admin)
