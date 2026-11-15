@@ -12,10 +12,10 @@ order, and verified riders, loader rickshaws and pickups deliver. QareebGo is ap
 | `apps/admin`             | Staff-only admin panel used on a computer — KYC review, orders, payouts (Next.js + Preline)                                                    | planned (task 1.9)  |
 | `apps/web`               | Old demo kept as the app's design reference; becomes the Play-required legal pages (privacy, terms, delete account) in task 6.4. Not a product | working (demo)      |
 | `packages/brand`         | Logo, app & store icons                                                                                                                        | **working**         |
-| `packages/design-tokens` | The template's colours/fonts/spacing for the app (and admin panel)                                                                             | planned (task 0.7)  |
-| `packages/shared`        | Shared schemas, enums, money & state machines                                                                                                  | planned (task 0.5)  |
+| `packages/design-tokens` | The template's colours/fonts/spacing for the app (and admin panel)                                                                             | **working**         |
+| `packages/shared`        | Shared schemas, enums, money & state machines (119 tests)                                                                                      | **working**         |
 | `packages/api-client`    | Generated typed API client                                                                                                                     | planned             |
-| `packages/config`        | ESLint / Prettier / tsconfig presets                                                                                                           | planned (task 0.3)  |
+| `packages/config`        | ESLint / Prettier / tsconfig presets                                                                                                           | **working**         |
 | `packages/category-seed` | Category tree & keywords                                                                                                                       | planned (task 2.1)  |
 | `docs/plan/`             | The master plan — start at [docs/plan/00-README.md](docs/plan/00-README.md)                                                                    |                     |
 
@@ -27,6 +27,7 @@ Requirements: Node.js 20.9+ and pnpm 11 (`corepack enable`).
 pnpm install
 pnpm dev:web      # old demo (design reference) at the URL Next.js prints
 pnpm check        # lint + typecheck + test + build for every package
+pnpm infra:up     # local database, Redis, file storage, mail catcher (Docker) — see infra/README.md
 ```
 
 Next work item: first unchecked task in [docs/plan/16-implementation-roadmap.md](docs/plan/16-implementation-roadmap.md).

@@ -17,13 +17,13 @@ Legend: **Docs** = what to read first. **AC** = acceptance criteria.
       AC: `git -C qareebgo log` shows history; parent repo untouched.
 - [x] **0.2 Monorepo skeleton.** pnpm workspaces + Turborepo. Move the existing Next.js site to `apps/web` (keep it working). Create `apps/api`, `apps/admin`, `apps/mobile`, `packages/shared`, `packages/config`, `packages/api-client`, `packages/category-seed`. Move `brand/` to `packages/brand/` (add `@resvg/resvg-js` as a dev dependency for `export_png.mjs`).
       Docs: 02 §3, 03 §6. AC: `pnpm install && pnpm turbo build` succeeds; `apps/web` runs as before.
-- [ ] **0.3 Shared tooling.** ESLint flat config, Prettier (tabs, single quotes), tsconfig bases, Husky + lint-staged, commitlint.
-- [ ] **0.4 Local infra.** `infra/docker/docker-compose.dev.yml` with PostGIS, Redis, MinIO (+ bucket init), Mailpit; `.env.example` per app.
+- [x] **0.3 Shared tooling.** ESLint flat config, Prettier (tabs, single quotes), tsconfig bases, Husky + lint-staged, commitlint.
+- [x] **0.4 Local infra.** `infra/docker/docker-compose.dev.yml` with PostGIS, Redis, RustFS (S3, + bucket init — MinIO no longer ships images), Mailpit; `.env.example` per app.
       AC: `docker compose up` healthy; README "Run locally" section.
-- [ ] **0.5 `packages/shared` base.** Enums (04), money utils (`toPaisa`, `formatPKR`, commission & fee calculators with tests), text normaliser (07 §2.1), state-machine tables (08 §1–2) with tests, Zod schema conventions, i18n key structure.
+- [x] **0.5 `packages/shared` base.** Enums (04), money utils (`toPaisa`, `formatPKR`, commission & fee calculators with tests), text normaliser (07 §2.1), state-machine tables (08 §1–2) with tests, Zod schema conventions, i18n key structure.
       AC: 90 % coverage; used by api and mobile builds.
-- [ ] **0.6 CI pipeline.** GitHub Actions per 14 §7 (without deploy yet).
-- [ ] **0.7 Design tokens (template → app).** Extract colours, fonts, radii, spacing, shadows from the chosen template (`apps/web/app/globals.css`) into `packages/design-tokens` (TypeScript source of truth + NativeWind theme for the app + Tailwind v4 `@theme` CSS for the staff admin panel).
+- [x] **0.6 CI pipeline.** GitHub Actions per 14 §7 (without deploy yet).
+- [x] **0.7 Design tokens (template → app).** Extract colours, fonts, radii, spacing, shadows from the chosen template (`apps/web/app/globals.css`) into `packages/design-tokens` (TypeScript source of truth + NativeWind theme for the app + Tailwind v4 `@theme` CSS for the staff admin panel).
       Docs: 10 §0. AC: one colour change in tokens updates the app and admin theme.
 
 ## M1 — Backend core & accounts

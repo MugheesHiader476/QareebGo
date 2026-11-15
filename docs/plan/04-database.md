@@ -1,6 +1,6 @@
 # 04 — Database Design
 
-PostgreSQL 16+ with extensions: `postgis`, `pg_trgm`, `unaccent`, `citext`, `pgcrypto`.
+PostgreSQL 17 (PostGIS 3.7) with extensions: `postgis`, `pg_trgm`, `unaccent`, `citext`, `pgcrypto`.
 Prisma owns migrations (`apps/api/prisma/migrations`); PostGIS columns, GIN/GiST
 indexes, generated `tsvector` columns, partitioning and triggers are added with
 hand-written SQL inside Prisma migrations.

@@ -16,8 +16,9 @@ Commission is **snapshotted per order item** at order time (`commission_bps`, `c
 Changing rules never changes past orders.
 
 Rule resolution order (first match wins): SHOP override → CATEGORY (nearest ancestor with a rate) →
-DISTRICT → GLOBAL. Rounding: per line, `floor(line_total × bps / 10000)` with a half-up rule
-documented in `packages/shared/src/money/commission.ts` and unit-tested.
+DISTRICT → GLOBAL. Rounding: per line, `line_total × bps / 10000` **rounded half-up** to whole paisa
+(0.5 paisa and above rounds up); a rule's optional min/max clamps apply per line, and commission never
+exceeds the line total. Implemented and tested in `packages/shared/src/money/commission.ts`.
 
 ## 2. Money flow with Cash on Delivery (R1)
 

@@ -20,10 +20,13 @@ which tells you which plan docs to read for the task and the rules to follow.
 
 ## Current state (update this section as milestones land)
 
-- pnpm + Turborepo monorepo (task 0.2 done). Only `apps/web` has real code: the old Next.js + Preline demo
-  (sample catalog, in-memory basket). It is **not a product** — just the app's design reference until task 3.2;
-  task 6.4 turns it into the Play-required legal pages (privacy, terms, delete account). Other `apps/*` and `packages/*` are placeholders whose
-  README names the roadmap task that builds them.
+- **M0 Foundation done** (tasks 0.1–0.7). Working packages: `packages/config` (lint/format/tsconfig presets),
+  `packages/shared` (money, commission, delivery fee, vehicle rules, order/delivery state machines, Urdu text,
+  phone/CNIC, Zod schemas — 119 tests), `packages/design-tokens` (template colours + phone type scale → NativeWind
+  and Tailwind), `packages/brand`. Local services in `infra/docker` (`pnpm infra:up`). CI in `.github/workflows/ci.yml`.
+- Not built yet: `apps/api`, `apps/admin`, `apps/mobile` (M1). `apps/web` is only the old demo / design reference
+  until task 3.2; task 6.4 turns it into the Play-required legal pages. It is **not a product**.
+- Commits must follow Conventional Commits (commitlint hook); staged files are auto-formatted and linted.
 - The product is a **native Android app** (`apps/mobile`, Expo). The Preline web template is only the visual
   reference — Preline cannot run in React Native. Follow `docs/plan/10-mobile-app-ux.md` §0 when converting web UI to app UI.
 - This folder is its own git repository (remote `origin` = github.com/MugheesHiader476/QareebGo, branch `main`). It sits inside a Preline UI clone (`../`) on disk — never commit QareebGo work into that parent repository; always run git from this folder.
@@ -52,12 +55,16 @@ pnpm + Turborepo monorepo · `apps/api` NestJS + Prisma + PostgreSQL/PostGIS + R
 
 ```bash
 pnpm install                 # all workspaces
-pnpm dev:web                 # old demo / design reference on 127.0.0.1
 pnpm check                   # lint + typecheck + test + build via Turborepo
-pnpm --filter <package> <script>   # e.g. pnpm --filter @qareebgo/web build
+pnpm format                  # Prettier on the whole repo (format:check in CI)
+pnpm infra:up                # start Postgres+PostGIS, Redis, RustFS, Mailpit (needs Docker Desktop)
+pnpm infra:check             # prove each local service works · infra:down / infra:reset / infra:logs
+pnpm dev:web                 # old demo / design reference on 127.0.0.1
+pnpm --filter <package> <script>   # e.g. pnpm --filter @qareebgo/shared test
 ```
 
-Add dependencies to the package that uses them (`pnpm --filter @qareebgo/web add x`), never to the root except tooling (`pnpm add -Dw`).
+Add dependencies to the package that uses them (`pnpm --filter @qareebgo/shared add x`), never to the root except
+tooling (`pnpm add -Dw`). Only `esbuild` may run install scripts (`allowBuilds` in pnpm-workspace.yaml).
 
 ## Next.js-specific rules (apps/web, apps/admin)
 

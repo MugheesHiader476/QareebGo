@@ -92,7 +92,7 @@ Redis is **not** a source of truth. If Redis is lost:
 
 ## 7. Environments & delivery pipeline
 
-**Local:** `infra/docker/docker-compose.dev.yml` → postgis, redis, minio, mailpit. `pnpm dev` runs api (watch), worker, admin, web, and Expo dev server.
+**Local:** `infra/docker/docker-compose.dev.yml` → PostGIS, Redis, RustFS (S3 API), Mailpit — see `infra/README.md`. `pnpm dev` runs api (watch), worker, admin, web, and Expo dev server.
 
 **CI (GitHub Actions) on every PR:** install (pnpm cache) → lint → typecheck → unit tests →
 integration tests (Testcontainers) → build → OpenAPI diff check (breaking change = fail unless `/v2`) →

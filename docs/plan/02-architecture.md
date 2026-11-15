@@ -141,11 +141,11 @@ notifications carry the critical signals.
 
 ## 5. Environments
 
-| Env          | Purpose                                                                             | Data                      |
-| ------------ | ----------------------------------------------------------------------------------- | ------------------------- |
-| `local`      | docker-compose: Postgres+PostGIS, Redis, MinIO, Mailpit; SMS & push = console stubs | Seed data                 |
-| `staging`    | Mirrors prod at small size; Play **internal testing** track points here             | Synthetic + test accounts |
-| `production` | Live                                                                                | Real                      |
+| Env          | Purpose                                                                                   | Data                      |
+| ------------ | ----------------------------------------------------------------------------------------- | ------------------------- |
+| `local`      | docker-compose: Postgres+PostGIS, Redis, RustFS (S3), Mailpit; SMS & push = console stubs | Seed data                 |
+| `staging`    | Mirrors prod at small size; Play **internal testing** track points here                   | Synthetic + test accounts |
+| `production` | Live                                                                                      | Real                      |
 
 Config only via environment variables validated at boot with Zod (`apps/api/src/config`).
 Secrets never in git; `.env.example` documents every variable.

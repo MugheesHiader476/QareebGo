@@ -51,6 +51,7 @@ stateDiagram-v2
     SEARCHING --> ASSIGNED: a rider accepts
     SEARCHING --> NO_RIDER_FOUND: all waves exhausted
     NO_RIDER_FOUND --> SEARCHING: shop retries (maybe with bump)
+    NO_RIDER_FOUND --> CANCELLED: shop gives up (cancel or deliver itself)
     ASSIGNED --> SEARCHING: rider cancels before pickup (penalty) / admin unassigns
     ASSIGNED --> AT_PICKUP: rider arrived
     AT_PICKUP --> PICKED_UP: pickup code + parcel photo
@@ -123,7 +124,7 @@ riderFee = fee − platformCut(fee × rule.platformCutBps) + bump
 
 Example defaults (to be tuned locally — see decisions log): BIKE base 80 PKR + 20/km,
 RICKSHAW base 250 + 40/km, PICKUP base 800 + 80/km; platform cut 15 %.
-Quote at checkout uses the same function (`packages/shared/src/pricing/deliveryFee.ts`) so the
+Quote at checkout uses the same function (`packages/shared/src/pricing/delivery-fee.ts`) so the
 buyer sees the exact fee before ordering. If the shop upgrades the vehicle, the **shop** pays the
 difference (deducted from shop payable) — buyer's price never changes after ordering.
 
