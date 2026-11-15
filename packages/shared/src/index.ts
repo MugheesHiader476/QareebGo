@@ -24,3 +24,4 @@ export * from './i18n';
 
 export * from './contracts/auth';
 export * from './contracts/files';
+export * from './contracts/admin';
