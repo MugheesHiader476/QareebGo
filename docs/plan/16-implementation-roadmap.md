@@ -28,18 +28,18 @@ Legend: **Docs** = what to read first. **AC** = acceptance criteria.
 
 ## M1 — Backend core & accounts
 
-- [ ] **1.1 NestJS app scaffold.** Config validation (Zod), pino logging with redaction, request id, Helmet, global validation pipe, error filter (06 §1 error shape), `/health/*`, OpenAPI generation, graceful shutdown, `worker` entrypoint with BullMQ.
-- [ ] **1.2 Prisma schema v1 + migrations.** All tables in 04 §3 (including raw SQL for PostGIS, tsvector, triggers for ledger balance check, append-only grants). Seed script (districts, settings, super admin).
+- [x] **1.1 NestJS app scaffold.** Config validation (Zod), pino logging with redaction, request id, Helmet, global validation pipe, error filter (06 §1 error shape), `/health/*`, OpenAPI generation, graceful shutdown, `worker` entrypoint with BullMQ.
+- [x] **1.2 Prisma schema v1 + migrations.** All tables in 04 §3 (including raw SQL for PostGIS, tsvector, triggers for ledger balance check, append-only grants). Seed script (districts, settings, super admin).
       AC: `prisma migrate deploy` on empty DB; seed idempotent; ER matches 04.
-- [ ] **1.3 Outbox + event bus.** Outbox table writer helper, relay with `SKIP LOCKED`, BullMQ publisher, idempotent consumers. Timer reconcile job skeleton (14 §5).
-- [ ] **1.4 Auth: OTP + JWT + refresh rotation.** 05 §1. `SmsProvider` (console + real adapter interface), rate limits, SMS budget breaker, sessions & devices, `/me`.
+- [x] **1.3 Outbox + event bus.** Outbox table writer helper, relay with `SKIP LOCKED`, BullMQ publisher, idempotent consumers. Timer reconcile job skeleton (14 §5).
+- [x] **1.4 Auth: OTP + JWT + refresh rotation.** 05 §1. `SmsProvider` (console + real adapter interface), rate limits, SMS budget breaker, sessions & devices, `/me`.
       AC: integration tests for rate limits, OTP expiry/attempts, refresh reuse detection revokes family.
-- [ ] **1.5 Authorization framework.** JwtAuthGuard, `@RequireCap`, ownership helpers, cross-tenant test utilities.
-- [ ] **1.6 Files module.** Presigned upload/download, magic-byte validation, EXIF strip + GPS extraction, image variants worker (sharp).
-- [ ] **1.7 Admin auth & audit.** admin_users, argon2id, TOTP, admin JWT, permission matrix (05 §3), audit interceptor.
-- [ ] **1.8 Geo module.** Districts, service areas, `/geo/resolve`, addresses CRUD.
-- [ ] **1.9 Admin panel scaffold** _(parallel after 1.7)_. Next.js + Preline layout, login + TOTP, session cookie via route handlers, role-based sidebar, audit log page.
-- [ ] **1.10 Mobile app scaffold** _(parallel)_. Expo + Expo Router + NativeWind (themed from `packages/design-tokens`) + i18next (ur/en, RTL) + TanStack Query + SecureStore token storage + api-client + Sentry; native base components converted from the web template per 10 §0 (Button, Card, ProductCard, BottomSheet, Stepper, Chip, Header, Tabs); onboarding screens: language → phone → OTP → name → location. Mode switcher shell with empty Buyer/Shop/Rider tabs.
+- [x] **1.5 Authorization framework.** JwtAuthGuard, `@RequireCap`, ownership helpers, cross-tenant test utilities.
+- [x] **1.6 Files module.** Presigned upload/download, magic-byte validation, EXIF strip + GPS extraction, image variants worker (sharp).
+- [x] **1.7 Admin auth & audit.** admin_users, argon2id, TOTP, admin JWT, permission matrix (05 §3), audit interceptor.
+- [x] **1.8 Geo module.** Districts, service areas, `/geo/resolve`, addresses CRUD.
+- [x] **1.9 Admin panel scaffold** _(parallel after 1.7)_. Next.js + Preline layout, login + TOTP, session cookie via route handlers, role-based sidebar, audit log page.
+- [x] **1.10 Mobile app scaffold** _(parallel)_. Expo + Expo Router + NativeWind (themed from `packages/design-tokens`) + i18next (ur/en, RTL) + TanStack Query + SecureStore token storage + api-client + Sentry; native base components converted from the web template per 10 §0 (Button, Card, ProductCard, BottomSheet, Stepper, Chip, Header, Tabs); onboarding screens: language → phone → OTP → name → location. Mode switcher shell with empty Buyer/Shop/Rider tabs.
       App name "QareebGo"; icon, adaptive icon (foreground + monochrome) and splash from `packages/brand/png/` (see `brand/README.md`).
       AC: login works against local API on a physical low-end Android device; RTL correct.
 

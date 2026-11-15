@@ -272,14 +272,12 @@ describe('phone login (OTP) and tokens', () => {
 	});
 
 	it('an admin token can never be used as an app token', async () => {
-		const adminToken = await t.app
-			.get(TokenService)
-			.signAdmin({
-				sub: '00000000-0000-7000-8000-000000000009',
-				sid: 's',
-				role: 'SUPER_ADMIN',
-				dist: [],
-			});
+		const adminToken = await t.app.get(TokenService).signAdmin({
+			sub: '00000000-0000-7000-8000-000000000009',
+			sid: 's',
+			role: 'SUPER_ADMIN',
+			dist: [],
+		});
 		await request(t.http)
 			.get('/v1/me')
 			.set('Authorization', `Bearer ${adminToken.token}`)

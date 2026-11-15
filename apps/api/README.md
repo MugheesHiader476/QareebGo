@@ -1,6 +1,34 @@
-# @qareebgo/api
+# QareebGo API (`@qareebgo/api`)
 
-NestJS API + BullMQ worker (REST, Socket.IO, PostgreSQL/PostGIS, Redis).
+NestJS 12 (ESM) + Prisma 7 + PostgreSQL/PostGIS + Redis/BullMQ. One process serves HTTP; a second
+process (`worker`) runs background jobs (event relay, timers, photo processing, housekeeping).
 
-**Status:** placeholder created in roadmap task 0.2. Implemented in task 1.1 onwards.
-Read first: docs/plan/02-architecture.md, 03-tech-stack.md §2, 06-api-spec.md
+## First run
+
+```bash
+pnpm infra:up                                  # from the monorepo root (Docker Desktop running)
+cd apps/api
+cp .env.example .env && pnpm keys:generate     # local secrets
+pnpm db:migrate && pnpm db:seed                # schema + starter data (incl. first super admin)
+pnpm build && pnpm start                       # http://127.0.0.1:4000/docs
+pnpm worker                                    # in a second terminal
+```
+
+Development login codes are printed in the log as `[DEV SMS — not really sent]`; allow-listed test
+numbers use the fixed code from `DEV_FIXED_OTP` (never in production — boot fails).
+
+## Map
+
+| Area                                      | Where                         | Plan         |
+| ----------------------------------------- | ----------------------------- | ------------ |
+| Env config (validated at boot)            | `src/config`                  | 13 §2        |
+| Errors, logging, Zod validation + docs    | `src/common`                  | 06 §1        |
+| Database schema + hand-edited migration   | `prisma/`                     | 04           |
+| Phone login, tokens, AuthGuard, ownership | `src/auth`                    | 05           |
+| Staff login, permissions, audit           | `src/admin`                   | 05 §3, 11    |
+| Photo uploads                             | `src/files`                   | 05 §4.3      |
+| Districts and addresses                   | `src/geo`                     | 04 §3.2      |
+| Outbox, event bus, timers                 | `src/events`                  | 02 §4, 14 §5 |
+| Worker and housekeeping                   | `src/worker`, `src/worker.ts` | 14 §5        |
+
+Tests (`pnpm test`) use the separate `qareebgo_test` database and Redis db 15.

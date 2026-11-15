@@ -7,7 +7,8 @@ import { AdminRole } from '../enums';
 
 export const adminLoginBody = z
 	.object({
-		email: z.email().trim().toLowerCase().max(254),
+		// Clean first, then check (spaces or capitals typed by staff are not an error).
+		email: z.string().trim().toLowerCase().pipe(z.email().max(254)),
 		password: z.string().min(1).max(200),
 	})
 	.strict();

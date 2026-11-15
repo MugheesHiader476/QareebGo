@@ -38,6 +38,16 @@ jobs:
       - name: Formatting
         run: pnpm format:check
 
+      # The API's integration tests use a real PostgreSQL/PostGIS, Redis and S3 storage.
+      - name: Start database, Redis and storage
+        run: |
+          docker compose -f infra/docker/docker-compose.dev.yml up -d --wait db redis storage
+          docker compose -f infra/docker/docker-compose.dev.yml run --rm storage-init
+
+      # Fresh throw-away secrets for this CI run only (copied from .env.example + generated keys).
+      - name: API test configuration
+        run: pnpm --filter @qareebgo/api keys:generate
+
       - name: Lint, typecheck, test, build
         run: pnpm turbo run lint typecheck test build
 

@@ -32,16 +32,14 @@ export class AuditInterceptor implements NestInterceptor {
 	) {}
 
 	intercept(context: ExecutionContext, next: CallHandler): Observable<unknown> {
-		const req = context
-			.switchToHttp()
-			.getRequest<
-				AuthedRequest & {
-					method: string;
-					params?: Record<string, string>;
-					route?: { path?: string };
-					body?: unknown;
-				}
-			>();
+		const req = context.switchToHttp().getRequest<
+			AuthedRequest & {
+				method: string;
+				params?: Record<string, string>;
+				route?: { path?: string };
+				body?: unknown;
+			}
+		>();
 		if (!req.admin || !WRITE_METHODS.has(req.method)) return next.handle();
 		const meta = this.reflector.get<AuditMeta | undefined>(AUDIT_META, context.getHandler());
 		return next.handle().pipe(

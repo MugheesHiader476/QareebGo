@@ -5,19 +5,19 @@ order, and verified riders, loader rickshaws and pickups deliver. QareebGo is ap
 
 ## Repository layout
 
-| Path                     | What it is                                                                                                                                     | Status              |
-| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------- | ------------------- |
-| `apps/mobile`            | The QareebGo Android app (Expo / React Native) — Buyer, Shop and Rider modes                                                                   | planned (task 1.10) |
-| `apps/api`               | NestJS API + background worker                                                                                                                 | planned (task 1.1)  |
-| `apps/admin`             | Staff-only admin panel used on a computer — KYC review, orders, payouts (Next.js + Preline)                                                    | planned (task 1.9)  |
-| `apps/web`               | Old demo kept as the app's design reference; becomes the Play-required legal pages (privacy, terms, delete account) in task 6.4. Not a product | working (demo)      |
-| `packages/brand`         | Logo, app & store icons                                                                                                                        | **working**         |
-| `packages/design-tokens` | The template's colours/fonts/spacing for the app (and admin panel)                                                                             | **working**         |
-| `packages/shared`        | Shared schemas, enums, money & state machines (119 tests)                                                                                      | **working**         |
-| `packages/api-client`    | Generated typed API client                                                                                                                     | planned             |
-| `packages/config`        | ESLint / Prettier / tsconfig presets                                                                                                           | **working**         |
-| `packages/category-seed` | Category tree & keywords                                                                                                                       | planned (task 2.1)  |
-| `docs/plan/`             | The master plan — start at [docs/plan/00-README.md](docs/plan/00-README.md)                                                                    |                     |
+| Path                     | What it is                                                                                                                                     | Status             |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------- | ------------------ |
+| `apps/mobile`            | The QareebGo Android app (Expo SDK 58) — onboarding and Buyer / Shop / Rider shells                                                            | **working (M1)**   |
+| `apps/api`               | NestJS API + background worker — login, staff auth, uploads, addresses, full database                                                          | **working (M1)**   |
+| `apps/admin`             | Staff-only admin panel used on a computer — login with 2-step code, dashboard, audit log                                                       | **working (M1)**   |
+| `apps/web`               | Old demo kept as the app's design reference; becomes the Play-required legal pages (privacy, terms, delete account) in task 6.4. Not a product | working (demo)     |
+| `packages/brand`         | Logo, app & store icons                                                                                                                        | **working**        |
+| `packages/design-tokens` | The template's colours/fonts/spacing for the app (and admin panel)                                                                             | **working**        |
+| `packages/shared`        | Shared schemas, enums, money & state machines (119 tests)                                                                                      | **working**        |
+| `packages/api-client`    | Typed API client built on the shared contracts                                                                                                 | **working**        |
+| `packages/config`        | ESLint / Prettier / tsconfig presets                                                                                                           | **working**        |
+| `packages/category-seed` | Category tree & keywords                                                                                                                       | planned (task 2.1) |
+| `docs/plan/`             | The master plan — start at [docs/plan/00-README.md](docs/plan/00-README.md)                                                                    |                    |
 
 ## Getting started
 

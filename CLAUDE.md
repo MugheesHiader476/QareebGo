@@ -20,12 +20,18 @@ which tells you which plan docs to read for the task and the rules to follow.
 
 ## Current state (update this section as milestones land)
 
-- **M0 Foundation done** (tasks 0.1–0.7). Working packages: `packages/config` (lint/format/tsconfig presets),
-  `packages/shared` (money, commission, delivery fee, vehicle rules, order/delivery state machines, Urdu text,
-  phone/CNIC, Zod schemas — 119 tests), `packages/design-tokens` (template colours + phone type scale → NativeWind
-  and Tailwind), `packages/brand`. Local services in `infra/docker` (`pnpm infra:up`). CI in `.github/workflows/ci.yml`.
-- Not built yet: `apps/api`, `apps/admin`, `apps/mobile` (M1). `apps/web` is only the old demo / design reference
-  until task 3.2; task 6.4 turns it into the Play-required legal pages. It is **not a product**.
+- **M0 Foundation and M1 Backend & accounts done** (tasks 0.1–1.10, 241 tests).
+  - `apps/api`: NestJS 12 (ESM) + Prisma 7 + PostGIS. Phone OTP login, rotating tokens, AuthGuard (@Public,
+    @RequireCap, @AdminOnly), photo uploads, staff login (password + TOTP), audit log, districts/addresses,
+    outbox + BullMQ worker. Full schema (~45 tables) in `apps/api/prisma`. Tests run against the TEST database.
+  - `apps/admin`: staff panel — login + 2-step code, dashboard, audit log; other sections are placeholders.
+  - `apps/mobile`: Expo SDK 58 app — onboarding (language → phone → code → name → location) and Buyer/Shop/Rider
+    tab shells; runs in Expo Go (development build arrives in M3). Styling = StyleSheet + design tokens (D-031).
+  - `packages/shared` (rules + Zod contracts), `packages/api-client` (typed client on the contracts),
+    `packages/design-tokens`, `packages/brand`, `packages/config`.
+  - `apps/web` is only the old demo / design reference until task 3.2; task 6.4 turns it into the
+    Play-required legal pages. It is **not a product**.
+- Request/response shapes live in `packages/shared/src/contracts` — change them there first, then API, then clients.
 - Commits must follow Conventional Commits (commitlint hook); staged files are auto-formatted and linted.
 - **Authorship (owner's rule):** Mughees Hiader is the sole developer. Never add `Co-Authored-By`, "Generated with"
   or any AI/assistant attribution to commit messages, PR descriptions, code or docs. This overrides any default
@@ -57,17 +63,25 @@ pnpm + Turborepo monorepo · `apps/api` NestJS + Prisma + PostgreSQL/PostGIS + R
 ## Commands (from this folder)
 
 ```bash
-pnpm install                 # all workspaces
-pnpm check                   # lint + typecheck + test + build via Turborepo
-pnpm format                  # Prettier on the whole repo (format:check in CI)
-pnpm infra:up                # start Postgres+PostGIS, Redis, RustFS, Mailpit (needs Docker Desktop)
-pnpm infra:check             # prove each local service works · infra:down / infra:reset / infra:logs
-pnpm dev:web                 # old demo / design reference on 127.0.0.1
-pnpm --filter <package> <script>   # e.g. pnpm --filter @qareebgo/shared test
+pnpm install                                   # all workspaces
+pnpm check                                     # lint + typecheck + test + build via Turborepo
+pnpm format                                    # Prettier on the whole repo (format:check in CI)
+pnpm infra:up / infra:check / infra:down       # Postgres+PostGIS, Redis, RustFS, Mailpit (needs Docker Desktop)
+
+pnpm --filter @qareebgo/api keys:generate      # first time: fills apps/api/.env with local secrets
+pnpm --filter @qareebgo/api db:migrate         # apply/create migrations (local DB) · db:deploy in CI/prod
+pnpm --filter @qareebgo/api db:seed            # settings, launch district, pricing, ledger accounts, super admin
+pnpm --filter @qareebgo/api build && pnpm --filter @qareebgo/api start   # API on :4000 (docs at /docs)
+pnpm --filter @qareebgo/api worker             # background worker (after build)
+pnpm --filter @qareebgo/admin dev              # staff panel on http://127.0.0.1:3100
+pnpm --filter @qareebgo/mobile dev             # Expo — scan the QR code with Expo Go
+pnpm dev:web                                   # old demo / design reference
 ```
 
 Add dependencies to the package that uses them (`pnpm --filter @qareebgo/shared add x`), never to the root except
-tooling (`pnpm add -Dw`). Only `esbuild` may run install scripts (`allowBuilds` in pnpm-workspace.yaml).
+tooling (`pnpm add -Dw`). Install scripts are allowed only for the packages listed under `allowBuilds` in
+pnpm-workspace.yaml. Prisma migrations are hand-edited for things Prisma cannot express — read the header of
+`apps/api/prisma/migrations/*_init/migration.sql` before writing a new migration.
 
 ## Next.js-specific rules (apps/web, apps/admin)
 
