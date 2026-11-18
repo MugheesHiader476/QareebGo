@@ -49,7 +49,10 @@ services:
       RUSTFS_CONSOLE_ENABLE: 'true'
       RUSTFS_VOLUMES: /data
     ports:
-      - '127.0.0.1:${S3_PORT:-9000}:9000'
+      # The S3 API is reachable on the Wi-Fi so a PHONE can upload with the presigned links
+      # (DEVELOPMENT ONLY — it uses the dev keys below; set S3_BIND=127.0.0.1 on untrusted Wi-Fi).
+      # The console stays on this computer only.
+      - '${S3_BIND:-0.0.0.0}:${S3_PORT:-9000}:9000'
       - '127.0.0.1:${S3_CONSOLE_PORT:-9001}:9001'
     volumes:
       - s3data:/data

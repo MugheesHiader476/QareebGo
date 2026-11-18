@@ -7,6 +7,10 @@
  *  - A code can be used only once (replay protection per 30-second time step).
  *  - Sessions: refresh tokens rotate (reuse → whole family revoked), expire after 30 idle
  *    minutes and 12 hours in total. Every login, failure and logout is audit-logged.
+ *  - Refresh grace window (D-041): the admin panel can send several refreshes with the same token
+ *    at once (parallel page loads). For REFRESH_GRACE_SECONDS after a rotation, the same old token
+ *    gets the SAME new session back (cached encrypted in Redis) instead of counting as theft.
+ *    Reuse after the window still revokes the whole family.
  */
 import { Injectable } from '@nestjs/common';
 import type { AdminLoginResponse, AdminMe, AdminSession } from '@qareebgo/shared';
@@ -25,6 +29,13 @@ import { AuditService } from './audit.service.js';
 import { permissionsFor } from './permissions.js';
 
 const MAX_FAILED = 5;
+export const REFRESH_GRACE_SECONDS = 20;
+/** How long a duplicate refresh waits for the parallel one that is still rotating. */
+const GRACE_WAIT_MS = 2000;
+const GRACE_POLL_MS = 50;
+export const refreshGraceKey = (refreshToken: string) =>
+	`admin:refresh:grace:${Buffer.from(sha256(refreshToken)).toString('hex')}`;
+type GraceEntry = { sessionId: string; session: AdminSession };
 const LOCK_MINUTES = 15;
 const TOTP_ISSUER = 'QareebGo';
 
@@ -205,6 +216,8 @@ export class AdminAuthService {
 		});
 		if (!found) throw AppError.unauthorized('REFRESH_INVALID', 'Please log in again.');
 		if (found.rotatedAt) {
+			const repeat = await this.graceRepeat(refreshToken, found.rotatedAt);
+			if (repeat) return repeat;
 			await this.revokeFamily(found.familyId, 'refresh_token_reuse');
 			await this.audit.record({
 				actorType: 'ADMIN',
@@ -243,14 +256,52 @@ export class AdminAuthService {
 				lastUsedAt: new Date(),
 			},
 		});
-		if (claimed.count !== 1) throw AppError.unauthorized('REFRESH_REUSED', 'Please log in again.');
+		if (claimed.count !== 1) {
+			// A parallel refresh with the same token won the race: wait for its result.
+			const repeat = await this.graceRepeat(refreshToken, new Date());
+			if (repeat) return repeat;
+			throw AppError.unauthorized('REFRESH_REUSED', 'Please log in again.');
+		}
 		const next = await this.openSession(
 			found.adminId,
 			found.familyId,
 			found.absoluteExpiresAt,
 			meta,
 		);
-		return this.toSession(found.adminId, next);
+		const session = await this.toSession(found.adminId, next);
+		const entry: GraceEntry = { sessionId: next.id, session };
+		await this.redis.client.set(
+			refreshGraceKey(refreshToken),
+			Buffer.from(encrypt(this.env.DATA_ENCRYPTION_KEY, JSON.stringify(entry))).toString('base64'),
+			'EX',
+			REFRESH_GRACE_SECONDS,
+		);
+		return session;
+	}
+
+	/**
+	 * Inside the grace window, returns the session the first refresh with this token produced
+	 * (waiting briefly if that refresh is still running). Null = genuine reuse.
+	 */
+	private async graceRepeat(refreshToken: string, rotatedAt: Date): Promise<AdminSession | null> {
+		if (Date.now() - rotatedAt.getTime() > REFRESH_GRACE_SECONDS * 1000) return null;
+		const key = refreshGraceKey(refreshToken);
+		const deadline = Date.now() + GRACE_WAIT_MS;
+		let cached = await this.redis.client.get(key);
+		while (!cached && Date.now() < deadline) {
+			await new Promise((resolve) => setTimeout(resolve, GRACE_POLL_MS));
+			cached = await this.redis.client.get(key);
+		}
+		if (!cached) return null;
+		const entry = JSON.parse(
+			decrypt(this.env.DATA_ENCRYPTION_KEY, Buffer.from(cached, 'base64')),
+		) as GraceEntry;
+		// The new session may have been ended since (logout, suspension): then this is not a repeat.
+		const successor = await this.prisma.adminSession.findUnique({
+			where: { id: entry.sessionId },
+			select: { revokedAt: true },
+		});
+		return successor && !successor.revokedAt ? entry.session : null;
 	}
 
 	async logout(adminId: string, sessionId: string, meta: Meta): Promise<void> {

@@ -20,7 +20,7 @@ which tells you which plan docs to read for the task and the rules to follow.
 
 ## Current state (update this section as milestones land)
 
-- **M0 Foundation and M1 Backend & accounts done** (tasks 0.1–1.10, 241 tests).
+- **M0 Foundation and M1 Backend & accounts done** (tasks 0.1–1.10), plus the post-M1 bug fixes (D-041–D-044); 255 tests.
   - `apps/api`: NestJS 12 (ESM) + Prisma 7 + PostGIS. Phone OTP login, rotating tokens, AuthGuard (@Public,
     @RequireCap, @AdminOnly), photo uploads, staff login (password + TOTP), audit log, districts/addresses,
     outbox + BullMQ worker. Full schema (~45 tables) in `apps/api/prisma`. Tests run against the TEST database.

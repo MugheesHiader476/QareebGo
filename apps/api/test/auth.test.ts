@@ -103,12 +103,46 @@ describe('phone login (OTP) and tokens', () => {
 			.send({ requestId: body.requestId, code: '000000' })
 			.expect(429);
 		expect(locked.body.error.code).toBe('OTP_LOCKED');
-		// Even the right code no longer works — the request is destroyed.
+		// Even the right code no longer works — the code is destroyed and the request stays locked.
 		const after = await request(t.http)
 			.post('/v1/auth/otp/verify')
 			.send({ requestId: body.requestId, code: '123456' })
-			.expect(400);
-		expect(after.body.error.code).toBe('OTP_EXPIRED');
+			.expect(429);
+		expect(after.body.error.code).toBe('OTP_LOCKED');
+	});
+
+	it('parallel wrong guesses cannot get more than 5 tries at one code', async () => {
+		const { body } = await requestCode(TEST_PHONE).expect(200);
+		const guesses = await Promise.all(
+			Array.from({ length: 20 }, (_, i) =>
+				request(t.http)
+					.post('/v1/auth/otp/verify')
+					.send({ requestId: body.requestId, code: String(100000 + i) }),
+			),
+		);
+		const codes = guesses.map((res) => res.body.error?.code as string);
+		// Only 5 guesses are ever compared: 4 say "wrong", the 5th and every later one say "locked".
+		expect(codes.filter((c) => c === 'OTP_INVALID')).toHaveLength(4);
+		expect(codes.filter((c) => c === 'OTP_LOCKED')).toHaveLength(16);
+		const after = await request(t.http)
+			.post('/v1/auth/otp/verify')
+			.send({ requestId: body.requestId, code: '123456' })
+			.expect(429);
+		expect(after.body.error.code).toBe('OTP_LOCKED');
+	});
+
+	it('the right code still works on the 5th try', async () => {
+		const { body } = await requestCode(TEST_PHONE).expect(200);
+		for (let attempt = 1; attempt <= 4; attempt += 1) {
+			await request(t.http)
+				.post('/v1/auth/otp/verify')
+				.send({ requestId: body.requestId, code: '000000' })
+				.expect(400);
+		}
+		await request(t.http)
+			.post('/v1/auth/otp/verify')
+			.send({ requestId: body.requestId, code: '123456' })
+			.expect(200);
 	});
 
 	it('expired codes are rejected, and a code works only once', async () => {

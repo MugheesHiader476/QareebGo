@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { EnvError, apiDocsEnabled, parseEnv } from './env.js';
+import { EnvError, apiDocsEnabled, parseEnv, trustProxyHops } from './env.js';
 
 const base = {
 	DATABASE_URL: 'postgresql://u:p@localhost:5432/db',
@@ -52,6 +52,15 @@ describe('parseEnv', () => {
 			parseEnv({ ...prod, OTP_HMAC_SECRET: 'replace-me-with-32-random-bytes-xxxx' }),
 		).toThrow(/OTP_HMAC_SECRET/);
 		expect(() => parseEnv(prod)).toThrow(/SMS_PROVIDER/);
+	});
+
+	it('proxy hops: 0 (ignore X-Forwarded-For) unless set; production must set it', () => {
+		expect(trustProxyHops(parseEnv(base))).toBe(0);
+		expect(trustProxyHops(parseEnv({ ...base, TRUST_PROXY_HOPS: '2' }))).toBe(2);
+		expect(() => parseEnv({ ...base, TRUST_PROXY_HOPS: '-1' })).toThrow(/TRUST_PROXY_HOPS/);
+		const prod = { ...base, NODE_ENV: 'production' };
+		expect(() => parseEnv(prod)).toThrow(/TRUST_PROXY_HOPS/);
+		expect(() => parseEnv({ ...prod, TRUST_PROXY_HOPS: '2' })).not.toThrow(/TRUST_PROXY_HOPS/);
 	});
 
 	it('API docs are off in production unless enabled', () => {

@@ -6,7 +6,8 @@ import type { NestExpressApplication } from '@nestjs/platform-express';
 import { AppModule } from './app.module.js';
 import { configureApp } from './bootstrap.js';
 import { ENV } from './config/config.module.js';
-import type { Env } from './config/env.js';
+import { Logger } from '@nestjs/common';
+import { type Env, phoneReachabilityWarnings } from './config/env.js';
 
 async function main(): Promise<void> {
 	loadLocalEnv();
@@ -16,6 +17,7 @@ async function main(): Promise<void> {
 	});
 	configureApp(app);
 	const env = app.get<Env>(ENV);
+	for (const warning of phoneReachabilityWarnings(env)) new Logger('Config').warn(warning);
 	await app.listen(env.PORT, env.HOST);
 }
 

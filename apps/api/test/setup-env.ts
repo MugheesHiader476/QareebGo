@@ -14,6 +14,9 @@ process.env.REDIS_URL =
 process.env.NODE_ENV = 'test';
 // Tests upload from this computer, so signed links point at the local storage port.
 process.env.S3_PUBLIC_ENDPOINT = process.env.S3_ENDPOINT ?? 'http://127.0.0.1:9000';
+process.env.PUBLIC_ASSET_BASE_URL = `${process.env.S3_PUBLIC_ENDPOINT}/${process.env.S3_PUBLIC_BUCKET ?? 'qareebgo-public'}`;
+// Tests act like one proxy is in front of the API, so they can choose the client IP with X-Forwarded-For.
+process.env.TRUST_PROXY_HOPS = '1';
 process.env.LOG_LEVEL = 'silent';
 process.env.LOG_PRETTY = 'false';
 process.env.DEV_FIXED_OTP = '123456';

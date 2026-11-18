@@ -1,7 +1,8 @@
 /**
  * One-time login codes (docs/plan/05 §1).
  *
- *  - 6 digits, single use, valid 5 minutes, max 5 wrong tries, then the code is destroyed.
+ *  - 6 digits, single use, valid 5 minutes, max 5 tries, then the code is destroyed. Tries are
+ *    counted atomically before the code is compared, so parallel guesses cannot exceed the limit.
  *  - Only a keyed hash (HMAC) of the code is stored, compared in constant time.
  *  - Limits: per phone (3 / 10 min, 10 / day), per IP (20 / hour), "resend" wait 60 s,
  *    and a daily SMS budget that stops SMS-pumping fraud from costing money.
@@ -20,10 +21,15 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import { RedisService } from '../redis/redis.service.js';
 import { SettingsService } from '../settings/settings.service.js';
 
-type StoredOtp = { phone: string; codeHash: string; attempts: number };
+type StoredOtp = { phone: string; codeHash: string };
 
 const otpKey = (requestId: string) => `otp:req:${requestId}`;
 const resendKey = (phone: string) => `otp:resend:${phone}`;
+/** Redis key of the per-code try counter (kept by RateLimitService.hit, which adds the `rl:` prefix). */
+const attemptsKey = (requestId: string) => `rl:otp:attempts:${requestId}`;
+
+const otpLocked = () =>
+	new AppError(429, 'OTP_LOCKED', 'Too many wrong codes. Please ask for a new code.');
 
 @Injectable()
 export class OtpService {
@@ -72,7 +78,7 @@ export class OtpService {
 
 		const code = fixed ?? randomDigits(OTP_LENGTH);
 		const requestId = uuidv7();
-		const stored: StoredOtp = { phone, codeHash: this.hash(requestId, code), attempts: 0 };
+		const stored: StoredOtp = { phone, codeHash: this.hash(requestId, code) };
 		await this.redis.client
 			.multi()
 			.set(otpKey(requestId), JSON.stringify(stored), 'EX', cfg.ttlSeconds)
@@ -97,13 +103,25 @@ export class OtpService {
 		const cfg = await this.settings.get('auth.otp');
 		const key = otpKey(requestId);
 		const raw = await this.redis.client.get(key);
-		if (!raw)
+		if (!raw) {
+			// A locked code is destroyed, but its attempt counter lives until the code would have expired.
+			const used = Number(await this.redis.client.get(attemptsKey(requestId)));
+			if (used >= cfg.maxAttempts) throw otpLocked();
 			throw AppError.badRequest('OTP_EXPIRED', 'This code has expired. Please ask for a new one.');
+		}
 		const stored = JSON.parse(raw) as StoredOtp;
 
-		if (stored.attempts >= cfg.maxAttempts) {
+		// Reserve this try BEFORE comparing. INCR is atomic, so parallel guesses each get their own
+		// number and at most `maxAttempts` of them are ever compared against the code.
+		const ttl = await this.redis.client.ttl(key);
+		const { count: attempt } = await this.rateLimit.hit(
+			`otp:attempts:${requestId}`,
+			Number.MAX_SAFE_INTEGER,
+			Math.max(ttl, 1),
+		);
+		if (attempt > cfg.maxAttempts) {
 			await this.redis.client.del(key);
-			throw new AppError(429, 'OTP_LOCKED', 'Too many wrong codes. Please ask for a new code.');
+			throw otpLocked();
 		}
 		if (
 			!safeEqual(
@@ -111,26 +129,19 @@ export class OtpService {
 				Buffer.from(this.hash(requestId, code), 'base64'),
 			)
 		) {
-			const attempts = stored.attempts + 1;
-			const ttl = await this.redis.client.ttl(key);
-			if (attempts >= cfg.maxAttempts) {
+			if (attempt >= cfg.maxAttempts) {
 				await this.redis.client.del(key);
-				throw new AppError(429, 'OTP_LOCKED', 'Too many wrong codes. Please ask for a new code.');
+				throw otpLocked();
 			}
-			await this.redis.client.set(
-				key,
-				JSON.stringify({ ...stored, attempts }),
-				'EX',
-				Math.max(ttl, 1),
-			);
 			throw AppError.badRequest('OTP_INVALID', 'Wrong code. Please check the SMS and try again.', {
-				attemptsLeft: cfg.maxAttempts - attempts,
+				attemptsLeft: cfg.maxAttempts - attempt,
 			});
 		}
 		// Single use: delete atomically; if someone else consumed it first, treat as expired.
 		const deleted = await this.redis.client.del(key);
 		if (deleted !== 1)
 			throw AppError.badRequest('OTP_EXPIRED', 'This code has expired. Please ask for a new one.');
+		await this.redis.client.del(attemptsKey(requestId));
 		return stored.phone;
 	}
 

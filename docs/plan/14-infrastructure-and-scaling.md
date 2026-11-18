@@ -52,14 +52,14 @@ flowchart TB
 
 ### Load balancing rules
 
-| Layer      | Configuration                                                                                                                                                                                                                                   |
-| ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Cloudflare | Proxy on; WAF managed rules; rate-limit rules for `/v1/auth/*` (per IP) and `/v1/search/*`; cache `GET /v1/categories` & images; origin locked to Cloudflare IPs (security group)                                                               |
-| ALB        | Algorithm: least outstanding requests. Health check `/health/ready` every 10 s, 2 failures = unhealthy. Idle timeout 120 s (websockets). Deregistration delay 30 s. **No sticky sessions** (Socket.IO websocket-only transport + Redis adapter) |
-| API tasks  | Stateless; min 2 in different AZs; autoscale on CPU > 60 % or p95 latency; graceful shutdown: stop accepting → finish in-flight (≤ 25 s) → close sockets with `reconnect`                                                                       |
-| Workers    | Separate service; autoscale on BullMQ waiting jobs; queues with own concurrency (`notifications` 20, `sms` 5, `dispatch` 10, `images` 2, `ledger` 1 per account key)                                                                            |
-| Database   | Connection pooling via RDS Proxy/PgBouncer (transaction mode); read-heavy endpoints (home, categories, product lists, reports) use the replica via Prisma read-replica extension; writes & anything right after a write use primary             |
-| Redis      | Cache, rate limits, OTP, BullMQ, socket adapter, rider GEO. Use separate logical DBs or key prefixes; `maxmemory-policy noeviction` for the queue instance (separate instance at Stage 2)                                                       |
+| Layer      | Configuration                                                                                                                                                                                                                                                                    |
+| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Cloudflare | Proxy on; WAF managed rules; rate-limit rules for `/v1/auth/*` (per IP) and `/v1/search/*`; cache `GET /v1/categories` & images; origin locked to Cloudflare IPs (security group)                                                                                                |
+| ALB        | Algorithm: least outstanding requests. Health check `/health/ready` every 10 s, 2 failures = unhealthy. Idle timeout 120 s (websockets). Deregistration delay 30 s. **No sticky sessions** (Socket.IO websocket-only transport + Redis adapter)                                  |
+| API tasks  | Stateless; `TRUST_PROXY_HOPS=2` (Cloudflare + ALB) so the per-IP rate limits see the real client address (D-042); min 2 in different AZs; autoscale on CPU > 60 % or p95 latency; graceful shutdown: stop accepting → finish in-flight (≤ 25 s) → close sockets with `reconnect` |
+| Workers    | Separate service; autoscale on BullMQ waiting jobs; queues with own concurrency (`notifications` 20, `sms` 5, `dispatch` 10, `images` 2, `ledger` 1 per account key)                                                                                                             |
+| Database   | Connection pooling via RDS Proxy/PgBouncer (transaction mode); read-heavy endpoints (home, categories, product lists, reports) use the replica via Prisma read-replica extension; writes & anything right after a write use primary                                              |
+| Redis      | Cache, rate limits, OTP, BullMQ, socket adapter, rider GEO. Use separate logical DBs or key prefixes; `maxmemory-policy noeviction` for the queue instance (separate instance at Stage 2)                                                                                        |
 
 ## 4. Caching strategy
 

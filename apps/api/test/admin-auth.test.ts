@@ -2,6 +2,7 @@ import argon2 from 'argon2';
 import { generate } from 'otplib';
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { REFRESH_GRACE_SECONDS, refreshGraceKey } from '../src/admin/admin-auth.service.js';
 import { createTestApp, type TestApp } from './helpers/app.js';
 import { loginAs } from './helpers/cross-tenant.js';
 import { resetDatabase } from './helpers/db.js';
@@ -141,6 +142,11 @@ describe('staff login (password + authenticator code) and audit log', () => {
 			.post('/v1/admin/auth/refresh')
 			.send({ refreshToken: session.refreshToken })
 			.expect(200);
+		// Let the short grace window pass (see the parallel-refresh test below).
+		await t.prisma.adminSession.updateMany({
+			where: { rotatedAt: { not: null } },
+			data: { rotatedAt: new Date(Date.now() - (REFRESH_GRACE_SECONDS + 1) * 1000) },
+		});
 		const reuse = await request(t.http)
 			.post('/v1/admin/auth/refresh')
 			.send({ refreshToken: session.refreshToken })
@@ -158,6 +164,76 @@ describe('staff login (password + authenticator code) and audit log', () => {
 			.post('/v1/admin/auth/refresh')
 			.send({ refreshToken: again.session.refreshToken })
 			.expect(401);
+	});
+
+	it('parallel refreshes with the same token (several pages loading) keep the staff member logged in', async () => {
+		await createAdmin('boss@qareebgo.test');
+		const { session } = await fullLogin('boss@qareebgo.test');
+		const results = await Promise.all(
+			Array.from({ length: 4 }, () =>
+				request(t.http).post('/v1/admin/auth/refresh').send({ refreshToken: session.refreshToken }),
+			),
+		);
+		expect(results.map((r) => r.status)).toEqual([200, 200, 200, 200]);
+		// Everyone gets the SAME new session, so whichever cookie the browser keeps is valid.
+		const pairs = new Set(results.map((r) => `${r.body.refreshToken}|${r.body.accessToken}`));
+		expect(pairs.size).toBe(1);
+		const fresh = results[0]?.body as { accessToken: string; refreshToken: string };
+		await request(t.http)
+			.get('/v1/admin/me')
+			.set('Authorization', `Bearer ${fresh.accessToken}`)
+			.expect(200);
+		expect(await t.prisma.adminSession.count({ where: { revokedAt: null } })).toBe(1);
+		// The cached copy is encrypted: the new refresh token is not readable in Redis.
+		const cached = await t.redis.client.get(refreshGraceKey(session.refreshToken));
+		expect(cached).toBeTruthy();
+		expect(cached).not.toContain(fresh.refreshToken);
+		// The new token keeps rotating normally.
+		await request(t.http)
+			.post('/v1/admin/auth/refresh')
+			.send({ refreshToken: fresh.refreshToken })
+			.expect(200);
+	});
+
+	it('an old refresh token used after the grace window ends the whole session family', async () => {
+		await createAdmin('boss@qareebgo.test');
+		const { session } = await fullLogin('boss@qareebgo.test');
+		const next = await request(t.http)
+			.post('/v1/admin/auth/refresh')
+			.send({ refreshToken: session.refreshToken })
+			.expect(200);
+		await t.prisma.adminSession.updateMany({
+			where: { rotatedAt: { not: null } },
+			data: { rotatedAt: new Date(Date.now() - (REFRESH_GRACE_SECONDS + 1) * 1000) },
+		});
+		const reuse = await request(t.http)
+			.post('/v1/admin/auth/refresh')
+			.send({ refreshToken: session.refreshToken })
+			.expect(401);
+		expect(reuse.body.error.code).toBe('REFRESH_REUSED');
+		expect(await t.prisma.adminSession.count({ where: { revokedAt: null } })).toBe(0);
+		await request(t.http)
+			.post('/v1/admin/auth/refresh')
+			.send({ refreshToken: next.body.refreshToken })
+			.expect(401);
+	});
+
+	it('inside the grace window, an old token cannot bring back a session that was logged out', async () => {
+		await createAdmin('boss@qareebgo.test');
+		const { session } = await fullLogin('boss@qareebgo.test');
+		const next = await request(t.http)
+			.post('/v1/admin/auth/refresh')
+			.send({ refreshToken: session.refreshToken })
+			.expect(200);
+		await request(t.http)
+			.post('/v1/admin/auth/logout')
+			.set('Authorization', `Bearer ${next.body.accessToken}`)
+			.expect(204);
+		const res = await request(t.http)
+			.post('/v1/admin/auth/refresh')
+			.send({ refreshToken: session.refreshToken })
+			.expect(401);
+		expect(res.body.error.code).toBe('REFRESH_REUSED');
 	});
 
 	it('sessions expire after 30 idle minutes', async () => {

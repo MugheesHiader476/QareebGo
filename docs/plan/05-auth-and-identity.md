@@ -82,6 +82,7 @@ R2 option: number masking (call through a virtual number) if harassment reports 
 - Email + password (argon2id) + **mandatory TOTP** 2FA. Optional WebAuthn later.
 - Admin panel hosted on `admin.<domain>` behind **Cloudflare Access** (allow-listed staff emails / identity provider) — a second wall before the app login.
 - Session: httpOnly, Secure, SameSite=Strict cookie held by the Next.js server; idle timeout 30 min, absolute 12 h.
+- Staff refresh tokens rotate like app tokens, with a **20-second grace window** (D-041): parallel refreshes with the same token (several admin pages loading at once) all get the same new session, cached encrypted in Redis. Reuse after the window revokes the whole family, and a session ended by logout is never handed back.
 - Lockout after 5 failed attempts (15 min), alerts on new-country login.
 - Admin roles & permissions:
 

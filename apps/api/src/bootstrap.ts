@@ -9,14 +9,15 @@ import helmet from 'helmet';
 import { Logger } from 'nestjs-pino';
 import { AllExceptionsFilter } from './common/http-exception.filter.js';
 import { ENV } from './config/config.module.js';
-import { apiDocsEnabled, type Env } from './config/env.js';
+import { apiDocsEnabled, type Env, trustProxyHops } from './config/env.js';
 
 export const API_PREFIX = 'v1';
 
 export function configureApp(app: NestExpressApplication): INestApplication {
 	const env = app.get<Env>(ENV);
 	app.useLogger(app.get(Logger));
-	app.set('trust proxy', 1); // behind Cloudflare / load balancer
+	// Client IP for rate limits: trust exactly as many X-Forwarded-For hops as there are proxies.
+	app.set('trust proxy', trustProxyHops(env));
 	app.disable('x-powered-by');
 	// Uploads go straight to file storage, so request bodies stay small (docs/plan/13 §2).
 	app.useBodyParser('json', { limit: '100kb' });

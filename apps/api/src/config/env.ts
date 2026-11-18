@@ -31,6 +31,13 @@ const envSchema = z
 		LOG_PRETTY: bool.default(false),
 		CORS_ORIGINS: csv,
 		API_DOCS_ENABLED: bool.optional(),
+		/**
+		 * How many proxies sit in front of the API (Cloudflare + load balancer = 2). The client IP
+		 * (used for rate limits) is read that many hops back in X-Forwarded-For. 0 = use the
+		 * connection's own address and ignore the header, so clients cannot fake their IP.
+		 * Required in production; read it with trustProxyHops(env).
+		 */
+		TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(5).optional(),
 
 		DATABASE_URL: z.string().startsWith('postgresql://'),
 		REDIS_URL: z.string().startsWith('redis://'),
@@ -107,6 +114,14 @@ const envSchema = z
 				ctx.addIssue({ code: 'custom', path: [name], message: 'looks like a development value' });
 			}
 		}
+		if (env.TRUST_PROXY_HOPS === undefined) {
+			ctx.addIssue({
+				code: 'custom',
+				path: ['TRUST_PROXY_HOPS'],
+				message:
+					'must be set in production to the number of proxies in front of the API (e.g. 2 for Cloudflare + load balancer)',
+			});
+		}
 		if (env.SMS_PROVIDER === 'console') {
 			ctx.addIssue({
 				code: 'custom',
@@ -130,6 +145,33 @@ export function parseEnv(source: Record<string, string | undefined> = process.en
 		throw new EnvError(`Invalid environment configuration:\n${lines.join('\n')}`);
 	}
 	return result.data;
+}
+
+/** Number of trusted proxy hops; 0 (no proxy) when not set outside production. */
+export const trustProxyHops = (env: Env) => env.TRUST_PROXY_HOPS ?? 0;
+
+const LOOPBACK = /^(localhost|127\.\d+\.\d+\.\d+|\[::1\])$/;
+
+/**
+ * Development warnings that do not stop the API but explain a broken phone feature:
+ * a loopback storage address means a phone cannot upload or show photos (on the phone,
+ * 127.0.0.1 is the phone itself).
+ */
+export function phoneReachabilityWarnings(env: Env): string[] {
+	if (env.NODE_ENV !== 'development') return [];
+	const warnings: string[] = [];
+	const upload = new URL(env.S3_PUBLIC_ENDPOINT ?? env.S3_ENDPOINT);
+	if (LOOPBACK.test(upload.hostname)) {
+		warnings.push(
+			'S3_PUBLIC_ENDPOINT points at this computer only, so phones cannot upload photos. Set it to your Wi-Fi IP (hostname -I), e.g. http://192.168.1.10:9000',
+		);
+	}
+	if (LOOPBACK.test(new URL(env.PUBLIC_ASSET_BASE_URL).hostname)) {
+		warnings.push(
+			'PUBLIC_ASSET_BASE_URL points at this computer only, so phones cannot show product photos. Use your Wi-Fi IP.',
+		);
+	}
+	return warnings;
 }
 
 /** Docs page on unless production (or explicitly set). */
