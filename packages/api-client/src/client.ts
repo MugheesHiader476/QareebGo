@@ -8,6 +8,37 @@
  *    if refresh fails, `onSessionEnded` is called so the app shows the login screen.
  */
 import {
+	attachDocumentBody,
+	bulkStockBody,
+	bulkStockResponse,
+	categoryTreeResponse,
+	createProductBody,
+	createShopBody,
+	fileView,
+	masterProductPage,
+	myShopResponse,
+	productView,
+	shopProductPage,
+	suggestCategoryBody,
+	suggestCategoryResponse,
+	updateOnboardingBody,
+	updateProductBody,
+	uploadUrlBody,
+	uploadUrlResponse,
+	type AttachDocumentBody,
+	type CategoryTreeResponse,
+	type CreateProductBody,
+	type CreateShopBody,
+	type FileView,
+	type MasterProductView,
+	type MyShopResponse,
+	type ProductView,
+	type SuggestCategoryBody,
+	type SuggestCategoryResponse,
+	type UpdateOnboardingBody,
+	type UpdateProductBody,
+	type UploadUrlBody,
+	type UploadUrlResponse,
 	addressList,
 	addressView,
 	authTokens,
@@ -254,6 +285,90 @@ export function createApiClient(options: ApiClientOptions) {
 				}),
 			remove: (id: string): Promise<void> =>
 				request('DELETE', `/me/addresses/${encodeURIComponent(id)}`),
+		},
+
+		/** Photos: get a link → PUT the bytes to storage → complete → poll until READY. */
+		files: {
+			uploadUrl: (body: UploadUrlBody): Promise<UploadUrlResponse> =>
+				request('POST', '/files/upload-url', {
+					body: uploadUrlBody.parse(body),
+					response: uploadUrlResponse,
+				}),
+			complete: (id: string): Promise<FileView> =>
+				request('POST', `/files/${encodeURIComponent(id)}/complete`, { response: fileView }),
+			get: (id: string): Promise<FileView> =>
+				request('GET', `/files/${encodeURIComponent(id)}`, { response: fileView }),
+		},
+
+		catalog: {
+			categories: (districtId?: string): Promise<CategoryTreeResponse> =>
+				request('GET', '/categories', {
+					auth: false,
+					query: districtId ? { districtId } : undefined,
+					response: categoryTreeResponse,
+				}),
+			masterProducts: async (query: {
+				q?: string;
+				barcode?: string;
+				categoryId?: string;
+				limit?: number;
+			}): Promise<MasterProductView[]> =>
+				(await request('GET', '/catalog/master-products', { query, response: masterProductPage }))
+					.items,
+			suggestCategory: (body: SuggestCategoryBody): Promise<SuggestCategoryResponse> =>
+				request('POST', '/catalog/suggest-category', {
+					body: suggestCategoryBody.parse(body),
+					response: suggestCategoryResponse,
+				}),
+		},
+
+		/** "Open your shop" and my shop's status. */
+		shop: {
+			get: (): Promise<MyShopResponse> => request('GET', '/shop', { response: myShopResponse }),
+			start: (body: CreateShopBody): Promise<MyShopResponse> =>
+				request('POST', '/shop/onboarding', {
+					body: createShopBody.parse(body),
+					response: myShopResponse,
+				}),
+			update: (body: UpdateOnboardingBody): Promise<MyShopResponse> =>
+				request('PATCH', '/shop/onboarding', {
+					body: updateOnboardingBody.parse(body),
+					response: myShopResponse,
+				}),
+			attachDocument: (body: AttachDocumentBody): Promise<MyShopResponse> =>
+				request('PUT', '/shop/onboarding/documents', {
+					body: attachDocumentBody.parse(body),
+					response: myShopResponse,
+				}),
+			submit: (): Promise<MyShopResponse> =>
+				request('POST', '/shop/onboarding/submit', { response: myShopResponse }),
+			reapply: (): Promise<MyShopResponse> =>
+				request('POST', '/shop/onboarding/reapply', { response: myShopResponse }),
+		},
+
+		products: {
+			list: (
+				query: { status?: ProductView['status']; q?: string; limit?: number; cursor?: string } = {},
+			) => request('GET', '/shop/products', { query, response: shopProductPage }),
+			get: (id: string): Promise<ProductView> =>
+				request('GET', `/shop/products/${encodeURIComponent(id)}`, { response: productView }),
+			create: (body: CreateProductBody): Promise<ProductView> =>
+				request('POST', '/shop/products', {
+					body: createProductBody.parse(body),
+					response: productView,
+				}),
+			update: (id: string, body: UpdateProductBody): Promise<ProductView> =>
+				request('PATCH', `/shop/products/${encodeURIComponent(id)}`, {
+					body: updateProductBody.parse(body),
+					response: productView,
+				}),
+			setStock: (items: { id: string; inStock: boolean }[]): Promise<{ updated: number }> =>
+				request('POST', '/shop/products/bulk-stock', {
+					body: bulkStockBody.parse({ items }),
+					response: bulkStockResponse,
+				}),
+			archive: (id: string): Promise<void> =>
+				request('DELETE', `/shop/products/${encodeURIComponent(id)}`),
 		},
 	};
 }

@@ -1,0 +1,3545 @@
+{
+	"version": 1,
+	"excluded": ["lpg-gas-cylinders", "meat-poultry", "veterinary"],
+	"departments": [
+		{
+			"slug": "grocery",
+			"en": "Grocery",
+			"ur": "کریانہ",
+			"roman": "Kiryana",
+			"icon": "basket",
+			"size": "S",
+			"children": [
+				{
+					"slug": "flour-rice",
+					"en": "Flour & rice",
+					"ur": "آٹا اور چاول",
+					"roman": "Atta aur chawal",
+					"children": [
+						{
+							"slug": "atta",
+							"en": "Wheat flour (atta)",
+							"ur": "آٹا",
+							"roman": "Atta",
+							"size": "M",
+							"keywords": {
+								"en": [
+									"wheat flour",
+									"flour",
+									"chakki atta",
+									"fine atta",
+									"whole wheat",
+									"flour bag"
+								],
+								"ur": ["آٹا", "گندم کا آٹا", "چکی آٹا", "فائن آٹا"],
+								"roman": ["atta", "aata", "gandum atta", "chakki ka atta"]
+							}
+						},
+						{
+							"slug": "rice",
+							"en": "Rice",
+							"ur": "چاول",
+							"roman": "Chawal",
+							"size": "M",
+							"keywords": {
+								"en": [
+									"rice",
+									"basmati",
+									"sella rice",
+									"super kernel",
+									"broken rice",
+									"long grain"
+								],
+								"ur": ["چاول", "باسمتی", "سیلا چاول", "ٹوٹا چاول"],
+								"roman": ["chawal", "basmati chawal", "sela", "kainaat chawal", "tota chawal"]
+							}
+						},
+						{
+							"slug": "besan-maida-suji",
+							"en": "Besan, maida & suji",
+							"ur": "بیسن، میدہ اور سوجی",
+							"roman": "Besan, maida, suji",
+							"size": "S",
+							"keywords": {
+								"en": [
+									"gram flour",
+									"besan",
+									"maida",
+									"all purpose flour",
+									"semolina",
+									"suji",
+									"corn flour"
+								],
+								"ur": ["بیسن", "میدہ", "سوجی", "مکئی کا آٹا"],
+								"roman": ["makai atta"]
+							}
+						}
+					]
+				},
+				{
+					"slug": "pulses",
+					"en": "Pulses",
+					"ur": "دالیں",
+					"roman": "Daalain",
+					"children": [
+						{
+							"slug": "daal",
+							"en": "Lentils (daal)",
+							"ur": "دال",
+							"roman": "Daal",
+							"size": "S",
+							"keywords": {
+								"en": ["lentils", "daal", "masoor", "moong", "mash", "split lentils"],
+								"ur": ["دال", "مسور", "مونگ", "ماش", "دال چنا"],
+								"roman": ["masoor daal", "moong daal", "mash ki daal", "daal chana"]
+							}
+						},
+						{
+							"slug": "chana-beans",
+							"en": "Chickpeas & beans",
+							"ur": "چنے اور لوبیا",
+							"roman": "Chanay aur lobia",
+							"size": "S",
+							"keywords": {
+								"en": [
+									"chickpeas",
+									"white chana",
+									"black chana",
+									"kidney beans",
+									"red beans",
+									"lobia"
+								],
+								"ur": ["چنے", "سفید چنے", "کالے چنے", "لوبیا", "راجماں"],
+								"roman": ["chanay", "chane", "kabli chana", "kala chana", "rajma"]
+							}
+						}
+					]
+				},
+				{
+					"slug": "oil-ghee",
+					"en": "Oil & ghee",
+					"ur": "تیل اور گھی",
+					"roman": "Tael aur ghee",
+					"children": [
+						{
+							"slug": "cooking-oil",
+							"en": "Cooking oil",
+							"ur": "کوکنگ آئل",
+							"roman": "Cooking oil",
+							"size": "M",
+							"keywords": {
+								"en": [
+									"cooking oil",
+									"sunflower oil",
+									"canola oil",
+									"corn oil",
+									"oil pouch",
+									"oil tin",
+									"soybean oil"
+								],
+								"ur": ["کوکنگ آئل", "تیل", "سورج مکھی کا تیل", "کینولا"],
+								"roman": ["tel", "tael", "canola", "dalda oil", "sufi oil", "habib oil"]
+							}
+						},
+						{
+							"slug": "ghee",
+							"en": "Ghee (banaspati & desi)",
+							"ur": "گھی",
+							"roman": "Ghee",
+							"size": "M",
+							"keywords": {
+								"en": ["ghee", "banaspati", "vegetable ghee", "desi ghee", "pure ghee", "ghee tin"],
+								"ur": ["گھی", "بناسپتی", "دیسی گھی", "خالص گھی"],
+								"roman": ["banaspati ghee", "dalda ghee", "kisan ghee"]
+							}
+						}
+					]
+				},
+				{
+					"slug": "sugar-salt-spices",
+					"en": "Sugar, salt & spices",
+					"ur": "چینی، نمک اور مصالحے",
+					"roman": "Cheeni, namak, masalay",
+					"children": [
+						{
+							"slug": "sugar",
+							"en": "Sugar & gur",
+							"ur": "چینی اور گڑ",
+							"roman": "Cheeni aur gur",
+							"size": "M",
+							"keywords": {
+								"en": ["sugar", "white sugar", "brown sugar", "jaggery", "gur", "shakkar"],
+								"ur": ["چینی", "گڑ", "شکر", "دیسی شکر"],
+								"roman": ["cheeni", "shakar", "desi shakkar"]
+							}
+						},
+						{
+							"slug": "salt",
+							"en": "Salt",
+							"ur": "نمک",
+							"roman": "Namak",
+							"size": "S",
+							"keywords": {
+								"en": [
+									"salt",
+									"iodized salt",
+									"table salt",
+									"pink salt",
+									"rock salt",
+									"himalayan salt"
+								],
+								"ur": ["نمک", "آیوڈین نمک", "گلابی نمک", "سیندھا نمک"],
+								"roman": ["namak", "loon", "pink namak", "sendha namak", "iodine namak"]
+							}
+						},
+						{
+							"slug": "spices",
+							"en": "Spices & masala",
+							"ur": "مصالحے",
+							"roman": "Masalay",
+							"size": "S",
+							"keywords": {
+								"en": [
+									"spices",
+									"red chilli",
+									"turmeric",
+									"coriander powder",
+									"cumin",
+									"garam masala",
+									"black pepper"
+								],
+								"ur": ["مصالحہ", "لال مرچ", "ہلدی", "دھنیا", "زیرہ", "گرم مصالحہ"],
+								"roman": ["masala", "lal mirch", "haldi", "dhania", "zeera", "kali mirch"]
+							}
+						},
+						{
+							"slug": "packet-masala",
+							"en": "Recipe masala packets",
+							"ur": "پیکٹ مصالحے",
+							"roman": "Packet masala",
+							"size": "S",
+							"keywords": {
+								"en": [
+									"recipe masala",
+									"biryani masala",
+									"karahi masala",
+									"nihari masala",
+									"masala packet",
+									"shan masala"
+								],
+								"ur": ["بریانی مصالحہ", "کڑاہی مصالحہ", "نہاری مصالحہ", "قورمہ مصالحہ"],
+								"roman": ["national masala", "qorma masala"]
+							}
+						}
+					]
+				},
+				{
+					"slug": "tea-drinks",
+					"en": "Tea & drinks",
+					"ur": "چائے اور مشروبات",
+					"roman": "Chai aur mashroobat",
+					"children": [
+						{
+							"slug": "tea",
+							"en": "Tea",
+							"ur": "چائے کی پتی",
+							"roman": "Chai ki patti",
+							"size": "S",
+							"keywords": {
+								"en": [
+									"tea",
+									"black tea",
+									"tea leaves",
+									"green tea",
+									"tea bags",
+									"loose tea",
+									"danedar"
+								],
+								"ur": ["چائے", "پتی", "سبز چائے", "قہوہ", "دانے دار"],
+								"roman": ["chai", "chai patti", "tapal", "lipton", "vital tea", "supreme", "qehwa"]
+							}
+						},
+						{
+							"slug": "cold-drinks-juices",
+							"en": "Cold drinks & juices",
+							"ur": "ٹھنڈے مشروبات اور جوس",
+							"roman": "Cold drink aur juice",
+							"size": "M",
+							"keywords": {
+								"en": [
+									"cold drink",
+									"soft drink",
+									"juice",
+									"cola",
+									"energy drink",
+									"squash",
+									"syrup",
+									"pakola"
+								],
+								"ur": ["بوتل", "جوس", "شربت", "روح افزا"],
+								"roman": ["botal", "coke", "pepsi", "sprite", "dew", "rooh afza", "tang", "sharbat"]
+							}
+						},
+						{
+							"slug": "mineral-water",
+							"en": "Mineral water",
+							"ur": "منرل واٹر",
+							"roman": "Mineral water",
+							"size": "M",
+							"keywords": {
+								"en": [
+									"mineral water",
+									"drinking water",
+									"bottled water",
+									"water bottle",
+									"water pack",
+									"nestle water"
+								],
+								"ur": ["پانی", "منرل واٹر", "پینے کا پانی"],
+								"roman": ["pani", "mineral pani", "aquafina", "nestle pure life", "pani ki botal"]
+							}
+						},
+						{
+							"slug": "milk-powder",
+							"en": "Milk powder & tea whitener",
+							"ur": "خشک دودھ اور ٹی وائٹنر",
+							"roman": "Doodh powder",
+							"size": "S",
+							"keywords": {
+								"en": [
+									"milk powder",
+									"dry milk",
+									"tea whitener",
+									"creamer",
+									"full cream powder",
+									"milk pack powder"
+								],
+								"ur": ["خشک دودھ", "دودھ پاؤڈر", "ٹی وائٹنر"],
+								"roman": [
+									"nido",
+									"everyday",
+									"tarang",
+									"doodh powder",
+									"khushk doodh",
+									"milkpak powder"
+								]
+							}
+						}
+					]
+				},
+				{
+					"slug": "biscuits-snacks",
+					"en": "Biscuits & snacks",
+					"ur": "بسکٹ اور اسنیکس",
+					"roman": "Biscuit aur snacks",
+					"children": [
+						{
+							"slug": "biscuits-rusk",
+							"en": "Biscuits & rusk",
+							"ur": "بسکٹ اور رس",
+							"roman": "Biscuit aur rus",
+							"size": "S",
+							"keywords": {
+								"en": [
+									"biscuits",
+									"cookies",
+									"rusk",
+									"cream biscuit",
+									"wafers",
+									"crackers",
+									"tea biscuit"
+								],
+								"ur": ["بسکٹ", "رس", "کریم بسکٹ", "ویفر"],
+								"roman": ["biscuit", "biskut", "rus", "sooper", "prince", "tuc", "gala"]
+							}
+						},
+						{
+							"slug": "chips-nimko",
+							"en": "Chips & nimko",
+							"ur": "چپس اور نمکو",
+							"roman": "Chips aur nimko",
+							"size": "S",
+							"keywords": {
+								"en": [
+									"chips",
+									"crisps",
+									"nimko",
+									"namkeen",
+									"salted snacks",
+									"popcorn",
+									"nuts mix"
+								],
+								"ur": ["چپس", "نمکو", "دال سیو", "پاپ کارن"],
+								"roman": ["lays", "kurkure", "slanty", "super crisp", "dal sev"]
+							}
+						},
+						{
+							"slug": "sweets-chocolates",
+							"en": "Toffees, sweets & chocolates",
+							"ur": "ٹافیاں اور چاکلیٹ",
+							"roman": "Toffee aur chocolate",
+							"size": "S",
+							"keywords": {
+								"en": [
+									"chocolate",
+									"toffee",
+									"candy",
+									"lollipop",
+									"chewing gum",
+									"sweets",
+									"jelly sweets"
+								],
+								"ur": ["ٹافی", "چاکلیٹ", "چیونگم", "گولیاں"],
+								"roman": ["tofi", "dairy milk", "candyland", "lolipop", "bubble gum"]
+							}
+						}
+					]
+				},
+				{
+					"slug": "packaged-food",
+					"en": "Packaged food",
+					"ur": "پیک شدہ کھانے",
+					"roman": "Packet wala khana",
+					"children": [
+						{
+							"slug": "noodles-pasta",
+							"en": "Noodles, pasta & seviyan",
+							"ur": "نوڈلز، پاستا اور سویاں",
+							"roman": "Noodles, pasta, seviyan",
+							"size": "S",
+							"keywords": {
+								"en": [
+									"noodles",
+									"instant noodles",
+									"pasta",
+									"macaroni",
+									"spaghetti",
+									"vermicelli",
+									"seviyan"
+								],
+								"ur": ["نوڈلز", "سویاں", "میکرونی", "پاستا"],
+								"roman": ["maggi", "knorr noodles", "sivaiyan", "macroni"]
+							}
+						},
+						{
+							"slug": "sauces-pickles-jams",
+							"en": "Ketchup, pickles & jams",
+							"ur": "کیچپ، اچار اور جام",
+							"roman": "Ketchup, achar, jam",
+							"size": "S",
+							"keywords": {
+								"en": [
+									"ketchup",
+									"sauce",
+									"pickle",
+									"achar",
+									"jam",
+									"chutney",
+									"mayonnaise",
+									"vinegar",
+									"honey"
+								],
+								"ur": ["کیچپ", "اچار", "جام", "چٹنی", "شہد", "سرکہ"],
+								"roman": ["chatni", "mayo", "shehad", "sirka", "mitchells"]
+							}
+						},
+						{
+							"slug": "desserts-baking",
+							"en": "Custard, jelly & baking",
+							"ur": "کسٹرڈ، جیلی اور بیکنگ",
+							"roman": "Custard aur jelly",
+							"size": "S",
+							"keywords": {
+								"en": [
+									"custard",
+									"jelly",
+									"kheer mix",
+									"baking powder",
+									"yeast",
+									"cornflakes",
+									"cereal",
+									"food colour"
+								],
+								"ur": ["کسٹرڈ", "جیلی", "کھیر", "خمیر", "بیکنگ پاؤڈر"],
+								"roman": ["khameer", "corn flakes", "rafhan"]
+							}
+						}
+					]
+				},
+				{
+					"slug": "dry-fruits",
+					"en": "Dry fruits",
+					"ur": "خشک میوہ",
+					"roman": "Khushk meva",
+					"children": [
+						{
+							"slug": "dry-fruits-nuts",
+							"en": "Dry fruits & nuts",
+							"ur": "خشک میوہ جات",
+							"roman": "Khushk meva",
+							"size": "S",
+							"keywords": {
+								"en": [
+									"dry fruits",
+									"almonds",
+									"cashew",
+									"pistachio",
+									"walnut",
+									"raisins",
+									"peanuts",
+									"chilgoza"
+								],
+								"ur": ["بادام", "کاجو", "پستہ", "اخروٹ", "کشمش", "مونگ پھلی"],
+								"roman": ["badam", "kaju", "pista", "akhrot", "kishmish", "moongphali", "chilghoza"]
+							}
+						},
+						{
+							"slug": "dates",
+							"en": "Dates",
+							"ur": "کھجور",
+							"roman": "Khajoor",
+							"size": "S",
+							"keywords": {
+								"en": ["dates", "ajwa", "aseel dates", "dry dates", "chuhara", "date pack"],
+								"ur": ["کھجور", "چھوہارا", "عجوہ"],
+								"roman": ["khajoor", "aseel khajoor"]
+							}
+						}
+					]
+				}
+			]
+		},
+		{
+			"slug": "fresh-food",
+			"en": "Fresh food",
+			"ur": "تازہ اشیاء",
+			"roman": "Taza ashya",
+			"icon": "food-apple",
+			"size": "S",
+			"children": [
+				{
+					"slug": "vegetables",
+					"en": "Vegetables",
+					"ur": "سبزیاں",
+					"roman": "Sabziyan",
+					"children": [
+						{
+							"slug": "potato-onion-garlic",
+							"en": "Potatoes, onions & garlic",
+							"ur": "آلو، پیاز اور لہسن",
+							"roman": "Aloo, pyaz, lehsan",
+							"size": "M",
+							"keywords": {
+								"en": ["potato", "onion", "garlic", "ginger", "potatoes", "onions"],
+								"ur": ["آلو", "پیاز", "لہسن", "ادرک"],
+								"roman": ["aloo", "pyaz", "piaz", "lehsan", "adrak"]
+							}
+						},
+						{
+							"slug": "fresh-vegetables",
+							"en": "Fresh vegetables",
+							"ur": "تازہ سبزیاں",
+							"roman": "Taza sabzi",
+							"size": "S",
+							"keywords": {
+								"en": [
+									"vegetables",
+									"tomato",
+									"cabbage",
+									"cauliflower",
+									"okra",
+									"brinjal",
+									"peas",
+									"carrot",
+									"cucumber"
+								],
+								"ur": ["سبزی", "ٹماٹر", "گوبھی", "بھنڈی", "بینگن", "مٹر", "گاجر"],
+								"roman": [
+									"sabzi",
+									"tamatar",
+									"gobhi",
+									"bhindi",
+									"baingan",
+									"matar",
+									"gajar",
+									"kheera",
+									"lauki"
+								]
+							}
+						},
+						{
+							"slug": "greens-herbs",
+							"en": "Leafy greens & herbs",
+							"ur": "ساگ اور ہری مرچ دھنیا",
+							"roman": "Saag, dhania, podina",
+							"size": "S",
+							"keywords": {
+								"en": [
+									"spinach",
+									"mustard greens",
+									"coriander leaves",
+									"mint",
+									"green chilli",
+									"lemon",
+									"fenugreek"
+								],
+								"ur": ["ساگ", "پالک", "ہرا دھنیا", "پودینہ", "ہری مرچ", "لیموں"],
+								"roman": ["saag", "palak", "hara dhania", "podina", "hari mirch", "nimbu", "methi"]
+							}
+						}
+					]
+				},
+				{
+					"slug": "fruits",
+					"en": "Fruits",
+					"ur": "پھل",
+					"roman": "Phal",
+					"children": [
+						{
+							"slug": "fresh-fruits",
+							"en": "Fresh fruits",
+							"ur": "تازہ پھل",
+							"roman": "Taza phal",
+							"size": "M",
+							"keywords": {
+								"en": [
+									"fruit",
+									"banana",
+									"apple",
+									"orange",
+									"kinnow",
+									"mango",
+									"grapes",
+									"guava",
+									"melon"
+								],
+								"ur": ["پھل", "کیلا", "سیب", "کینو", "آم", "انگور", "امرود", "خربوزہ"],
+								"roman": [
+									"phal",
+									"kela",
+									"saib",
+									"kinno",
+									"aam",
+									"angoor",
+									"amrood",
+									"kharbooza",
+									"tarbooz"
+								]
+							}
+						}
+					]
+				},
+				{
+					"slug": "dairy-eggs",
+					"en": "Dairy & eggs",
+					"ur": "دودھ، دہی اور انڈے",
+					"roman": "Doodh, dahi, anday",
+					"children": [
+						{
+							"slug": "milk",
+							"en": "Milk",
+							"ur": "دودھ",
+							"roman": "Doodh",
+							"size": "S",
+							"keywords": {
+								"en": [
+									"milk",
+									"fresh milk",
+									"packed milk",
+									"uht milk",
+									"buffalo milk",
+									"milk pack",
+									"flavoured milk"
+								],
+								"ur": ["دودھ", "تازہ دودھ", "ڈبے کا دودھ", "بھینس کا دودھ"],
+								"roman": ["doodh", "milkpak", "olpers", "nurpur", "haleeb", "taza doodh"]
+							}
+						},
+						{
+							"slug": "yogurt-butter-cheese",
+							"en": "Yogurt, butter & cheese",
+							"ur": "دہی، مکھن اور پنیر",
+							"roman": "Dahi, makkhan, cheese",
+							"size": "S",
+							"keywords": {
+								"en": ["yogurt", "curd", "butter", "cream", "cheese", "lassi", "raita"],
+								"ur": ["دہی", "مکھن", "بالائی", "پنیر", "لسی"],
+								"roman": ["dahi", "makhan", "makkhan", "malai", "paneer", "cheese slice"]
+							}
+						},
+						{
+							"slug": "eggs",
+							"en": "Eggs",
+							"ur": "انڈے",
+							"roman": "Anday",
+							"size": "S",
+							"keywords": {
+								"en": ["eggs", "egg tray", "farm eggs", "desi eggs", "brown eggs", "dozen eggs"],
+								"ur": ["انڈے", "دیسی انڈے", "فارمی انڈے", "انڈوں کی ٹرے"],
+								"roman": ["anday", "ande", "anda", "desi anday", "farmi anday", "anday ki tray"]
+							}
+						}
+					]
+				},
+				{
+					"slug": "bakery",
+					"en": "Bakery",
+					"ur": "بیکری",
+					"roman": "Bakery",
+					"children": [
+						{
+							"slug": "bread-buns",
+							"en": "Bread, buns & paratha",
+							"ur": "ڈبل روٹی اور بن",
+							"roman": "Double roti aur bun",
+							"size": "S",
+							"keywords": {
+								"en": [
+									"bread",
+									"sandwich bread",
+									"buns",
+									"burger buns",
+									"frozen paratha",
+									"pizza base",
+									"toast"
+								],
+								"ur": ["ڈبل روٹی", "بن", "پراٹھا", "شیرمال"],
+								"roman": ["double roti", "bun", "paratha", "sheermal", "dawn bread"]
+							}
+						},
+						{
+							"slug": "cakes-mithai",
+							"en": "Cakes & mithai",
+							"ur": "کیک اور مٹھائی",
+							"roman": "Cake aur mithai",
+							"size": "S",
+							"keywords": {
+								"en": [
+									"cake",
+									"pastry",
+									"sweets box",
+									"mithai",
+									"gulab jamun",
+									"barfi",
+									"cake rusk"
+								],
+								"ur": ["کیک", "مٹھائی", "گلاب جامن", "برفی", "لڈو", "جلیبی"],
+								"roman": ["gulab jaman", "laddu", "jalebi", "patisa"]
+							}
+						}
+					]
+				}
+			]
+		},
+		{
+			"slug": "household",
+			"en": "Household",
+			"ur": "گھریلو سامان",
+			"roman": "Gharelu saman",
+			"icon": "broom",
+			"size": "S",
+			"children": [
+				{
+					"slug": "cleaning",
+					"en": "Cleaning & detergents",
+					"ur": "صفائی کا سامان",
+					"roman": "Safai ka saman",
+					"children": [
+						{
+							"slug": "detergent",
+							"en": "Washing powder & detergent",
+							"ur": "سرف اور واشنگ پاؤڈر",
+							"roman": "Surf, washing powder",
+							"size": "S",
+							"keywords": {
+								"en": [
+									"washing powder",
+									"detergent",
+									"laundry soap",
+									"liquid detergent",
+									"bleach",
+									"fabric softener"
+								],
+								"ur": ["سرف", "واشنگ پاؤڈر", "کپڑے دھونے کا صابن", "بلیچ"],
+								"roman": [
+									"surf",
+									"surf excel",
+									"ariel",
+									"bonus",
+									"brite",
+									"kapre dhone ka sabun",
+									"express power"
+								]
+							}
+						},
+						{
+							"slug": "dishwash",
+							"en": "Dishwash",
+							"ur": "برتن دھونے کا صابن",
+							"roman": "Bartan dhone ka sabun",
+							"size": "S",
+							"keywords": {
+								"en": [
+									"dishwash",
+									"dish soap",
+									"dishwashing liquid",
+									"dish bar",
+									"scrubber",
+									"steel wool"
+								],
+								"ur": ["برتن دھونے کا صابن", "جھاوا", "اسکربر"],
+								"roman": ["lemon max", "max bar", "bartan sabun", "jhawa", "vim"]
+							}
+						},
+						{
+							"slug": "floor-toilet-cleaners",
+							"en": "Floor & toilet cleaners",
+							"ur": "فرش اور ٹوائلٹ کلینر",
+							"roman": "Phenyl, toilet cleaner",
+							"size": "S",
+							"keywords": {
+								"en": [
+									"floor cleaner",
+									"toilet cleaner",
+									"phenyl",
+									"acid",
+									"glass cleaner",
+									"harpic",
+									"disinfectant"
+								],
+								"ur": ["فینائل", "ٹوائلٹ کلینر", "تیزاب", "فرش کلینر"],
+								"roman": ["finail", "tezab", "dettol surface"]
+							}
+						},
+						{
+							"slug": "brooms-mops",
+							"en": "Brooms, mops & wipers",
+							"ur": "جھاڑو، پوچا اور وائپر",
+							"roman": "Jharoo, pocha, wiper",
+							"size": "M",
+							"keywords": {
+								"en": ["broom", "mop", "floor wiper", "dustpan", "duster", "cleaning cloth"],
+								"ur": ["جھاڑو", "پوچا", "وائپر", "جھاڑن"],
+								"roman": ["jharu", "pocha", "wiper", "jharan", "toka"]
+							}
+						},
+						{
+							"slug": "mosquito-repellents",
+							"en": "Mosquito coils & sprays",
+							"ur": "مچھر مار کوائل اور اسپرے",
+							"roman": "Machar coil, spray",
+							"size": "S",
+							"keywords": {
+								"en": [
+									"mosquito coil",
+									"mosquito spray",
+									"insect killer spray",
+									"mosquito repellent",
+									"mat",
+									"cockroach spray"
+								],
+								"ur": ["مچھر مار", "کوائل", "مچھر اسپرے", "لال بیگ اسپرے"],
+								"roman": [
+									"machar coil",
+									"mortein",
+									"kingtox",
+									"machar spray",
+									"good knight",
+									"machar mar"
+								]
+							}
+						}
+					]
+				},
+				{
+					"slug": "kitchenware",
+					"en": "Kitchenware",
+					"ur": "کچن کا سامان",
+					"roman": "Kitchen ka saman",
+					"children": [
+						{
+							"slug": "cookware",
+							"en": "Pots, pans & pressure cookers",
+							"ur": "دیگچی، کڑاہی اور پریشر ککر",
+							"roman": "Degchi, karahi, cooker",
+							"size": "M",
+							"keywords": {
+								"en": [
+									"cooking pot",
+									"frying pan",
+									"pressure cooker",
+									"wok",
+									"griddle",
+									"tawa",
+									"non stick"
+								],
+								"ur": ["دیگچی", "کڑاہی", "پریشر ککر", "توا", "پتیلا"],
+								"roman": ["degchi", "karahi", "cooker", "patila", "non stick pan"]
+							}
+						},
+						{
+							"slug": "kitchen-tools",
+							"en": "Knives & kitchen tools",
+							"ur": "چھریاں اور کچن ٹولز",
+							"roman": "Chhuri, kitchen tools",
+							"size": "S",
+							"keywords": {
+								"en": [
+									"knife",
+									"peeler",
+									"grater",
+									"chopping board",
+									"spoons",
+									"ladle",
+									"rolling pin",
+									"strainer"
+								],
+								"ur": ["چھری", "چمچ", "کدوکش", "بیلن", "چھلنی", "کفگیر"],
+								"roman": ["chhuri", "chamach", "kaddukash", "belan", "chalni", "chimta", "kafgir"]
+							}
+						}
+					]
+				},
+				{
+					"slug": "crockery-bottles",
+					"en": "Crockery & bottles",
+					"ur": "برتن اور بوتلیں",
+					"roman": "Bartan aur botlein",
+					"children": [
+						{
+							"slug": "crockery",
+							"en": "Plates, cups & glasses",
+							"ur": "پلیٹیں، کپ اور گلاس",
+							"roman": "Plate, cup, glass",
+							"size": "M",
+							"keywords": {
+								"en": [
+									"plates",
+									"cups",
+									"glasses",
+									"dinner set",
+									"tea set",
+									"bowls",
+									"mugs",
+									"melamine"
+								],
+								"ur": ["پلیٹ", "کپ", "گلاس", "ڈنر سیٹ", "پیالہ"],
+								"roman": ["plate", "cup", "glass", "piyala", "mug"]
+							}
+						},
+						{
+							"slug": "bottles-thermos",
+							"en": "Water bottles, jugs & thermos",
+							"ur": "بوتلیں، جگ اور تھرماس",
+							"roman": "Botal, jug, thermos",
+							"size": "S",
+							"keywords": {
+								"en": [
+									"water bottle",
+									"jug",
+									"thermos",
+									"flask",
+									"water cooler jug",
+									"lunch box",
+									"hot pot"
+								],
+								"ur": ["بوتل", "جگ", "تھرماس", "کولر", "ٹفن"],
+								"roman": ["botal", "cooler", "tiffin", "hotpot"]
+							}
+						}
+					]
+				},
+				{
+					"slug": "plastic-items",
+					"en": "Plastic items",
+					"ur": "پلاسٹک کا سامان",
+					"roman": "Plastic ka saman",
+					"children": [
+						{
+							"slug": "buckets-tubs",
+							"en": "Buckets, tubs & mugs",
+							"ur": "بالٹی، ٹب اور لوٹا",
+							"roman": "Balti, tub, lota",
+							"size": "M",
+							"keywords": {
+								"en": ["bucket", "tub", "bath mug", "lota", "basket", "dustbin", "plastic stool"],
+								"ur": ["بالٹی", "ٹب", "لوٹا", "ٹوکری", "کوڑا دان"],
+								"roman": ["balti", "tokri", "dust bin", "dabba"]
+							}
+						},
+						{
+							"slug": "storage-containers",
+							"en": "Storage jars & containers",
+							"ur": "ڈبے اور مرتبان",
+							"roman": "Dabbay, martaban",
+							"size": "S",
+							"keywords": {
+								"en": [
+									"storage jar",
+									"container",
+									"airtight box",
+									"spice rack",
+									"food storage",
+									"canister"
+								],
+								"ur": ["ڈبہ", "مرتبان", "برنی"],
+								"roman": ["dabba", "dabbay", "martaban", "barni", "jar", "airtight dabba"]
+							}
+						}
+					]
+				},
+				{
+					"slug": "sewing",
+					"en": "Sewing & tailoring",
+					"ur": "سلائی کا سامان",
+					"roman": "Silai ka saman",
+					"children": [
+						{
+							"slug": "needles-thread-buttons",
+							"en": "Needles, thread & buttons",
+							"ur": "سوئی، دھاگا اور بٹن",
+							"roman": "Sui, dhaga, button",
+							"size": "S",
+							"keywords": {
+								"en": [
+									"needle",
+									"thread",
+									"buttons",
+									"thread reel",
+									"sewing kit",
+									"thimble",
+									"machine needle"
+								],
+								"ur": ["سوئی", "دھاگا", "بٹن", "انگشتانہ"],
+								"roman": ["sui", "dhaga", "button", "silai sui", "reel"]
+							}
+						},
+						{
+							"slug": "laces-zips-elastic",
+							"en": "Laces, zips & elastic",
+							"ur": "لیس، زپ اور الاسٹک",
+							"roman": "Lace, zip, elastic",
+							"size": "S",
+							"keywords": {
+								"en": ["lace", "zip", "zipper", "elastic", "nara", "trim", "piping", "hooks"],
+								"ur": ["لیس", "زپ", "الاسٹک", "ناڑا", "کنڈا"],
+								"roman": ["nala", "kunda", "gota"]
+							}
+						}
+					]
+				},
+				{
+					"slug": "home-essentials",
+					"en": "Home essentials",
+					"ur": "گھریلو ضروریات",
+					"roman": "Gharelu zaroriyat",
+					"children": [
+						{
+							"slug": "matches-candles",
+							"en": "Matches, candles & lighters",
+							"ur": "ماچس، موم بتی اور لائٹر",
+							"roman": "Machis, mom batti",
+							"size": "S",
+							"keywords": {
+								"en": [
+									"matchbox",
+									"matches",
+									"candles",
+									"lighter",
+									"gas lighter",
+									"incense sticks",
+									"agarbatti"
+								],
+								"ur": ["ماچس", "موم بتی", "لائٹر", "اگربتی"],
+								"roman": ["machis", "mom batti", "diya"]
+							}
+						},
+						{
+							"slug": "tissues-foil-bags",
+							"en": "Tissues, foil & shopping bags",
+							"ur": "ٹشو، فوائل اور شاپر",
+							"roman": "Tissue, foil, shopper",
+							"size": "S",
+							"keywords": {
+								"en": [
+									"tissue",
+									"tissue roll",
+									"kitchen roll",
+									"aluminium foil",
+									"cling film",
+									"garbage bags",
+									"shopping bags"
+								],
+								"ur": ["ٹشو", "فوائل", "شاپر", "کچرے کے بیگ"],
+								"roman": ["rose petal", "foil", "shopper", "shopping bag", "kachra bag"]
+							}
+						}
+					]
+				}
+			]
+		},
+		{
+			"slug": "personal-care",
+			"en": "Personal care",
+			"ur": "ذاتی نگہداشت",
+			"roman": "Zati nigahdasht",
+			"icon": "lotion",
+			"size": "S",
+			"children": [
+				{
+					"slug": "soap-shampoo",
+					"en": "Soap & shampoo",
+					"ur": "صابن اور شیمپو",
+					"roman": "Sabun aur shampoo",
+					"children": [
+						{
+							"slug": "bath-soap",
+							"en": "Bath soap & body wash",
+							"ur": "نہانے کا صابن",
+							"roman": "Nahane ka sabun",
+							"size": "S",
+							"keywords": {
+								"en": [
+									"soap",
+									"bath soap",
+									"beauty soap",
+									"antibacterial soap",
+									"body wash",
+									"hand wash"
+								],
+								"ur": ["صابن", "نہانے کا صابن", "ہینڈ واش"],
+								"roman": ["sabun", "lux", "safeguard", "lifebuoy", "dettol", "capri"]
+							}
+						},
+						{
+							"slug": "shampoo",
+							"en": "Shampoo & conditioner",
+							"ur": "شیمپو",
+							"roman": "Shampoo",
+							"size": "S",
+							"keywords": {
+								"en": ["shampoo", "conditioner", "anti dandruff", "shampoo sachet", "hair wash"],
+								"ur": ["شیمپو", "کنڈیشنر", "خشکی والا شیمپو"],
+								"roman": ["sunsilk", "head and shoulders", "pantene", "clear", "dove shampoo"]
+							}
+						}
+					]
+				},
+				{
+					"slug": "oral-care",
+					"en": "Oral care",
+					"ur": "دانتوں کی صفائی",
+					"roman": "Danton ki safai",
+					"children": [
+						{
+							"slug": "toothpaste-brush",
+							"en": "Toothpaste & brushes",
+							"ur": "ٹوتھ پیسٹ اور برش",
+							"roman": "Toothpaste, brush",
+							"size": "S",
+							"keywords": {
+								"en": [
+									"toothpaste",
+									"toothbrush",
+									"mouthwash",
+									"tooth powder",
+									"miswak",
+									"dental floss"
+								],
+								"ur": ["ٹوتھ پیسٹ", "دانتوں کا برش", "مسواک", "منجن"],
+								"roman": ["colgate", "sensodyne", "medicam", "brush", "manjan"]
+							}
+						}
+					]
+				},
+				{
+					"slug": "cosmetics-skin",
+					"en": "Cosmetics & skin care",
+					"ur": "میک اپ اور جلد کی دیکھ بھال",
+					"roman": "Makeup, skin care",
+					"children": [
+						{
+							"slug": "makeup",
+							"en": "Makeup",
+							"ur": "میک اپ",
+							"roman": "Makeup",
+							"size": "S",
+							"keywords": {
+								"en": [
+									"makeup",
+									"lipstick",
+									"nail polish",
+									"foundation",
+									"kajal",
+									"eyeliner",
+									"face powder",
+									"mascara"
+								],
+								"ur": ["میک اپ", "لپ اسٹک", "نیل پالش", "کاجل", "سرخی"],
+								"roman": ["surma", "surkhi"]
+							}
+						},
+						{
+							"slug": "creams-lotions",
+							"en": "Face creams & lotions",
+							"ur": "کریم اور لوشن",
+							"roman": "Cream aur lotion",
+							"size": "S",
+							"keywords": {
+								"en": [
+									"face cream",
+									"fairness cream",
+									"lotion",
+									"moisturiser",
+									"face wash",
+									"petroleum jelly",
+									"sunblock"
+								],
+								"ur": ["کریم", "لوشن", "فیس واش", "رنگ گورا کریم"],
+								"roman": ["cream", "fair and lovely", "glow and lovely", "pond's", "vaseline"]
+							}
+						},
+						{
+							"slug": "perfumes-deodorant",
+							"en": "Perfume, attar & deodorant",
+							"ur": "پرفیوم، عطر اور باڈی اسپرے",
+							"roman": "Perfume, attar",
+							"size": "S",
+							"keywords": {
+								"en": ["perfume", "attar", "deodorant", "body spray", "roll on", "fragrance"],
+								"ur": ["پرفیوم", "عطر", "خوشبو", "باڈی اسپرے"],
+								"roman": ["itar", "khushbu", "rexona"]
+							}
+						}
+					]
+				},
+				{
+					"slug": "hair-shaving",
+					"en": "Hair care & shaving",
+					"ur": "بالوں اور شیو کا سامان",
+					"roman": "Baal aur shave",
+					"children": [
+						{
+							"slug": "hair-oil",
+							"en": "Hair oil",
+							"ur": "بالوں کا تیل",
+							"roman": "Balon ka tael",
+							"size": "S",
+							"keywords": {
+								"en": [
+									"hair oil",
+									"coconut oil",
+									"almond oil",
+									"mustard oil for hair",
+									"amla oil",
+									"hair tonic"
+								],
+								"ur": ["بالوں کا تیل", "ناریل کا تیل", "سرسوں کا تیل", "آملہ تیل"],
+								"roman": ["naryal tel", "sarson tel", "dabur", "parachute"]
+							}
+						},
+						{
+							"slug": "hair-colour-mehndi",
+							"en": "Hair colour & mehndi",
+							"ur": "ہیئر کلر اور مہندی",
+							"roman": "Hair colour, mehndi",
+							"size": "S",
+							"keywords": {
+								"en": [
+									"hair colour",
+									"hair dye",
+									"henna",
+									"mehndi cone",
+									"black dye",
+									"hair gel",
+									"comb"
+								],
+								"ur": ["مہندی", "ہیئر کلر", "خضاب", "کنگھی"],
+								"roman": ["mehndi", "kala colour", "khizab", "kanghi", "gel"]
+							}
+						},
+						{
+							"slug": "shaving",
+							"en": "Shaving & razors",
+							"ur": "شیو کا سامان",
+							"roman": "Shave ka saman",
+							"size": "S",
+							"keywords": {
+								"en": [
+									"razor",
+									"blades",
+									"shaving cream",
+									"shaving foam",
+									"trimmer",
+									"after shave"
+								],
+								"ur": ["شیو", "بلیڈ", "ریزر", "شیونگ کریم"],
+								"roman": ["shave", "blade", "treet", "gillette"]
+							}
+						}
+					]
+				},
+				{
+					"slug": "baby-care",
+					"en": "Baby care",
+					"ur": "بچوں کی نگہداشت",
+					"roman": "Bachon ki nigahdasht",
+					"children": [
+						{
+							"slug": "diapers",
+							"en": "Diapers & wipes",
+							"ur": "پیمپر اور وائپس",
+							"roman": "Pampers aur wipes",
+							"size": "M",
+							"keywords": {
+								"en": [
+									"diapers",
+									"baby diapers",
+									"nappies",
+									"baby wipes",
+									"pull ups",
+									"diaper pack"
+								],
+								"ur": ["پیمپر", "ڈائپر", "بچوں کے وائپس"],
+								"roman": ["pampers", "pamper", "diaper", "molfix", "canbebe", "wipes"]
+							}
+						},
+						{
+							"slug": "baby-milk-food",
+							"en": "Baby milk & food",
+							"ur": "بچوں کا دودھ اور خوراک",
+							"roman": "Bachon ka doodh",
+							"size": "S",
+							"keywords": {
+								"en": [
+									"baby formula",
+									"infant milk",
+									"baby cereal",
+									"cerelac",
+									"feeder bottle",
+									"baby food"
+								],
+								"ur": ["بچوں کا دودھ", "فیڈر", "سیریلیک"],
+								"roman": ["lactogen", "nan", "feeder", "bachon ka doodh", "similac"]
+							}
+						},
+						{
+							"slug": "baby-toiletries",
+							"en": "Baby soap, oil & powder",
+							"ur": "بچوں کا صابن، تیل اور پاؤڈر",
+							"roman": "Baby sabun, powder",
+							"size": "S",
+							"keywords": {
+								"en": [
+									"baby soap",
+									"baby oil",
+									"baby powder",
+									"baby lotion",
+									"baby shampoo",
+									"rash cream"
+								],
+								"ur": ["بچوں کا صابن", "بچوں کا پاؤڈر", "بچوں کا تیل"],
+								"roman": ["johnson baby", "baby sabun"]
+							}
+						}
+					]
+				},
+				{
+					"slug": "feminine-care",
+					"en": "Feminine care",
+					"ur": "خواتین کی نگہداشت",
+					"roman": "Khawateen ki nigahdasht",
+					"children": [
+						{
+							"slug": "sanitary-pads",
+							"en": "Sanitary pads",
+							"ur": "سینیٹری پیڈز",
+							"roman": "Sanitary pads",
+							"size": "S",
+							"keywords": {
+								"en": [
+									"sanitary pads",
+									"pads",
+									"napkins",
+									"panty liners",
+									"feminine hygiene",
+									"maxi pads"
+								],
+								"ur": ["پیڈ", "سینیٹری پیڈ", "نیپکن"],
+								"roman": ["always", "butterfly", "sanitary", "napkin", "santex"]
+							}
+						}
+					]
+				}
+			]
+		},
+		{
+			"slug": "health",
+			"en": "Health",
+			"ur": "صحت",
+			"roman": "Sehat",
+			"icon": "medical-bag",
+			"size": "S",
+			"children": [
+				{
+					"slug": "otc-first-aid",
+					"en": "Medicines & first aid",
+					"ur": "ادویات اور ابتدائی طبی امداد",
+					"roman": "Dawai aur first aid",
+					"children": [
+						{
+							"slug": "otc-medicines",
+							"en": "Common medicines (OTC)",
+							"ur": "عام ادویات",
+							"roman": "Aam dawaiyan",
+							"size": "S",
+							"restricted": true,
+							"keywords": {
+								"en": [
+									"medicine",
+									"painkiller",
+									"panadol",
+									"paracetamol",
+									"cough syrup",
+									"ors",
+									"vitamins",
+									"antacid"
+								],
+								"ur": ["دوائی", "گولیاں", "شربت", "او آر ایس", "وٹامن"],
+								"roman": ["dawai", "dawa", "goli", "disprin", "brufen", "khansi ka sharbat"]
+							}
+						},
+						{
+							"slug": "first-aid",
+							"en": "Bandages & first aid",
+							"ur": "پٹی اور ابتدائی طبی امداد",
+							"roman": "Patti, first aid",
+							"size": "S",
+							"restricted": true,
+							"keywords": {
+								"en": [
+									"bandage",
+									"plaster",
+									"cotton wool",
+									"antiseptic",
+									"first aid kit",
+									"gauze",
+									"crepe bandage"
+								],
+								"ur": ["پٹی", "روئی", "پلستر", "ڈیٹول"],
+								"roman": ["patti", "rui", "dettol", "pyodine", "crepe patti", "first aid box"]
+							}
+						}
+					]
+				},
+				{
+					"slug": "medical-devices",
+					"en": "Medical devices",
+					"ur": "طبی آلات",
+					"roman": "Tibbi alaat",
+					"children": [
+						{
+							"slug": "bp-sugar-meters",
+							"en": "BP & sugar meters",
+							"ur": "بلڈ پریشر اور شوگر میٹر",
+							"roman": "BP aur sugar machine",
+							"size": "S",
+							"keywords": {
+								"en": [
+									"blood pressure monitor",
+									"bp machine",
+									"glucometer",
+									"sugar meter",
+									"test strips",
+									"nebulizer",
+									"weighing scale"
+								],
+								"ur": ["بلڈ پریشر مشین", "شوگر میٹر", "وزن کی مشین"],
+								"roman": ["bp apparatus", "sugar machine", "strips", "wazan machine"]
+							}
+						},
+						{
+							"slug": "thermometers-masks",
+							"en": "Thermometers, masks & gloves",
+							"ur": "تھرمامیٹر، ماسک اور دستانے",
+							"roman": "Thermometer, mask",
+							"size": "S",
+							"keywords": {
+								"en": [
+									"thermometer",
+									"face mask",
+									"surgical mask",
+									"gloves",
+									"hot water bottle",
+									"sanitiser"
+								],
+								"ur": ["تھرمامیٹر", "ماسک", "دستانے", "سینیٹائزر"],
+								"roman": ["mask", "dastane", "sanitizer", "garam pani ki botal"]
+							}
+						}
+					]
+				}
+			]
+		},
+		{
+			"slug": "clothing-shoes",
+			"en": "Clothing & shoes",
+			"ur": "کپڑے اور جوتے",
+			"roman": "Kapre aur jootay",
+			"icon": "tshirt-crew",
+			"size": "S",
+			"children": [
+				{
+					"slug": "unstitched",
+					"en": "Unstitched fabric",
+					"ur": "ان سلے کپڑے",
+					"roman": "Unstitched kapra",
+					"children": [
+						{
+							"slug": "unstitched-women",
+							"en": "Women's unstitched suits",
+							"ur": "خواتین کے ان سلے سوٹ",
+							"roman": "Zanana unstitched suit",
+							"size": "S",
+							"keywords": {
+								"en": [
+									"lawn suit",
+									"unstitched suit",
+									"three piece",
+									"khaddar suit",
+									"cotton suit",
+									"printed lawn",
+									"linen suit"
+								],
+								"ur": ["لان", "ان سلا سوٹ", "تھری پیس", "کھدر", "زنانہ سوٹ"],
+								"roman": ["lawn", "khaddar", "zanana suit", "gul ahmed", "unstitched"]
+							}
+						},
+						{
+							"slug": "unstitched-men",
+							"en": "Men's unstitched fabric",
+							"ur": "مردانہ ان سلا کپڑا",
+							"roman": "Mardana kapra",
+							"size": "S",
+							"keywords": {
+								"en": [
+									"wash and wear",
+									"men fabric",
+									"latha",
+									"boski",
+									"cotton fabric",
+									"suit length",
+									"shalwar suit fabric"
+								],
+								"ur": ["واش اینڈ ویئر", "لٹھا", "بوسکی", "مردانہ کپڑا"],
+								"roman": ["wash n wear", "mardana kapra", "suit piece", "karandi"]
+							}
+						}
+					]
+				},
+				{
+					"slug": "men",
+					"en": "Men",
+					"ur": "مردانہ",
+					"roman": "Mardana",
+					"children": [
+						{
+							"slug": "men-shalwar-kameez",
+							"en": "Men's shalwar kameez",
+							"ur": "مردانہ شلوار قمیض",
+							"roman": "Shalwar kameez",
+							"size": "S",
+							"keywords": {
+								"en": [
+									"shalwar kameez",
+									"kurta",
+									"waistcoat",
+									"ready made suit",
+									"men suit",
+									"kurta pajama"
+								],
+								"ur": ["شلوار قمیض", "کرتا", "واسکٹ", "شلوار"],
+								"roman": ["waskat", "shalwar", "kameez"]
+							}
+						},
+						{
+							"slug": "men-shirts-trousers",
+							"en": "Shirts, t-shirts & trousers",
+							"ur": "شرٹ، ٹی شرٹ اور پتلون",
+							"roman": "Shirt, pant",
+							"size": "S",
+							"keywords": {
+								"en": ["shirt", "t shirt", "trouser", "jeans", "pants", "polo shirt", "tracksuit"],
+								"ur": ["شرٹ", "ٹی شرٹ", "پتلون", "جینز", "پاجامہ"],
+								"roman": ["tshirt", "pant", "patloon", "track suit", "pajama"]
+							}
+						},
+						{
+							"slug": "undergarments",
+							"en": "Undergarments & socks",
+							"ur": "بنیان اور جرابیں",
+							"roman": "Banyan, jurab",
+							"size": "S",
+							"keywords": {
+								"en": ["undershirt", "vest", "underwear", "socks", "briefs", "innerwear"],
+								"ur": ["بنیان", "جرابیں", "انڈرویئر"],
+								"roman": ["banyan", "baniyan", "jurab", "moze"]
+							}
+						}
+					]
+				},
+				{
+					"slug": "women",
+					"en": "Women",
+					"ur": "زنانہ",
+					"roman": "Zanana",
+					"children": [
+						{
+							"slug": "women-ready-made",
+							"en": "Women's ready-made clothes",
+							"ur": "زنانہ سلے ہوئے کپڑے",
+							"roman": "Zanana ready made",
+							"size": "S",
+							"keywords": {
+								"en": [
+									"ladies suit",
+									"kurti",
+									"abaya",
+									"dupatta",
+									"shalwar",
+									"trousers ladies",
+									"nightwear"
+								],
+								"ur": ["کرتی", "عبایا", "دوپٹہ", "چادر", "زنانہ سوٹ"],
+								"roman": ["chadar", "burqa"]
+							}
+						},
+						{
+							"slug": "women-accessories",
+							"en": "Bangles, jewellery & handbags",
+							"ur": "چوڑیاں، زیور اور پرس",
+							"roman": "Choorian, zewar, purse",
+							"size": "S",
+							"keywords": {
+								"en": [
+									"bangles",
+									"artificial jewellery",
+									"earrings",
+									"necklace",
+									"handbag",
+									"clutch",
+									"hair clips"
+								],
+								"ur": ["چوڑیاں", "زیور", "بالیاں", "پرس", "ہار"],
+								"roman": ["choorian", "churiyan", "zewar", "baliyan", "purse", "haar", "parandi"]
+							}
+						}
+					]
+				},
+				{
+					"slug": "kids-wear",
+					"en": "Kids' clothes",
+					"ur": "بچوں کے کپڑے",
+					"roman": "Bachon ke kapre",
+					"children": [
+						{
+							"slug": "kids-clothes",
+							"en": "Kids' clothes",
+							"ur": "بچوں کے کپڑے",
+							"roman": "Bachon ke kapre",
+							"size": "S",
+							"keywords": {
+								"en": [
+									"kids clothes",
+									"baby clothes",
+									"frock",
+									"kids suit",
+									"romper",
+									"school shirt kids",
+									"kids shorts"
+								],
+								"ur": ["بچوں کے کپڑے", "فراک", "بچوں کا سوٹ"],
+								"roman": ["bachon ke kapre", "baba suit", "bachon ka suit"]
+							}
+						}
+					]
+				},
+				{
+					"slug": "shoes",
+					"en": "Shoes",
+					"ur": "جوتے",
+					"roman": "Jootay",
+					"children": [
+						{
+							"slug": "men-shoes",
+							"en": "Men's shoes",
+							"ur": "مردانہ جوتے",
+							"roman": "Mardana jootay",
+							"size": "S",
+							"keywords": {
+								"en": [
+									"men shoes",
+									"joggers",
+									"sneakers",
+									"formal shoes",
+									"sandals",
+									"boots",
+									"khussa"
+								],
+								"ur": ["جوتے", "مردانہ جوتا", "کھسہ", "سینڈل"],
+								"roman": ["joota", "jootay", "peshawari chappal", "servis", "bata"]
+							}
+						},
+						{
+							"slug": "women-shoes",
+							"en": "Women's shoes",
+							"ur": "زنانہ جوتے",
+							"roman": "Zanana jootay",
+							"size": "S",
+							"keywords": {
+								"en": [
+									"ladies shoes",
+									"heels",
+									"ladies sandals",
+									"pumps",
+									"ladies khussa",
+									"flats"
+								],
+								"ur": ["زنانہ جوتے", "زنانہ کھسہ", "ہیل"],
+								"roman": ["zanana joota", "heel", "ladies chappal", "khussa", "sandal"]
+							}
+						},
+						{
+							"slug": "kids-shoes",
+							"en": "Kids' shoes",
+							"ur": "بچوں کے جوتے",
+							"roman": "Bachon ke jootay",
+							"size": "S",
+							"keywords": {
+								"en": ["kids shoes", "school shoes", "baby shoes", "kids sandals", "kids joggers"],
+								"ur": ["بچوں کے جوتے", "اسکول کے جوتے"],
+								"roman": ["bachon ke joote", "baba joota", "bata school shoes"]
+							}
+						},
+						{
+							"slug": "slippers",
+							"en": "Slippers & chappal",
+							"ur": "چپل",
+							"roman": "Chappal",
+							"size": "S",
+							"keywords": {
+								"en": [
+									"slippers",
+									"flip flops",
+									"chappal",
+									"house slippers",
+									"rubber slippers",
+									"bathroom slippers"
+								],
+								"ur": ["چپل", "ہوائی چپل", "سلیپر"],
+								"roman": ["chapal", "hawai chappal", "slipper", "qainchi chappal"]
+							}
+						}
+					]
+				},
+				{
+					"slug": "winter-wear",
+					"en": "Shawls & winter wear",
+					"ur": "شال اور گرم کپڑے",
+					"roman": "Shawl aur garam kapre",
+					"children": [
+						{
+							"slug": "shawls-sweaters",
+							"en": "Shawls, sweaters & jackets",
+							"ur": "شال، سویٹر اور جیکٹ",
+							"roman": "Shawl, sweater, jacket",
+							"size": "S",
+							"keywords": {
+								"en": [
+									"shawl",
+									"sweater",
+									"jacket",
+									"cardigan",
+									"woollen cap",
+									"muffler",
+									"gloves"
+								],
+								"ur": ["شال", "سویٹر", "جیکٹ", "گرم ٹوپی", "مفلر"],
+								"roman": ["loi", "garam topi", "jursi"]
+							}
+						}
+					]
+				}
+			]
+		},
+		{
+			"slug": "mobiles-electronics",
+			"en": "Mobiles & electronics",
+			"ur": "موبائل اور الیکٹرانکس",
+			"roman": "Mobile aur electronics",
+			"icon": "cellphone",
+			"size": "S",
+			"children": [
+				{
+					"slug": "phones",
+					"en": "Phones",
+					"ur": "موبائل فون",
+					"roman": "Mobile phone",
+					"children": [
+						{
+							"slug": "mobile-phones",
+							"en": "Mobile phones",
+							"ur": "موبائل فون",
+							"roman": "Mobile phone",
+							"size": "S",
+							"keywords": {
+								"en": [
+									"mobile phone",
+									"smartphone",
+									"keypad phone",
+									"android phone",
+									"cell phone",
+									"button phone"
+								],
+								"ur": ["موبائل", "فون", "اسمارٹ فون", "بٹن والا فون"],
+								"roman": ["mobile", "phone", "samsung", "infinix", "tecno", "vivo", "oppo", "nokia"]
+							}
+						},
+						{
+							"slug": "mobile-accessories",
+							"en": "Mobile covers & protectors",
+							"ur": "موبائل کور اور پروٹیکٹر",
+							"roman": "Mobile cover",
+							"size": "S",
+							"keywords": {
+								"en": [
+									"mobile cover",
+									"back cover",
+									"screen protector",
+									"glass protector",
+									"phone case",
+									"mobile stand"
+								],
+								"ur": ["موبائل کور", "اسکرین پروٹیکٹر", "شیشہ"],
+								"roman": ["cover", "protector", "glass", "pouch"]
+							}
+						}
+					]
+				},
+				{
+					"slug": "chargers-audio",
+					"en": "Chargers, cables & audio",
+					"ur": "چارجر، تار اور ہینڈز فری",
+					"roman": "Charger aur handsfree",
+					"children": [
+						{
+							"slug": "chargers-cables",
+							"en": "Chargers & cables",
+							"ur": "چارجر اور ڈیٹا کیبل",
+							"roman": "Charger aur cable",
+							"size": "S",
+							"keywords": {
+								"en": [
+									"charger",
+									"data cable",
+									"usb cable",
+									"type c cable",
+									"fast charger",
+									"adapter",
+									"car charger"
+								],
+								"ur": ["چارجر", "تار", "ڈیٹا کیبل"],
+								"roman": ["chargr", "tar", "type c"]
+							}
+						},
+						{
+							"slug": "power-banks",
+							"en": "Power banks",
+							"ur": "پاور بینک",
+							"roman": "Power bank",
+							"size": "S",
+							"keywords": {
+								"en": ["power bank", "portable charger", "battery bank", "10000 mah", "20000 mah"],
+								"ur": ["پاور بینک", "پورٹیبل چارجر"],
+								"roman": ["powerbank", "power bank 10000", "charging bank"]
+							}
+						},
+						{
+							"slug": "earphones-speakers",
+							"en": "Handsfree, earbuds & speakers",
+							"ur": "ہینڈز فری اور اسپیکر",
+							"roman": "Handsfree, speaker",
+							"size": "S",
+							"keywords": {
+								"en": [
+									"handsfree",
+									"earphones",
+									"earbuds",
+									"bluetooth headset",
+									"airpods",
+									"speaker",
+									"headphones"
+								],
+								"ur": ["ہینڈز فری", "اسپیکر", "ہیڈ فون"],
+								"roman": ["hands free", "airdots", "bluetooth"]
+							}
+						},
+						{
+							"slug": "memory-usb",
+							"en": "Memory cards & USBs",
+							"ur": "میموری کارڈ اور یو ایس بی",
+							"roman": "Memory card, USB",
+							"size": "S",
+							"keywords": {
+								"en": [
+									"memory card",
+									"sd card",
+									"micro sd",
+									"usb flash drive",
+									"card reader",
+									"otg",
+									"pen drive"
+								],
+								"ur": ["میموری کارڈ", "یو ایس بی"],
+								"roman": ["mamori card", "usb"]
+							}
+						}
+					]
+				},
+				{
+					"slug": "batteries-torches",
+					"en": "Batteries & torches",
+					"ur": "سیل اور ٹارچ",
+					"roman": "Cell aur torch",
+					"children": [
+						{
+							"slug": "cells",
+							"en": "Cells (AA, AAA)",
+							"ur": "سیل",
+							"roman": "Cell",
+							"size": "S",
+							"keywords": {
+								"en": [
+									"batteries",
+									"aa battery",
+									"pencil cell",
+									"rechargeable cell",
+									"button cell",
+									"remote cell"
+								],
+								"ur": ["سیل", "پنسل سیل", "ریموٹ کا سیل"],
+								"roman": ["cell", "sel", "eveready", "duracell"]
+							}
+						},
+						{
+							"slug": "torches-emergency",
+							"en": "Torches & emergency lights",
+							"ur": "ٹارچ اور ایمرجنسی لائٹ",
+							"roman": "Torch, emergency light",
+							"size": "S",
+							"keywords": {
+								"en": [
+									"torch",
+									"flashlight",
+									"emergency light",
+									"rechargeable light",
+									"lantern",
+									"head torch"
+								],
+								"ur": ["ٹارچ", "ایمرجنسی لائٹ", "لالٹین"],
+								"roman": ["tarch", "charging light", "laltain"]
+							}
+						}
+					]
+				},
+				{
+					"slug": "lighting",
+					"en": "LED lights",
+					"ur": "ایل ای ڈی لائٹس",
+					"roman": "LED lights",
+					"children": [
+						{
+							"slug": "led-bulbs-tubes",
+							"en": "LED bulbs & tube lights",
+							"ur": "ایل ای ڈی بلب اور ٹیوب لائٹ",
+							"roman": "Bulb aur tube light",
+							"size": "S",
+							"keywords": {
+								"en": [
+									"led bulb",
+									"energy saver",
+									"tube light",
+									"led light",
+									"panel light",
+									"fancy light",
+									"strip light"
+								],
+								"ur": ["بلب", "ٹیوب لائٹ", "انرجی سیور", "لائٹ"],
+								"roman": ["bulb", "balb", "led", "philips bulb"]
+							}
+						}
+					]
+				},
+				{
+					"slug": "solar",
+					"en": "Solar",
+					"ur": "سولر",
+					"roman": "Solar",
+					"children": [
+						{
+							"slug": "solar-panels",
+							"en": "Solar panels",
+							"ur": "سولر پلیٹ",
+							"roman": "Solar plate",
+							"size": "L",
+							"keywords": {
+								"en": [
+									"solar panel",
+									"solar plate",
+									"mono panel",
+									"solar module",
+									"watt panel",
+									"jinko",
+									"longi"
+								],
+								"ur": ["سولر پلیٹ", "سولر پینل", "شمسی پلیٹ"],
+								"roman": ["plate", "canadian solar"]
+							}
+						},
+						{
+							"slug": "solar-inverters",
+							"en": "Solar inverters & controllers",
+							"ur": "سولر انورٹر",
+							"roman": "Solar inverter",
+							"size": "L",
+							"keywords": {
+								"en": [
+									"solar inverter",
+									"hybrid inverter",
+									"charge controller",
+									"mppt",
+									"solar system",
+									"on grid inverter"
+								],
+								"ur": ["سولر انورٹر", "چارج کنٹرولر", "سولر سسٹم"],
+								"roman": ["inverter", "controller", "inverex", "growatt"]
+							}
+						},
+						{
+							"slug": "solar-lights-fans",
+							"en": "Solar lights & DC fans",
+							"ur": "سولر لائٹ اور ڈی سی پنکھا",
+							"roman": "Solar light, DC fan",
+							"size": "M",
+							"keywords": {
+								"en": [
+									"solar light",
+									"solar lamp",
+									"dc fan",
+									"solar fan",
+									"street light",
+									"solar kit"
+								],
+								"ur": ["سولر لائٹ", "ڈی سی پنکھا", "سولر پنکھا"],
+								"roman": ["dc pankha", "solar bulb"]
+							}
+						}
+					]
+				}
+			]
+		},
+		{
+			"slug": "home-appliances",
+			"en": "Home appliances",
+			"ur": "گھریلو برقی آلات",
+			"roman": "Gharelu barqi alaat",
+			"icon": "fridge",
+			"size": "M",
+			"children": [
+				{
+					"slug": "fans",
+					"en": "Fans",
+					"ur": "پنکھے",
+					"roman": "Pankhay",
+					"children": [
+						{
+							"slug": "ceiling-fans",
+							"en": "Ceiling fans",
+							"ur": "چھت کا پنکھا",
+							"roman": "Chhat ka pankha",
+							"size": "M",
+							"keywords": {
+								"en": [
+									"ceiling fan",
+									"fan",
+									"inverter fan",
+									"copper fan",
+									"56 inch fan",
+									"gfc fan",
+									"royal fan"
+								],
+								"ur": ["پنکھا", "چھت کا پنکھا", "سیلنگ فین"],
+								"roman": ["pankha", "chhat pankha", "pak fan", "gfc", "younas fan"]
+							}
+						},
+						{
+							"slug": "pedestal-wall-fans",
+							"en": "Pedestal, wall & bracket fans",
+							"ur": "اسٹینڈ، دیوار اور بریکٹ پنکھا",
+							"roman": "Stand pankha",
+							"size": "M",
+							"keywords": {
+								"en": [
+									"pedestal fan",
+									"stand fan",
+									"wall fan",
+									"bracket fan",
+									"table fan",
+									"exhaust fan",
+									"charging fan"
+								],
+								"ur": ["اسٹینڈ پنکھا", "دیوار کا پنکھا", "ایگزاسٹ فین"],
+								"roman": [
+									"stand pankha",
+									"pedestal",
+									"bracket pankha",
+									"exhaust",
+									"charging pankha"
+								]
+							}
+						}
+					]
+				},
+				{
+					"slug": "small-appliances",
+					"en": "Small appliances",
+					"ur": "چھوٹے برقی آلات",
+					"roman": "Chhotay barqi alaat",
+					"children": [
+						{
+							"slug": "irons",
+							"en": "Irons",
+							"ur": "استری",
+							"roman": "Istri",
+							"size": "S",
+							"keywords": {
+								"en": ["iron", "steam iron", "dry iron", "clothes iron", "press"],
+								"ur": ["استری", "پریس", "بھاپ والی استری"],
+								"roman": ["istri", "philips iron"]
+							}
+						},
+						{
+							"slug": "blenders-juicers",
+							"en": "Juicers & blenders",
+							"ur": "جوسر اور بلینڈر",
+							"roman": "Juicer, blender",
+							"size": "S",
+							"keywords": {
+								"en": [
+									"juicer",
+									"blender",
+									"food factory",
+									"chopper",
+									"mixer grinder",
+									"hand blender"
+								],
+								"ur": ["جوسر", "بلینڈر", "چوپر", "گرائنڈر"],
+								"roman": ["anex", "westpoint", "grinder", "jucer"]
+							}
+						},
+						{
+							"slug": "kitchen-appliances",
+							"en": "Kettles, toasters & ovens",
+							"ur": "کیتلی، ٹوسٹر اور اوون",
+							"roman": "Kettle, toaster, oven",
+							"size": "M",
+							"keywords": {
+								"en": [
+									"electric kettle",
+									"toaster",
+									"sandwich maker",
+									"microwave oven",
+									"air fryer",
+									"rice cooker",
+									"egg beater"
+								],
+								"ur": ["کیتلی", "ٹوسٹر", "مائیکرو ویو", "اوون"],
+								"roman": ["kettle", "microwave", "oven"]
+							}
+						}
+					]
+				},
+				{
+					"slug": "cooling-heating",
+					"en": "Cooling & heating",
+					"ur": "کولر اور ہیٹر",
+					"roman": "Cooler aur heater",
+					"children": [
+						{
+							"slug": "air-coolers",
+							"en": "Air coolers",
+							"ur": "روم کولر",
+							"roman": "Room cooler",
+							"size": "L",
+							"keywords": {
+								"en": [
+									"air cooler",
+									"room cooler",
+									"evaporative cooler",
+									"plastic cooler",
+									"lahori cooler",
+									"cooler pads"
+								],
+								"ur": ["کولر", "روم کولر", "ایئر کولر"],
+								"roman": ["cooler", "super asia cooler", "boss cooler"]
+							}
+						},
+						{
+							"slug": "heaters-geysers",
+							"en": "Heaters & geysers",
+							"ur": "ہیٹر اور گیزر",
+							"roman": "Heater aur geyser",
+							"size": "L",
+							"keywords": {
+								"en": [
+									"heater",
+									"gas heater",
+									"electric heater",
+									"geyser",
+									"instant geyser",
+									"oil heater"
+								],
+								"ur": ["ہیٹر", "گیزر", "گیس ہیٹر"],
+								"roman": ["gizer"]
+							}
+						}
+					]
+				},
+				{
+					"slug": "large-appliances",
+					"en": "Large appliances",
+					"ur": "بڑے برقی آلات",
+					"roman": "Baray barqi alaat",
+					"children": [
+						{
+							"slug": "washing-machines",
+							"en": "Washing machines & dryers",
+							"ur": "واشنگ مشین",
+							"roman": "Washing machine",
+							"size": "L",
+							"keywords": {
+								"en": [
+									"washing machine",
+									"twin tub",
+									"spinner",
+									"dryer",
+									"automatic washing machine",
+									"semi automatic"
+								],
+								"ur": ["واشنگ مشین", "اسپنر", "ڈرائر"],
+								"roman": ["super asia", "haier", "kenwood"]
+							}
+						},
+						{
+							"slug": "refrigerators",
+							"en": "Refrigerators & freezers",
+							"ur": "فریج اور فریزر",
+							"roman": "Fridge aur freezer",
+							"size": "XL",
+							"vehicle": "PICKUP",
+							"keywords": {
+								"en": [
+									"refrigerator",
+									"fridge",
+									"freezer",
+									"deep freezer",
+									"inverter fridge",
+									"chest freezer"
+								],
+								"ur": ["فریج", "فریزر", "ڈیپ فریزر"],
+								"roman": ["dawlance", "pel", "haier fridge", "orient"]
+							}
+						},
+						{
+							"slug": "led-tv",
+							"en": "LED TVs",
+							"ur": "ایل ای ڈی ٹی وی",
+							"roman": "LED TV",
+							"size": "L",
+							"keywords": {
+								"en": ["led tv", "television", "smart tv", "android tv", "32 inch tv", "tv stand"],
+								"ur": ["ٹی وی", "ایل ای ڈی", "ٹیلی ویژن"],
+								"roman": ["tv", "led", "smart led", "ecostar", "tcl", "samsung led"]
+							}
+						},
+						{
+							"slug": "gas-stoves",
+							"en": "Gas stoves & cooking ranges",
+							"ur": "گیس کا چولہا",
+							"roman": "Gas ka chulha",
+							"size": "M",
+							"keywords": {
+								"en": ["gas stove", "cooking range", "hob", "burner", "stove", "single burner"],
+								"ur": ["چولہا", "گیس کا چولہا", "کوکنگ رینج"],
+								"roman": ["chulha"]
+							}
+						}
+					]
+				},
+				{
+					"slug": "power-backup",
+					"en": "UPS & batteries",
+					"ur": "یو پی ایس اور بیٹری",
+					"roman": "UPS aur battery",
+					"children": [
+						{
+							"slug": "ups",
+							"en": "UPS & home inverters",
+							"ur": "یو پی ایس",
+							"roman": "UPS",
+							"size": "M",
+							"keywords": {
+								"en": [
+									"ups",
+									"home ups",
+									"inverter ups",
+									"power backup",
+									"stabilizer",
+									"voltage stabilizer"
+								],
+								"ur": ["یو پی ایس", "اسٹیبلائزر"],
+								"roman": ["u p s", "homage ups"]
+							}
+						},
+						{
+							"slug": "ups-batteries",
+							"en": "UPS & deep-cycle batteries",
+							"ur": "یو پی ایس بیٹری",
+							"roman": "UPS battery",
+							"size": "L",
+							"keywords": {
+								"en": [
+									"ups battery",
+									"deep cycle battery",
+									"lithium battery",
+									"tubular battery",
+									"dry battery",
+									"solar battery"
+								],
+								"ur": ["بیٹری", "یو پی ایس بیٹری", "لیتھیم بیٹری"],
+								"roman": [
+									"battery",
+									"bettri",
+									"ags battery",
+									"osaka",
+									"phoenix",
+									"lithium",
+									"tubular"
+								]
+							}
+						}
+					]
+				}
+			]
+		},
+		{
+			"slug": "furniture",
+			"en": "Furniture",
+			"ur": "فرنیچر",
+			"roman": "Furniture",
+			"icon": "sofa",
+			"size": "L",
+			"children": [
+				{
+					"slug": "home-furniture",
+					"en": "Home furniture",
+					"ur": "گھر کا فرنیچر",
+					"roman": "Ghar ka furniture",
+					"children": [
+						{
+							"slug": "charpai",
+							"en": "Charpai & benches",
+							"ur": "چارپائی اور بینچ",
+							"roman": "Charpai",
+							"size": "L",
+							"keywords": {
+								"en": ["charpai", "cot", "bench", "wooden cot", "folding bed", "string bed"],
+								"ur": ["چارپائی", "منجی", "بینچ"],
+								"roman": ["manji", "munji", "folding charpai", "pirhi"]
+							}
+						},
+						{
+							"slug": "chairs",
+							"en": "Chairs & stools",
+							"ur": "کرسیاں اور اسٹول",
+							"roman": "Kursi aur stool",
+							"size": "L",
+							"keywords": {
+								"en": [
+									"chair",
+									"plastic chair",
+									"office chair",
+									"stool",
+									"rocking chair",
+									"folding chair"
+								],
+								"ur": ["کرسی", "اسٹول", "پیڑھی"],
+								"roman": ["kursi", "plastic kursi", "boss chair", "pirhi"]
+							}
+						},
+						{
+							"slug": "tables",
+							"en": "Tables",
+							"ur": "میز",
+							"roman": "Mez",
+							"size": "L",
+							"keywords": {
+								"en": [
+									"table",
+									"dining table",
+									"study table",
+									"centre table",
+									"computer table",
+									"folding table"
+								],
+								"ur": ["میز", "ڈائننگ ٹیبل", "پڑھائی کی میز"],
+								"roman": ["mez", "maiz", "center table"]
+							}
+						},
+						{
+							"slug": "beds",
+							"en": "Beds",
+							"ur": "بیڈ",
+							"roman": "Bed",
+							"size": "XL",
+							"vehicle": "PICKUP",
+							"keywords": {
+								"en": ["bed", "double bed", "single bed", "bed set", "wooden bed", "iron bed"],
+								"ur": ["بیڈ", "پلنگ", "ڈبل بیڈ"],
+								"roman": ["palang"]
+							}
+						},
+						{
+							"slug": "cupboards",
+							"en": "Cupboards & wardrobes",
+							"ur": "الماری",
+							"roman": "Almari",
+							"size": "XL",
+							"vehicle": "PICKUP",
+							"keywords": {
+								"en": [
+									"cupboard",
+									"wardrobe",
+									"almirah",
+									"steel cupboard",
+									"showcase",
+									"shoe rack",
+									"dressing table"
+								],
+								"ur": ["الماری", "شوکیس", "ڈریسنگ ٹیبل"],
+								"roman": ["almari", "dressing", "peti"]
+							}
+						},
+						{
+							"slug": "sofas",
+							"en": "Sofas",
+							"ur": "صوفہ",
+							"roman": "Sofa",
+							"size": "XL",
+							"vehicle": "PICKUP",
+							"keywords": {
+								"en": ["sofa", "sofa set", "sofa cum bed", "couch", "seater sofa", "diwan"],
+								"ur": ["صوفہ", "صوفہ سیٹ", "دیوان"],
+								"roman": ["seater"]
+							}
+						}
+					]
+				},
+				{
+					"slug": "bedding",
+					"en": "Bedding",
+					"ur": "بستر",
+					"roman": "Bistar",
+					"children": [
+						{
+							"slug": "mattresses",
+							"en": "Mattresses & pillows",
+							"ur": "گدا اور تکیہ",
+							"roman": "Gadda aur takiya",
+							"size": "L",
+							"keywords": {
+								"en": [
+									"mattress",
+									"foam mattress",
+									"spring mattress",
+									"pillow",
+									"cushion",
+									"medicated mattress"
+								],
+								"ur": ["گدا", "تکیہ", "فوم"],
+								"roman": ["gadda", "gadda foam", "takiya", "diamond foam", "master foam"]
+							}
+						},
+						{
+							"slug": "bedsheets-quilts",
+							"en": "Bedsheets, quilts & blankets",
+							"ur": "چادر، رضائی اور کمبل",
+							"roman": "Chadar, razai, kambal",
+							"size": "M",
+							"keywords": {
+								"en": [
+									"bedsheet",
+									"bed sheet",
+									"quilt",
+									"blanket",
+									"comforter",
+									"duvet",
+									"pillow cover"
+								],
+								"ur": ["بیڈ شیٹ", "رضائی", "کمبل", "چادر", "تکیے کا غلاف"],
+								"roman": ["chadar", "razai", "kambal", "khes"]
+							}
+						}
+					]
+				}
+			]
+		},
+		{
+			"slug": "hardware-building",
+			"en": "Hardware & building",
+			"ur": "ہارڈویئر اور تعمیرات",
+			"roman": "Hardware aur tameerat",
+			"icon": "hammer-wrench",
+			"size": "M",
+			"children": [
+				{
+					"slug": "tools",
+					"en": "Tools",
+					"ur": "اوزار",
+					"roman": "Auzar",
+					"children": [
+						{
+							"slug": "hand-tools",
+							"en": "Hand tools",
+							"ur": "ہاتھ کے اوزار",
+							"roman": "Hath ke auzar",
+							"size": "S",
+							"keywords": {
+								"en": [
+									"hammer",
+									"screwdriver",
+									"pliers",
+									"spanner",
+									"wrench",
+									"saw",
+									"measuring tape",
+									"tool kit"
+								],
+								"ur": ["ہتھوڑا", "پیچ کش", "پلاس", "رینچ", "آری"],
+								"roman": ["hathora", "pechkash", "plas", "pana", "aari", "tape"]
+							}
+						},
+						{
+							"slug": "power-tools",
+							"en": "Drills & power tools",
+							"ur": "ڈرل مشین اور بجلی کے اوزار",
+							"roman": "Drill machine",
+							"size": "M",
+							"keywords": {
+								"en": [
+									"drill machine",
+									"grinder",
+									"cutter",
+									"welding machine",
+									"hammer drill",
+									"jigsaw",
+									"blower"
+								],
+								"ur": ["ڈرل مشین", "گرائنڈر", "کٹر", "ویلڈنگ مشین"],
+								"roman": ["drill", "welding plant", "makita", "bosch"]
+							}
+						},
+						{
+							"slug": "locks-hinges",
+							"en": "Locks, hinges & handles",
+							"ur": "تالے، قبضے اور ہینڈل",
+							"roman": "Tala, qabza",
+							"size": "S",
+							"keywords": {
+								"en": [
+									"lock",
+									"padlock",
+									"door lock",
+									"hinges",
+									"door handle",
+									"latch",
+									"tower bolt"
+								],
+								"ur": ["تالا", "قبضہ", "کنڈی", "ہینڈل"],
+								"roman": ["tala", "tala chabi", "qabza", "kundi", "handle", "chitkani"]
+							}
+						},
+						{
+							"slug": "nails-screws",
+							"en": "Nails, screws & bolts",
+							"ur": "کیل، پیچ اور نٹ بولٹ",
+							"roman": "Keel, pech, nut bolt",
+							"size": "S",
+							"keywords": {
+								"en": ["nails", "screws", "nut bolt", "wall plug", "rawl plug", "washers", "hooks"],
+								"ur": ["کیل", "پیچ", "نٹ بولٹ", "گٹکا"],
+								"roman": ["keel", "pech", "gutka", "rawal plug"]
+							}
+						}
+					]
+				},
+				{
+					"slug": "electrical",
+					"en": "Electrical",
+					"ur": "بجلی کا سامان",
+					"roman": "Bijli ka saman",
+					"children": [
+						{
+							"slug": "wires-cables",
+							"en": "Wires & cables",
+							"ur": "تار اور کیبل",
+							"roman": "Tar aur cable",
+							"size": "M",
+							"keywords": {
+								"en": [
+									"electric wire",
+									"cable",
+									"wire coil",
+									"copper wire",
+									"3/29 wire",
+									"extension lead",
+									"main cable"
+								],
+								"ur": ["بجلی کی تار", "کیبل", "تار کا بنڈل"],
+								"roman": ["tar", "bijli ki tar", "pakistan cable", "fast cable", "extension"]
+							}
+						},
+						{
+							"slug": "switches-sockets",
+							"en": "Switches, sockets & breakers",
+							"ur": "سوئچ، ساکٹ اور بریکر",
+							"roman": "Switch, socket, breaker",
+							"size": "S",
+							"keywords": {
+								"en": [
+									"switch",
+									"socket",
+									"switch board",
+									"circuit breaker",
+									"db box",
+									"plug",
+									"holder"
+								],
+								"ur": ["سوئچ", "ساکٹ", "بریکر", "سوئچ بورڈ"],
+								"roman": ["breaker", "board", "clipsal"]
+							}
+						}
+					]
+				},
+				{
+					"slug": "sanitary",
+					"en": "Sanitary",
+					"ur": "سینیٹری",
+					"roman": "Sanitary",
+					"children": [
+						{
+							"slug": "taps-fittings",
+							"en": "Taps, showers & fittings",
+							"ur": "ٹونٹی، شاور اور فٹنگ",
+							"roman": "Tonti, shower",
+							"size": "S",
+							"keywords": {
+								"en": [
+									"tap",
+									"faucet",
+									"shower",
+									"mixer",
+									"valve",
+									"flush",
+									"bathroom fittings",
+									"muslim shower"
+								],
+								"ur": ["ٹونٹی", "شاور", "مکسر", "فلش"],
+								"roman": ["tonti", "toti"]
+							}
+						},
+						{
+							"slug": "sanitary-ware",
+							"en": "Commodes, basins & water tanks",
+							"ur": "کموڈ، واش بیسن اور ٹینکی",
+							"roman": "Commode, basin, tanki",
+							"size": "L",
+							"keywords": {
+								"en": [
+									"commode",
+									"wash basin",
+									"sink",
+									"water tank",
+									"geyser tank",
+									"squatting pan",
+									"plastic tank"
+								],
+								"ur": ["کموڈ", "واش بیسن", "ٹینکی", "سنک"],
+								"roman": ["tanki", "pani ki tanki", "seat"]
+							}
+						}
+					]
+				},
+				{
+					"slug": "paint",
+					"en": "Paint",
+					"ur": "رنگ",
+					"roman": "Rang",
+					"children": [
+						{
+							"slug": "paints",
+							"en": "Paints & brushes",
+							"ur": "پینٹ اور برش",
+							"roman": "Paint aur brush",
+							"size": "M",
+							"keywords": {
+								"en": [
+									"paint",
+									"emulsion",
+									"enamel",
+									"distemper",
+									"primer",
+									"paint brush",
+									"roller",
+									"putty"
+								],
+								"ur": ["پینٹ", "رنگ", "برش", "پٹی"],
+								"roman": ["rang", "berger", "brighto"]
+							}
+						}
+					]
+				},
+				{
+					"slug": "building-material",
+					"en": "Building material",
+					"ur": "تعمیراتی سامان",
+					"roman": "Tameerati saman",
+					"children": [
+						{
+							"slug": "cement",
+							"en": "Cement",
+							"ur": "سیمنٹ",
+							"roman": "Cement",
+							"size": "XL",
+							"vehicle": "PICKUP",
+							"keywords": {
+								"en": ["cement", "cement bag", "portland cement", "white cement", "50 kg cement"],
+								"ur": ["سیمنٹ", "سیمنٹ کی بوری"],
+								"roman": ["siment", "bestway", "lucky cement", "maple leaf", "dg cement", "bori"]
+							}
+						},
+						{
+							"slug": "steel-bars",
+							"en": "Steel bars (sarya)",
+							"ur": "سریا",
+							"roman": "Sarya",
+							"size": "XL",
+							"vehicle": "PICKUP",
+							"keywords": {
+								"en": ["steel bar", "rebar", "iron rod", "girder", "angle iron", "steel"],
+								"ur": ["سریا", "لوہا", "گارڈر"],
+								"roman": ["sarya", "saria", "loha", "amreli"]
+							}
+						},
+						{
+							"slug": "bricks-sand",
+							"en": "Bricks, sand & gravel",
+							"ur": "اینٹ، ریت اور بجری",
+							"roman": "Eent, rait, bajri",
+							"size": "XL",
+							"vehicle": "PICKUP",
+							"keywords": {
+								"en": ["bricks", "sand", "gravel", "crush", "blocks", "tiles"],
+								"ur": ["اینٹ", "ریت", "بجری", "ٹائل"],
+								"roman": ["eent", "rait", "bajri", "block"]
+							}
+						},
+						{
+							"slug": "pipes",
+							"en": "PVC & GI pipes",
+							"ur": "پائپ",
+							"roman": "Pipe",
+							"size": "L",
+							"keywords": {
+								"en": [
+									"pvc pipe",
+									"gi pipe",
+									"water pipe",
+									"pipe fittings",
+									"elbow",
+									"tee",
+									"ppr pipe"
+								],
+								"ur": ["پائپ", "پی وی سی پائپ", "پائپ فٹنگ"],
+								"roman": ["pipe", "paip", "pvc", "dadex", "ppr"]
+							}
+						}
+					]
+				}
+			]
+		},
+		{
+			"slug": "agriculture",
+			"en": "Agriculture",
+			"ur": "زراعت",
+			"roman": "Zaraat",
+			"icon": "sprout",
+			"size": "M",
+			"children": [
+				{
+					"slug": "seeds",
+					"en": "Seeds",
+					"ur": "بیج",
+					"roman": "Beej",
+					"children": [
+						{
+							"slug": "crop-seeds",
+							"en": "Crop seeds",
+							"ur": "فصلوں کے بیج",
+							"roman": "Fasal ke beej",
+							"size": "S",
+							"keywords": {
+								"en": [
+									"wheat seed",
+									"cotton seed",
+									"maize seed",
+									"rice seed",
+									"fodder seed",
+									"sorghum seed",
+									"hybrid seed"
+								],
+								"ur": ["گندم کا بیج", "کپاس کا بیج", "مکئی کا بیج", "چارے کا بیج"],
+								"roman": ["gandum beej", "kapas beej", "makai beej", "chara beej", "beej"]
+							}
+						},
+						{
+							"slug": "vegetable-seeds",
+							"en": "Vegetable & flower seeds",
+							"ur": "سبزیوں کے بیج",
+							"roman": "Sabzi ke beej",
+							"size": "S",
+							"keywords": {
+								"en": [
+									"vegetable seeds",
+									"flower seeds",
+									"tomato seeds",
+									"chilli seeds",
+									"kitchen garden seeds",
+									"seed packet"
+								],
+								"ur": ["سبزی کے بیج", "پھولوں کے بیج"],
+								"roman": ["sabzi beej", "phool beej", "tamatar beej", "mirch beej"]
+							}
+						}
+					]
+				},
+				{
+					"slug": "fertilisers",
+					"en": "Fertiliser",
+					"ur": "کھاد",
+					"roman": "Khaad",
+					"children": [
+						{
+							"slug": "fertiliser",
+							"en": "Fertiliser (urea, DAP)",
+							"ur": "کھاد",
+							"roman": "Khaad",
+							"size": "L",
+							"keywords": {
+								"en": [
+									"fertiliser",
+									"fertilizer",
+									"urea",
+									"dap",
+									"nitrophos",
+									"potash",
+									"can fertilizer",
+									"zinc"
+								],
+								"ur": ["کھاد", "یوریا", "ڈی اے پی", "پوٹاش"],
+								"roman": ["khad", "sona urea", "engro"]
+							}
+						}
+					]
+				},
+				{
+					"slug": "crop-protection",
+					"en": "Pesticides",
+					"ur": "زرعی ادویات",
+					"roman": "Zarai adwiyat",
+					"children": [
+						{
+							"slug": "pesticides",
+							"en": "Pesticides & weedicides",
+							"ur": "کیڑے مار اور جڑی بوٹی مار دوا",
+							"roman": "Spray dawai",
+							"size": "M",
+							"restricted": true,
+							"keywords": {
+								"en": [
+									"pesticide",
+									"insecticide",
+									"weedicide",
+									"herbicide",
+									"fungicide",
+									"crop spray",
+									"rat poison"
+								],
+								"ur": ["زرعی دوا", "کیڑے مار دوا", "جڑی بوٹی مار"],
+								"roman": [
+									"spray",
+									"fasal ki dawai",
+									"keeray mar",
+									"zehar",
+									"jari booti mar",
+									"dawai spray"
+								]
+							}
+						}
+					]
+				},
+				{
+					"slug": "farm-tools",
+					"en": "Farm tools",
+					"ur": "زرعی اوزار",
+					"roman": "Zarai auzar",
+					"children": [
+						{
+							"slug": "hand-farm-tools",
+							"en": "Spades, sickles & hand tools",
+							"ur": "کسی، درانتی اور کھرپا",
+							"roman": "Kassi, daranti",
+							"size": "M",
+							"keywords": {
+								"en": ["spade", "sickle", "hoe", "rake", "shovel", "pruning shears", "axe"],
+								"ur": ["کسی", "درانتی", "کھرپا", "بیلچہ", "کلہاڑی"],
+								"roman": ["kassi", "daranti", "khurpa", "belcha", "kulhari", "phawra"]
+							}
+						},
+						{
+							"slug": "sprayers",
+							"en": "Spray machines",
+							"ur": "اسپرے مشین",
+							"roman": "Spray machine",
+							"size": "M",
+							"keywords": {
+								"en": [
+									"sprayer",
+									"spray pump",
+									"knapsack sprayer",
+									"battery sprayer",
+									"spray tank",
+									"nozzle"
+								],
+								"ur": ["اسپرے مشین", "اسپرے ٹینکی"],
+								"roman": ["spray machine", "spray tanki", "battery spray"]
+							}
+						}
+					]
+				},
+				{
+					"slug": "irrigation",
+					"en": "Irrigation",
+					"ur": "آبپاشی",
+					"roman": "Aabpashi",
+					"children": [
+						{
+							"slug": "irrigation-pipes",
+							"en": "Irrigation pipes & hoses",
+							"ur": "آبپاشی کے پائپ",
+							"roman": "Pani ka pipe",
+							"size": "L",
+							"keywords": {
+								"en": [
+									"irrigation pipe",
+									"hose pipe",
+									"drip irrigation",
+									"layflat pipe",
+									"sprinkler",
+									"water hose"
+								],
+								"ur": ["پانی کا پائپ", "ربڑ پائپ", "ڈرپ"],
+								"roman": ["pipe", "rubber pipe", "hose", "drip", "lay flat"]
+							}
+						},
+						{
+							"slug": "water-pumps",
+							"en": "Water pumps & motors",
+							"ur": "پانی کی موٹر",
+							"roman": "Pani ki motor",
+							"size": "L",
+							"keywords": {
+								"en": [
+									"water pump",
+									"motor",
+									"submersible pump",
+									"peter engine",
+									"monoblock",
+									"solar pump",
+									"tubewell"
+								],
+								"ur": ["موٹر", "پانی کی موٹر", "پیٹر انجن", "ٹیوب ویل"],
+								"roman": ["pani ki motor", "peter", "submersible", "donkey pump"]
+							}
+						}
+					]
+				}
+			]
+		},
+		{
+			"slug": "livestock",
+			"en": "Livestock",
+			"ur": "مویشی",
+			"roman": "Maweshi",
+			"icon": "cow",
+			"size": "L",
+			"children": [
+				{
+					"slug": "animal-feed",
+					"en": "Animal feed",
+					"ur": "جانوروں کی خوراک",
+					"roman": "Janwar ki khurak",
+					"children": [
+						{
+							"slug": "wanda",
+							"en": "Wanda & cattle feed",
+							"ur": "ونڈا",
+							"roman": "Wanda",
+							"size": "L",
+							"keywords": {
+								"en": [
+									"cattle feed",
+									"wanda",
+									"animal feed",
+									"dairy feed",
+									"feed bag",
+									"buffalo feed",
+									"silage"
+								],
+								"ur": ["ونڈا", "جانوروں کی خوراک", "سائیلج"],
+								"roman": ["janwar ki khurak", "chara"]
+							}
+						},
+						{
+							"slug": "khal-choker",
+							"en": "Khal, choker & fodder",
+							"ur": "کھل اور چوکر",
+							"roman": "Khal aur choker",
+							"size": "L",
+							"keywords": {
+								"en": ["oil cake", "khal", "bran", "choker", "fodder", "straw", "bhoosa"],
+								"ur": ["کھل", "چوکر", "بھوسہ", "چارہ"],
+								"roman": ["toori", "chara"]
+							}
+						}
+					]
+				},
+				{
+					"slug": "poultry-supplies",
+					"en": "Poultry supplies",
+					"ur": "مرغبانی کا سامان",
+					"roman": "Murghbani ka saman",
+					"children": [
+						{
+							"slug": "poultry-feed",
+							"en": "Poultry feed",
+							"ur": "مرغیوں کی خوراک",
+							"roman": "Murghi daana",
+							"size": "L",
+							"keywords": {
+								"en": [
+									"poultry feed",
+									"chicken feed",
+									"layer feed",
+									"broiler feed",
+									"bird feed",
+									"grain mix"
+								],
+								"ur": ["مرغی کا دانہ", "مرغیوں کی خوراک"],
+								"roman": ["murghi dana", "daana"]
+							}
+						},
+						{
+							"slug": "poultry-equipment",
+							"en": "Feeders, drinkers & cages",
+							"ur": "فیڈر، پانی کے برتن اور پنجرے",
+							"roman": "Feeder, pinjra",
+							"size": "M",
+							"keywords": {
+								"en": [
+									"poultry feeder",
+									"drinker",
+									"chicken cage",
+									"brooder",
+									"egg incubator",
+									"bird cage"
+								],
+								"ur": ["فیڈر", "پنجرہ", "پانی کا برتن"],
+								"roman": ["feeder", "pinjra", "dabba", "incubator"]
+							}
+						}
+					]
+				},
+				{
+					"slug": "animal-accessories",
+					"en": "Animal accessories",
+					"ur": "جانوروں کا سامان",
+					"roman": "Janwaron ka saman",
+					"children": [
+						{
+							"slug": "animal-ropes-accessories",
+							"en": "Ropes, chains & bells",
+							"ur": "رسی، زنجیر اور گھنٹی",
+							"roman": "Rassi, zanjeer",
+							"size": "S",
+							"keywords": {
+								"en": [
+									"rope",
+									"chain",
+									"animal bell",
+									"halter",
+									"nose rope",
+									"bucket for animals",
+									"salt lick"
+								],
+								"ur": ["رسی", "زنجیر", "گھنٹی", "نکیل"],
+								"roman": ["rassi", "zanjeer", "ghanti", "nakel", "mohra", "chhaj"]
+							}
+						}
+					]
+				}
+			]
+		},
+		{
+			"slug": "stationery-school",
+			"en": "Stationery & school",
+			"ur": "اسٹیشنری",
+			"roman": "Stationery",
+			"icon": "pencil",
+			"size": "S",
+			"children": [
+				{
+					"slug": "school",
+					"en": "School items",
+					"ur": "اسکول کا سامان",
+					"roman": "School ka saman",
+					"children": [
+						{
+							"slug": "notebooks-copies",
+							"en": "Notebooks & copies",
+							"ur": "کاپیاں",
+							"roman": "Copy",
+							"size": "S",
+							"keywords": {
+								"en": ["notebook", "copy", "exercise book", "register", "drawing book", "diary"],
+								"ur": ["کاپی", "رجسٹر", "ڈائری"],
+								"roman": ["kapi", "drawing copy", "rough copy"]
+							}
+						},
+						{
+							"slug": "books",
+							"en": "Books",
+							"ur": "کتابیں",
+							"roman": "Kitabain",
+							"size": "S",
+							"keywords": {
+								"en": [
+									"book",
+									"textbook",
+									"school book",
+									"quran",
+									"story book",
+									"guide",
+									"dictionary"
+								],
+								"ur": ["کتاب", "قرآن پاک", "قاعدہ", "کہانی کی کتاب"],
+								"roman": ["kitab", "qaida", "quran pak", "key book"]
+							}
+						},
+						{
+							"slug": "pens-pencils",
+							"en": "Pens & pencils",
+							"ur": "قلم اور پنسل",
+							"roman": "Qalam aur pencil",
+							"size": "S",
+							"keywords": {
+								"en": [
+									"pen",
+									"ball pen",
+									"pencil",
+									"marker",
+									"highlighter",
+									"eraser",
+									"sharpener",
+									"colour pencils"
+								],
+								"ur": ["قلم", "پنسل", "ربڑ", "شاپنر", "مارکر"],
+								"roman": ["qalam", "rubber", "shapner", "dollar", "piano pen"]
+							}
+						},
+						{
+							"slug": "school-bags",
+							"en": "School bags",
+							"ur": "اسکول بیگ",
+							"roman": "School bag",
+							"size": "S",
+							"keywords": {
+								"en": ["school bag", "backpack", "pencil box", "lunch bag", "water bottle school"],
+								"ur": ["اسکول بیگ", "بستہ", "پنسل باکس"],
+								"roman": ["bag", "basta", "bag pack"]
+							}
+						},
+						{
+							"slug": "school-uniforms",
+							"en": "School uniforms",
+							"ur": "اسکول یونیفارم",
+							"roman": "School uniform",
+							"size": "S",
+							"keywords": {
+								"en": [
+									"school uniform",
+									"uniform",
+									"school shirt",
+									"school trouser",
+									"school sweater",
+									"tie"
+								],
+								"ur": ["یونیفارم", "اسکول کی وردی"],
+								"roman": ["vardi", "school dress"]
+							}
+						},
+						{
+							"slug": "geometry-art",
+							"en": "Geometry box & art supplies",
+							"ur": "جیومیٹری اور آرٹ کا سامان",
+							"roman": "Geometry box",
+							"size": "S",
+							"keywords": {
+								"en": [
+									"geometry box",
+									"compass",
+									"scale",
+									"ruler",
+									"water colours",
+									"crayons",
+									"glue"
+								],
+								"ur": ["جیومیٹری", "پرکار", "فٹا", "رنگ"],
+								"roman": ["geometry", "parkar", "futta", "colour", "gond"]
+							}
+						}
+					]
+				},
+				{
+					"slug": "office",
+					"en": "Office supplies",
+					"ur": "دفتری سامان",
+					"roman": "Daftari saman",
+					"children": [
+						{
+							"slug": "paper-files",
+							"en": "Paper, files & envelopes",
+							"ur": "کاغذ، فائل اور لفافے",
+							"roman": "Kaghaz, file",
+							"size": "S",
+							"keywords": {
+								"en": [
+									"a4 paper",
+									"paper rim",
+									"file folder",
+									"envelope",
+									"stapler",
+									"tape",
+									"calculator"
+								],
+								"ur": ["کاغذ", "فائل", "لفافہ", "اسٹیپلر"],
+								"roman": ["kaghaz", "rim", "file", "lifafa"]
+							}
+						}
+					]
+				}
+			]
+		},
+		{
+			"slug": "kids-toys",
+			"en": "Kids & toys",
+			"ur": "بچوں کی چیزیں",
+			"roman": "Bachon ki cheezain",
+			"icon": "teddy-bear",
+			"size": "S",
+			"children": [
+				{
+					"slug": "toys-games",
+					"en": "Toys & games",
+					"ur": "کھلونے",
+					"roman": "Khilonay",
+					"children": [
+						{
+							"slug": "toys",
+							"en": "Toys",
+							"ur": "کھلونے",
+							"roman": "Khilonay",
+							"size": "S",
+							"keywords": {
+								"en": [
+									"toys",
+									"doll",
+									"toy car",
+									"remote control car",
+									"puzzle",
+									"teddy bear",
+									"building blocks"
+								],
+								"ur": ["کھلونا", "گڑیا", "گاڑی", "ٹیڈی بیئر"],
+								"roman": ["khilona", "gudiya", "remote car", "teddy", "lego"]
+							}
+						},
+						{
+							"slug": "sports-games",
+							"en": "Sports & cricket",
+							"ur": "کھیل اور کرکٹ",
+							"roman": "Khel aur cricket",
+							"size": "M",
+							"keywords": {
+								"en": [
+									"cricket bat",
+									"tape ball",
+									"hard ball",
+									"football",
+									"badminton",
+									"ludo",
+									"carrom board"
+								],
+								"ur": ["بیٹ", "گیند", "فٹ بال", "لڈو", "کیرم"],
+								"roman": ["bat", "bal", "carrom", "racket"]
+							}
+						}
+					]
+				},
+				{
+					"slug": "baby-gear",
+					"en": "Baby gear & cycles",
+					"ur": "بچوں کی گاڑیاں",
+					"roman": "Bachon ki gariyan",
+					"children": [
+						{
+							"slug": "prams-walkers",
+							"en": "Prams & walkers",
+							"ur": "بچہ گاڑی اور واکر",
+							"roman": "Pram, walker",
+							"size": "M",
+							"keywords": {
+								"en": [
+									"pram",
+									"stroller",
+									"baby walker",
+									"baby cot",
+									"car seat",
+									"baby carrier",
+									"swing"
+								],
+								"ur": ["بچہ گاڑی", "واکر", "جھولا"],
+								"roman": ["walker", "jhoola", "bacha gari"]
+							}
+						},
+						{
+							"slug": "kids-cycles",
+							"en": "Kids' cycles & ride-ons",
+							"ur": "بچوں کی سائیکل",
+							"roman": "Bachon ki cycle",
+							"size": "L",
+							"keywords": {
+								"en": [
+									"kids cycle",
+									"tricycle",
+									"kids bike",
+									"battery car",
+									"scooty",
+									"balance bike"
+								],
+								"ur": ["سائیکل", "تین پہیہ سائیکل", "بیٹری والی گاڑی"],
+								"roman": ["cycle", "saicle", "bachon ki cycle"]
+							}
+						}
+					]
+				}
+			]
+		},
+		{
+			"slug": "bike-auto",
+			"en": "Bike & auto",
+			"ur": "بائیک اور گاڑی",
+			"roman": "Bike aur gari",
+			"icon": "motorbike",
+			"size": "S",
+			"children": [
+				{
+					"slug": "bike-parts",
+					"en": "Bike parts",
+					"ur": "بائیک کے پرزے",
+					"roman": "Bike ke purzay",
+					"children": [
+						{
+							"slug": "bike-spare-parts",
+							"en": "Bike spare parts",
+							"ur": "بائیک کے اسپیئر پارٹس",
+							"roman": "Bike spare parts",
+							"size": "S",
+							"keywords": {
+								"en": [
+									"spare parts",
+									"chain sprocket",
+									"brake shoe",
+									"clutch plate",
+									"spark plug",
+									"cable",
+									"headlight"
+								],
+								"ur": ["پرزے", "چین", "بریک", "کلچ پلیٹ", "پلگ"],
+								"roman": ["purza", "chain", "break shoe", "plug", "clutch", "honda parts"]
+							}
+						},
+						{
+							"slug": "tyres-tubes",
+							"en": "Tyres & tubes",
+							"ur": "ٹائر اور ٹیوب",
+							"roman": "Tyre aur tube",
+							"size": "M",
+							"keywords": {
+								"en": [
+									"tyre",
+									"tire",
+									"tube",
+									"bike tyre",
+									"rickshaw tyre",
+									"tubeless",
+									"service tyre"
+								],
+								"ur": ["ٹائر", "ٹیوب"],
+								"roman": ["tayar", "panther tyre"]
+							}
+						},
+						{
+							"slug": "engine-oil",
+							"en": "Engine oil & lubricants",
+							"ur": "انجن آئل",
+							"roman": "Engine oil",
+							"size": "S",
+							"keywords": {
+								"en": [
+									"engine oil",
+									"motor oil",
+									"mobil oil",
+									"4t oil",
+									"gear oil",
+									"grease",
+									"brake oil"
+								],
+								"ur": ["انجن آئل", "موبل آئل", "گریس"],
+								"roman": ["zic", "shell advance", "pso"]
+							}
+						},
+						{
+							"slug": "helmets-accessories",
+							"en": "Helmets & bike accessories",
+							"ur": "ہیلمٹ اور بائیک کا سامان",
+							"roman": "Helmet, bike cover",
+							"size": "S",
+							"keywords": {
+								"en": [
+									"helmet",
+									"bike cover",
+									"seat cover",
+									"side mirror",
+									"bike lock",
+									"mud flap",
+									"indicator"
+								],
+								"ur": ["ہیلمٹ", "بائیک کور", "سیٹ کور", "شیشہ"],
+								"roman": ["shisha", "mirror"]
+							}
+						},
+						{
+							"slug": "auto-batteries",
+							"en": "Bike & car batteries",
+							"ur": "بائیک اور گاڑی کی بیٹری",
+							"roman": "Bike battery",
+							"size": "M",
+							"keywords": {
+								"en": [
+									"bike battery",
+									"car battery",
+									"12v battery",
+									"acid battery",
+									"battery water",
+									"rickshaw battery"
+								],
+								"ur": ["بائیک بیٹری", "گاڑی کی بیٹری", "بیٹری کا پانی"],
+								"roman": ["exide", "volta", "ags", "battery pani"]
+							}
+						},
+						{
+							"slug": "bicycles",
+							"en": "Bicycles",
+							"ur": "سائیکل",
+							"roman": "Cycle",
+							"size": "L",
+							"keywords": {
+								"en": [
+									"bicycle",
+									"cycle",
+									"mountain bike",
+									"sohrab cycle",
+									"cycle parts",
+									"cycle tyre"
+								],
+								"ur": ["سائیکل", "سائیکل کے پرزے"],
+								"roman": ["saikal", "sohrab", "cycle ka tayar", "gear cycle"]
+							}
+						}
+					]
+				}
+			]
+		},
+		{
+			"slug": "other",
+			"en": "Other",
+			"ur": "دیگر",
+			"roman": "Deegar",
+			"icon": "dots-horizontal",
+			"size": "M",
+			"children": [
+				{
+					"slug": "misc",
+					"en": "Other items",
+					"ur": "دیگر اشیاء",
+					"roman": "Deegar ashya",
+					"children": [
+						{
+							"slug": "other-items",
+							"en": "Other items",
+							"ur": "دیگر اشیاء",
+							"roman": "Deegar ashya",
+							"size": "M",
+							"keywords": {
+								"en": ["other", "miscellaneous", "general item", "misc", "various", "assorted"],
+								"ur": ["دیگر", "متفرق", "عام اشیاء", "مختلف"],
+								"roman": ["deegar", "mutafarriq", "aam cheez", "mukhtalif"]
+							}
+						}
+					]
+				}
+			]
+		}
+	]
+}

@@ -152,6 +152,6 @@ Same flow, documents: CNIC front/back, selfie with CNIC, **driving licence** (re
 ### 4.3 Data protection for KYC
 
 - Files go to the **private** bucket via presigned PUT (5 min, exact content-type & max size), never through the API body. Server validates magic bytes & dimensions after upload, strips EXIF _except_ we first copy GPS/time to DB.
-- Read access only via presigned GET (60 s) generated for admins with permission; every generation is audit-logged.
+- Staff never get a storage link: the API streams a **watermarked** copy (staff email + time) to staff with `kyc.documents.view`, and every view is audit-logged as `kyc.document.view` (D-048).
 - CNIC number: AES-256-GCM encrypted (`cnic_enc`) with a data key from the secret manager; uniqueness via `cnic_hmac` (HMAC-SHA256 with a separate secret). Admin UI shows masked `35202-*****12-3` unless "reveal" (audited).
 - Future automation (R3): NADRA Verisys / licensed KYC vendor & selfie liveness — behind `KycProvider` so the flow stays the same.

@@ -2,14 +2,21 @@
  * Starter data (roadmap task 1.2). Safe to run any number of times — every step is an upsert.
  *   pnpm --filter @qareebgo/api db:seed
  *
- * Creates: app settings (timers, limits, tiers), the launch district + one service area,
- * the default commission rule, delivery fee rules, QareebGo's own ledger accounts, and the
- * first SUPER_ADMIN from SEED_SUPER_ADMIN_EMAIL / SEED_SUPER_ADMIN_PASSWORD.
- * Categories and keywords come later (task 2.1).
+ * Creates: app settings (timers, limits, tiers), the launch district (Jhang) + one service area,
+ * the default commission rule, delivery fee rules, QareebGo's own ledger accounts, the category
+ * tree + keywords from @qareebgo/category-seed (task 2.1), and the first SUPER_ADMIN from
+ * SEED_SUPER_ADMIN_EMAIL / SEED_SUPER_ADMIN_PASSWORD.
+ * Rows that already exist are never overwritten, so changes made in the admin panel survive.
  */
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { PrismaPg } from '@prisma/adapter-pg';
-import { DEFAULT_DELIVERY_FEE_RULES, VehicleClass } from '@qareebgo/shared';
+import { categoryTree, flattenTree } from '@qareebgo/category-seed';
+import {
+	csvToRecords,
+	DEFAULT_DELIVERY_FEE_RULES,
+	masterProductImportRow,
+	VehicleClass,
+} from '@qareebgo/shared';
 import argon2 from 'argon2';
 import { PrismaClient } from '../src/generated/prisma/client.js';
 import { DEFAULT_APP_SETTINGS } from '../src/settings/defaults.js';
@@ -20,15 +27,17 @@ const prisma = new PrismaClient({
 	adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL as string }),
 });
 
-/** Placeholder until the owner names the launch district (open question Q-01). */
+/** Launch district chosen by the owner (Q-01 → D-046). */
 const LAUNCH_DISTRICT = {
-	slug: 'launch-district',
-	nameEn: 'Launch District',
-	nameUr: 'ابتدائی ضلع',
+	slug: 'jhang',
+	nameEn: 'Jhang',
+	nameUr: 'جھنگ',
 	province: 'Punjab',
-	centerLat: 31.5204,
-	centerLng: 74.3587,
+	centerLat: 31.2681,
+	centerLng: 72.3181,
 };
+/** The district the seed created before Q-01 was answered; renamed to Jhang in place. */
+const OLD_PLACEHOLDER_SLUG = 'launch-district';
 
 const PLATFORM_ACCOUNTS = [
 	{ code: 'PLATFORM:CASH', type: 'ASSET' },
@@ -47,6 +56,12 @@ async function seedSettings() {
 }
 
 async function seedDistrict() {
+	const placeholder = await prisma.district.findUnique({ where: { slug: OLD_PLACEHOLDER_SLUG } });
+	if (placeholder) {
+		await prisma.district.update({ where: { id: placeholder.id }, data: LAUNCH_DISTRICT });
+		await prisma.serviceArea.deleteMany({ where: { districtId: placeholder.id } });
+		console.log('district: placeholder renamed to Jhang; its service area will be redrawn');
+	}
 	const district = await prisma.district.upsert({
 		where: { slug: LAUNCH_DISTRICT.slug },
 		create: { ...LAUNCH_DISTRICT, isLive: true },
@@ -54,17 +69,58 @@ async function seedDistrict() {
 	});
 	const existingArea = await prisma.serviceArea.count({ where: { districtId: district.id } });
 	if (existingArea === 0) {
-		// A ~30 km square around the centre until real boundaries are drawn in the admin panel.
-		const d = 0.15;
+		// A rough box (~25 km) around Jhang city until real boundaries are drawn in the admin panel.
+		const d = 0.12;
 		const { centerLat: lat, centerLng: lng } = LAUNCH_DISTRICT;
 		await prisma.$executeRaw`
 			INSERT INTO service_areas (id, district_id, name, name_ur, boundary, is_active, updated_at)
-			VALUES (gen_random_uuid(), ${district.id}::uuid, 'Main town', 'مرکزی شہر',
+			VALUES (gen_random_uuid(), ${district.id}::uuid, 'Jhang city', 'جھنگ شہر',
 				ST_Multi(ST_MakeEnvelope(${lng - d}, ${lat - d}, ${lng + d}, ${lat + d}, 4326))::geography,
 				true, now())`;
 	}
 	console.log(`district: ${district.nameEn} (${district.id})`);
 	return district;
+}
+
+/** Category tree + keywords (task 2.1). New nodes and words are added; existing ones are kept. */
+async function seedCategories() {
+	const idBySlug = new Map<string, string>();
+	let keywords = 0;
+	for (const row of flattenTree(categoryTree)) {
+		const parentId = row.parentSlug ? idBySlug.get(row.parentSlug) : null;
+		const category = await prisma.category.upsert({
+			where: { slug: row.slug },
+			create: {
+				slug: row.slug,
+				parentId,
+				path: row.path,
+				level: row.level,
+				nameEn: row.nameEn,
+				nameUr: row.nameUr,
+				nameRoman: row.nameRoman,
+				iconKey: row.iconKey,
+				defaultSizeClass: row.defaultSizeClass,
+				requiresVehicle: row.requiresVehicle,
+				isRestricted: row.isRestricted,
+				sortOrder: row.sortOrder,
+			},
+			update: {},
+		});
+		idBySlug.set(row.slug, category.id);
+		if (row.keywords.length) {
+			const result = await prisma.categoryKeyword.createMany({
+				data: row.keywords.map((k) => ({
+					categoryId: category.id,
+					term: k.term.trim().toLowerCase(),
+					lang: k.lang,
+					weight: 2,
+				})),
+				skipDuplicates: true,
+			});
+			keywords += result.count;
+		}
+	}
+	console.log(`categories: ${idBySlug.size} nodes, ${keywords} new keywords`);
 }
 
 async function seedPricing(districtId: string) {
@@ -130,11 +186,55 @@ async function seedSuperAdmin() {
 	console.log('super admin: created (2-step code is set up on first login)');
 }
 
+/** Starter master catalog (task 2.10). Adds items that are not there yet; never edits existing ones. */
+async function seedMasterStarter() {
+	const file = new URL(
+		'../../../packages/category-seed/master-products.starter.csv',
+		import.meta.url,
+	);
+	if (!existsSync(file)) return;
+	const leaves = new Map(
+		(
+			await prisma.category.findMany({
+				where: { level: 3 },
+				select: { id: true, slug: true, defaultSizeClass: true },
+			})
+		).map((c) => [c.slug, c]),
+	);
+	let added = 0;
+	for (const raw of csvToRecords(readFileSync(file, 'utf8'))) {
+		const row = masterProductImportRow.parse(raw);
+		const category = leaves.get(row.categorySlug);
+		if (!category) continue;
+		const exists = await prisma.masterProduct.findFirst({
+			where: { categoryId: category.id, nameEn: { equals: row.nameEn, mode: 'insensitive' } },
+		});
+		if (exists) continue;
+		await prisma.masterProduct.create({
+			data: {
+				categoryId: category.id,
+				nameEn: row.nameEn,
+				nameUr: row.nameUr ?? null,
+				nameRoman: row.nameRoman ?? null,
+				brand: row.brand ?? null,
+				unitLabel: row.unitLabel ?? null,
+				barcode: row.barcode ?? null,
+				sizeClass: row.sizeClass ?? category.defaultSizeClass,
+				weightGrams: row.weightGrams ?? null,
+			},
+		});
+		added += 1;
+	}
+	console.log(`master catalog: ${added} starter items added`);
+}
+
 async function main() {
 	await seedSettings();
 	const district = await seedDistrict();
 	await seedPricing(district.id);
 	await seedLedgerAccounts();
+	await seedCategories();
+	await seedMasterStarter();
 	await seedSuperAdmin();
 }
 

@@ -1,0 +1,360 @@
+/**
+ * Shop onboarding & verification (KYC) contracts (docs/plan/05 §4.1, 06 §2 Shop onboarding,
+ * 10 §3.3 "Open your shop", 11 Verification).
+ */
+import { z } from 'zod';
+import { PayoutMethod, ShopDeliveryMode, ShopStatus, VerificationStatus } from '../enums';
+import {
+	cnicSchema,
+	paginatedSchema,
+	paginationQuerySchema,
+	pkMobileSchema,
+} from '../schemas/common';
+
+const lat = z.number().min(-90).max(90);
+const lng = z.number().min(-180).max(180);
+
+export const SHOP_TYPES = [
+	'GROCERY',
+	'GENERAL_STORE',
+	'FRUIT_VEGETABLE',
+	'BAKERY',
+	'MOBILE_ELECTRONICS',
+	'APPLIANCES',
+	'CLOTHING_SHOES',
+	'COSMETICS',
+	'HARDWARE',
+	'AGRICULTURE',
+	'FURNITURE',
+	'STATIONERY',
+	'BIKE_AUTO',
+	'MEDICAL',
+	'OTHER',
+] as const;
+export const ShopType = z.enum(SHOP_TYPES);
+export type ShopType = z.infer<typeof ShopType>;
+
+/** Photos the owner must send (docs/plan/05 §4.1). */
+export const SHOP_REQUIRED_DOCS = [
+	'CNIC_FRONT',
+	'CNIC_BACK',
+	'SELFIE_WITH_CNIC',
+	'SHOP_FRONT',
+] as const;
+export const ShopDocType = z.enum(SHOP_REQUIRED_DOCS);
+export type ShopDocType = z.infer<typeof ShopDocType>;
+
+const shopName = z.string().trim().min(2, 'Shop name is too short').max(80);
+const hhmm = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Use 24-hour time like 09:30');
+
+export const shopHoursSchema = z
+	.array(
+		z
+			.object({
+				weekday: z.number().int().min(0).max(6),
+				opensAt: hhmm.nullable(),
+				closesAt: hhmm.nullable(),
+				closed: z.boolean().default(false),
+			})
+			.strict()
+			.refine((h) => h.closed || (h.opensAt !== null && h.closesAt !== null), {
+				message: 'Give opening and closing times, or mark the day closed',
+			}),
+	)
+	.max(7)
+	.refine((days) => new Set(days.map((d) => d.weekday)).size === days.length, 'Each day once');
+
+/** Payout details. The number is a mobile number for wallets, an IBAN/account number for banks. */
+export const payoutInput = z
+	.object({
+		method: PayoutMethod.schema,
+		accountTitle: z.string().trim().min(3).max(80),
+		accountNumber: z.string().trim().max(34).optional(),
+		bankName: z.string().trim().max(60).optional(),
+	})
+	.strict()
+	.superRefine((p, ctx) => {
+		if (p.method === 'OFFICE') return;
+		const n = (p.accountNumber ?? '').replace(/[\s-]/g, '').toUpperCase();
+		const ok =
+			p.method === 'BANK'
+				? /^PK\d{2}[A-Z]{4}\d{16}$/.test(n) || /^\d{8,20}$/.test(n)
+				: pkMobileSchema.safeParse(n).success;
+		if (!ok)
+			ctx.addIssue({
+				code: 'custom',
+				path: ['accountNumber'],
+				message:
+					p.method === 'BANK'
+						? 'Enter the IBAN (PK… 24 characters) or account number'
+						: 'Enter the mobile number of the wallet, like 0300 1234567',
+			});
+		if (p.method === 'BANK' && !p.bankName)
+			ctx.addIssue({ code: 'custom', path: ['bankName'], message: 'Enter the bank name' });
+	});
+export type PayoutInput = z.input<typeof payoutInput>;
+
+/** Step 1 + 2 of the wizard: what the shop is and where it is (GPS taken at the shop). */
+export const createShopBody = z
+	.object({
+		name: shopName,
+		nameUr: z.string().trim().max(80).optional(),
+		shopType: ShopType,
+		phonePublic: pkMobileSchema.optional(),
+		landmarkText: z.string().trim().min(3).max(200),
+		addressText: z.string().trim().max(200).optional(),
+		lat,
+		lng,
+	})
+	.strict();
+export type CreateShopBody = z.input<typeof createShopBody>;
+
+/** Later steps; only while the application is DRAFT or NEEDS_INFO. */
+export const updateOnboardingBody = z
+	.object({
+		name: shopName.optional(),
+		nameUr: z.string().trim().max(80).nullable().optional(),
+		shopType: ShopType.optional(),
+		phonePublic: pkMobileSchema.nullable().optional(),
+		landmarkText: z.string().trim().min(3).max(200).optional(),
+		addressText: z.string().trim().max(200).nullable().optional(),
+		lat: lat.optional(),
+		lng: lng.optional(),
+		hours: shopHoursSchema.optional(),
+		cnic: cnicSchema.optional(),
+		fullNameOnCnic: z.string().trim().min(3).max(80).optional(),
+		/** YYYY-MM-DD as on the CNIC. */
+		dateOfBirth: z.iso.date().optional(),
+		payout: payoutInput.optional(),
+	})
+	.strict()
+	.refine((v) => (v.lat === undefined) === (v.lng === undefined), {
+		message: 'Send lat and lng together',
+		path: ['lat'],
+	})
+	.refine((v) => Object.keys(v).length > 0, 'Nothing to update');
+export type UpdateOnboardingBody = z.input<typeof updateOnboardingBody>;
+
+/** Attach (or replace) one KYC photo uploaded with purpose KYC. */
+export const attachDocumentBody = z
+	.object({
+		docType: ShopDocType,
+		fileId: z.uuid(),
+		/** Phone GPS at the moment the photo was taken (the server prefers the photo's own GPS). */
+		capturedLat: lat.optional(),
+		capturedLng: lng.optional(),
+		capturedAt: z.iso.datetime().optional(),
+	})
+	.strict()
+	.refine((v) => (v.capturedLat === undefined) === (v.capturedLng === undefined), {
+		message: 'Send capturedLat and capturedLng together',
+		path: ['capturedLat'],
+	});
+export type AttachDocumentBody = z.input<typeof attachDocumentBody>;
+
+export const shopView = z.object({
+	id: z.uuid(),
+	name: z.string(),
+	nameUr: z.string().nullable(),
+	shopType: z.string().nullable(),
+	phonePublic: z.string().nullable(),
+	landmarkText: z.string().nullable(),
+	addressText: z.string().nullable(),
+	lat: z.number(),
+	lng: z.number(),
+	districtId: z.uuid(),
+	status: ShopStatus.schema,
+	isOpen: z.boolean(),
+	deliveryMode: ShopDeliveryMode.schema,
+	hours: z.array(
+		z.object({
+			weekday: z.number().int(),
+			opensAt: z.string().nullable(),
+			closesAt: z.string().nullable(),
+			closed: z.boolean(),
+		}),
+	),
+});
+export type ShopView = z.infer<typeof shopView>;
+
+export const verificationDocumentView = z.object({
+	docType: z.string(),
+	fileId: z.uuid(),
+	fileStatus: z.enum(['PENDING_UPLOAD', 'READY', 'REJECTED']),
+	capturedAt: z.iso.datetime().nullable(),
+	hasLocation: z.boolean(),
+});
+
+export const payoutView = z.object({
+	method: PayoutMethod.schema,
+	accountTitle: z.string(),
+	/** Only the last 4 digits are ever shown. */
+	accountLast4: z.string(),
+	bankName: z.string().nullable(),
+});
+
+export const myVerificationView = z.object({
+	id: z.uuid(),
+	status: VerificationStatus.schema,
+	attempt: z.number().int(),
+	submittedAt: z.iso.datetime().nullable(),
+	decidedAt: z.iso.datetime().nullable(),
+	/** Rejection reason code, or null. */
+	decisionCode: z.string().nullable(),
+	/** Text from the reviewer (rejection reason or what to fix). */
+	decisionReason: z.string().nullable(),
+	/** NEEDS_INFO: the items to fix. */
+	needsInfoItems: z.array(z.string()),
+	/** REJECTED: from when a new application is allowed. */
+	reapplyAfter: z.iso.datetime().nullable(),
+	cnicMasked: z.string().nullable(),
+	fullNameOnCnic: z.string().nullable(),
+	dateOfBirth: z.iso.date().nullable(),
+	documents: z.array(verificationDocumentView),
+	payout: payoutView.nullable(),
+	/** What is still missing before it can be submitted (empty = ready). */
+	missing: z.array(z.string()),
+});
+export type MyVerificationView = z.infer<typeof myVerificationView>;
+
+export const myShopResponse = z.object({
+	shop: shopView.nullable(),
+	verification: myVerificationView.nullable(),
+});
+export type MyShopResponse = z.infer<typeof myShopResponse>;
+
+// ───────────────────────────── admin: verification queue ─────────────────────────────
+
+export const REJECT_REASONS = [
+	'CNIC_UNCLEAR',
+	'CNIC_MISMATCH',
+	'UNDERAGE',
+	'SELFIE_MISMATCH',
+	'SHOP_NOT_FOUND_AT_LOCATION',
+	'OUTSIDE_SERVICE_AREA',
+	'DUPLICATE_OR_BANNED',
+	'PROHIBITED_BUSINESS',
+	'OTHER',
+] as const;
+export const RejectReason = z.enum(REJECT_REASONS);
+
+/** Everything the reviewer must tick before approving (docs/plan/05 §4.1 admin checklist). */
+export const APPROVAL_CHECKLIST = [
+	'cnicClear',
+	'cnicMatchesTyped',
+	'adult',
+	'selfieMatchesCnic',
+	'shopPhotoAtPin',
+	'signboardMatches',
+	'notDuplicateOrBanned',
+] as const;
+export const ApprovalCheck = z.enum(APPROVAL_CHECKLIST);
+
+export const verificationQueueQuery = paginationQuerySchema
+	.extend({
+		status: z.enum(['SUBMITTED', 'UNDER_REVIEW', 'NEEDS_INFO', 'APPROVED', 'REJECTED']).optional(),
+		districtId: z.uuid().optional(),
+	})
+	.strict();
+
+export const verificationQueueItem = z.object({
+	id: z.uuid(),
+	status: VerificationStatus.schema,
+	attempt: z.number().int(),
+	shopId: z.uuid(),
+	shopName: z.string(),
+	districtId: z.uuid(),
+	districtName: z.string(),
+	submittedAt: z.iso.datetime().nullable(),
+	/** Minutes waiting since submission (SLA timer). */
+	waitingMinutes: z.number().int().nullable(),
+	reviewer: z.object({ id: z.uuid(), email: z.string() }).nullable(),
+	claimedAt: z.iso.datetime().nullable(),
+});
+export type VerificationQueueItem = z.infer<typeof verificationQueueItem>;
+export const verificationQueuePage = paginatedSchema(verificationQueueItem);
+
+/** Automatic checks shown next to the photos (the reviewer still decides). */
+export const verificationChecks = z.object({
+	ageYears: z.number().int().nullable(),
+	cnicBanned: z.boolean(),
+	/** Other shops' applications with the same CNIC that are approved or in progress. */
+	cnicUsedByOtherShops: z.number().int(),
+	shopPhotoDistanceMeters: z.number().int().nullable(),
+	shopPhotoInServiceArea: z.boolean().nullable(),
+	pinInServiceArea: z.boolean(),
+	payoutTitleMatchesCnicName: z.boolean().nullable(),
+});
+
+export const adminVerificationDetail = z.object({
+	id: z.uuid(),
+	status: VerificationStatus.schema,
+	attempt: z.number().int(),
+	submittedAt: z.iso.datetime().nullable(),
+	decidedAt: z.iso.datetime().nullable(),
+	decisionCode: z.string().nullable(),
+	decisionReason: z.string().nullable(),
+	decisionDetails: z.unknown().nullable(),
+	reviewer: z.object({ id: z.uuid(), email: z.string() }).nullable(),
+	claimedAt: z.iso.datetime().nullable(),
+	/** True when the viewing staff member holds the claim and may decide. */
+	claimedByMe: z.boolean(),
+	applicant: z.object({
+		userId: z.uuid(),
+		phoneMasked: z.string(),
+		fullName: z.string().nullable(),
+	}),
+	shop: shopView,
+	districtName: z.string(),
+	cnicMasked: z.string().nullable(),
+	fullNameOnCnic: z.string().nullable(),
+	dateOfBirth: z.iso.date().nullable(),
+	payout: payoutView.nullable(),
+	documents: z.array(
+		verificationDocumentView.extend({
+			id: z.uuid(),
+			capturedLat: z.number().nullable(),
+			capturedLng: z.number().nullable(),
+		}),
+	),
+	checks: verificationChecks,
+	/** Earlier attempts of the same shop, newest first. */
+	history: z.array(
+		z.object({
+			id: z.uuid(),
+			attempt: z.number().int(),
+			status: VerificationStatus.schema,
+			decidedAt: z.iso.datetime().nullable(),
+			decisionCode: z.string().nullable(),
+			decisionReason: z.string().nullable(),
+		}),
+	),
+});
+export type AdminVerificationDetail = z.infer<typeof adminVerificationDetail>;
+
+export const approveVerificationBody = z
+	.object({
+		checklist: z.record(ApprovalCheck, z.literal(true)),
+		note: z.string().trim().max(500).optional(),
+	})
+	.strict()
+	.refine((v) => APPROVAL_CHECKLIST.every((k) => v.checklist[k] === true), {
+		message: 'Tick every checklist item before approving',
+		path: ['checklist'],
+	});
+export type ApproveVerificationBody = z.input<typeof approveVerificationBody>;
+
+export const rejectVerificationBody = z
+	.object({ reasonCode: RejectReason, reason: z.string().trim().min(5).max(500) })
+	.strict();
+export type RejectVerificationBody = z.input<typeof rejectVerificationBody>;
+
+export const needsInfoBody = z
+	.object({
+		items: z.array(z.string().trim().min(3).max(200)).min(1).max(10),
+		note: z.string().trim().max(500).optional(),
+	})
+	.strict();
+export type NeedsInfoBody = z.input<typeof needsInfoBody>;
+
+export const revealCnicResponse = z.object({ cnic: z.string() });

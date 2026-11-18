@@ -1,0 +1,257 @@
+/**
+ * Shops: onboarding & KYC for owners (task 2.4) and the staff verification queue (task 2.5).
+ * Product management lives in ProductsModule.
+ */
+import { Controller, Get, HttpCode, Module, Post, Patch, Put, Req, Res } from '@nestjs/common';
+import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import {
+	adminVerificationDetail,
+	approveVerificationBody,
+	attachDocumentBody,
+	createShopBody,
+	myShopResponse,
+	needsInfoBody,
+	rejectVerificationBody,
+	revealCnicResponse,
+	updateOnboardingBody,
+	verificationQueuePage,
+	verificationQueueQuery,
+} from '@qareebgo/shared';
+import type { Response } from 'express';
+import { z } from 'zod';
+import { AdminModule } from '../admin/admin.module.js';
+import { Audit } from '../admin/audit.interceptor.js';
+import type { AuthAdmin, AuthUser } from '../auth/auth-context.js';
+import { AdminOnly, ClientIp, CurrentAdmin, CurrentUser } from '../auth/decorators.js';
+import { ApiContract, ZBody, ZParam, ZQuery } from '../common/zod.js';
+import { GeoModule } from '../geo/geo.module.js';
+import { OnboardingService } from './onboarding.service.js';
+import { VerificationAdminService } from './verification-admin.service.js';
+
+@ApiTags('shop-onboarding')
+@ApiBearerAuth()
+@Controller('shop')
+export class ShopOnboardingController {
+	constructor(private readonly onboarding: OnboardingService) {}
+
+	@Get()
+	@ApiContract({ summary: 'My shop and its verification status', response: myShopResponse })
+	myShop(@CurrentUser() user: AuthUser) {
+		return this.onboarding.myShop(user);
+	}
+
+	@Post('onboarding')
+	@ApiContract({
+		summary: 'Start "Open your shop": shop details + GPS location at the shop',
+		body: createShopBody,
+		response: myShopResponse,
+		status: 201,
+		errors: { 409: 'SHOP_EXISTS', 422: 'OUTSIDE_SERVICE_AREA' },
+	})
+	create(
+		@CurrentUser() user: AuthUser,
+		@ZBody(createShopBody) body: z.output<typeof createShopBody>,
+	) {
+		return this.onboarding.create(user, body);
+	}
+
+	@Patch('onboarding')
+	@ApiContract({
+		summary: 'Update the application (only while DRAFT or NEEDS_INFO)',
+		body: updateOnboardingBody,
+		response: myShopResponse,
+		errors: { 409: 'VERIFICATION_LOCKED' },
+	})
+	update(
+		@CurrentUser() user: AuthUser,
+		@ZBody(updateOnboardingBody) body: z.output<typeof updateOnboardingBody>,
+	) {
+		return this.onboarding.update(user, body);
+	}
+
+	@Put('onboarding/documents')
+	@ApiContract({
+		summary: 'Attach or replace a KYC photo (uploaded first with purpose KYC)',
+		body: attachDocumentBody,
+		response: myShopResponse,
+	})
+	attach(
+		@CurrentUser() user: AuthUser,
+		@ZBody(attachDocumentBody) body: z.output<typeof attachDocumentBody>,
+	) {
+		return this.onboarding.attachDocument(user, body);
+	}
+
+	@Post('onboarding/submit')
+	@HttpCode(200)
+	@ApiContract({
+		summary: 'Send the application for review',
+		response: myShopResponse,
+		errors: {
+			422: 'VERIFICATION_INCOMPLETE (details.missing), UNDERAGE, SHOP_PHOTO_LOCATION, OUTSIDE_SERVICE_AREA',
+			403: 'CNIC_BLOCKED',
+			409: 'CNIC_IN_USE or VERIFICATION_LOCKED',
+		},
+	})
+	submit(@CurrentUser() user: AuthUser) {
+		return this.onboarding.submit(user);
+	}
+
+	@Post('onboarding/reapply')
+	@HttpCode(200)
+	@ApiContract({
+		summary: `Start a new application after a rejection (allowed after 7 days)`,
+		response: myShopResponse,
+		errors: { 409: 'REAPPLY_TOO_SOON (details.reapplyAfter) or NOT_REJECTED' },
+	})
+	reapply(@CurrentUser() user: AuthUser) {
+		return this.onboarding.reapply(user);
+	}
+}
+
+type ReqWithId = { id?: string };
+
+@ApiTags('admin-verification')
+@ApiBearerAuth()
+@Controller('admin/verifications')
+export class VerificationAdminController {
+	constructor(private readonly verifications: VerificationAdminService) {}
+
+	@AdminOnly('kyc.review')
+	@Get()
+	@ApiContract({
+		summary: 'Shop verification queue (oldest first; default: waiting + in review)',
+		query: verificationQueueQuery,
+		response: verificationQueuePage,
+	})
+	queue(
+		@CurrentAdmin() admin: AuthAdmin,
+		@ZQuery(verificationQueueQuery) query: z.output<typeof verificationQueueQuery>,
+	) {
+		return this.verifications.queue(admin, query);
+	}
+
+	@AdminOnly('kyc.review')
+	@Get(':id')
+	@ApiContract({
+		summary: 'Application detail with automatic checks',
+		params: { id: 'Verification id' },
+		response: adminVerificationDetail,
+	})
+	detail(@CurrentAdmin() admin: AuthAdmin, @ZParam('id', z.uuid()) id: string) {
+		return this.verifications.detail(admin, id);
+	}
+
+	@AdminOnly('kyc.review')
+	@Post(':id/claim')
+	@HttpCode(200)
+	@Audit('kyc.claim', 'verification')
+	@ApiContract({
+		summary: 'Take this application (locks it for 30 minutes)',
+		params: { id: 'Verification id' },
+		response: adminVerificationDetail,
+		errors: { 409: 'ALREADY_CLAIMED' },
+	})
+	claim(@CurrentAdmin() admin: AuthAdmin, @ZParam('id', z.uuid()) id: string) {
+		return this.verifications.claim(admin, id);
+	}
+
+	@AdminOnly('kyc.review')
+	@Post(':id/approve')
+	@HttpCode(200)
+	@Audit('kyc.approve', 'verification')
+	@ApiContract({
+		summary: 'Approve (every checklist item ticked) → shop goes live',
+		params: { id: 'Verification id' },
+		body: approveVerificationBody,
+		response: adminVerificationDetail,
+		errors: { 409: 'CLAIM_REQUIRED / CNIC_IN_USE' },
+	})
+	approve(
+		@CurrentAdmin() admin: AuthAdmin,
+		@ZParam('id', z.uuid()) id: string,
+		@ZBody(approveVerificationBody) body: z.output<typeof approveVerificationBody>,
+	) {
+		return this.verifications.approve(admin, id, body);
+	}
+
+	@AdminOnly('kyc.review')
+	@Post(':id/reject')
+	@HttpCode(200)
+	@Audit('kyc.reject', 'verification')
+	@ApiContract({
+		summary: 'Reject with a reason (owner may re-apply after 7 days)',
+		params: { id: 'Verification id' },
+		body: rejectVerificationBody,
+		response: adminVerificationDetail,
+	})
+	reject(
+		@CurrentAdmin() admin: AuthAdmin,
+		@ZParam('id', z.uuid()) id: string,
+		@ZBody(rejectVerificationBody) body: z.output<typeof rejectVerificationBody>,
+	) {
+		return this.verifications.reject(admin, id, body);
+	}
+
+	@AdminOnly('kyc.review')
+	@Post(':id/needs-info')
+	@HttpCode(200)
+	@Audit('kyc.needs_info', 'verification')
+	@ApiContract({
+		summary: 'Ask the owner to fix something',
+		params: { id: 'Verification id' },
+		body: needsInfoBody,
+		response: adminVerificationDetail,
+	})
+	needsInfo(
+		@CurrentAdmin() admin: AuthAdmin,
+		@ZParam('id', z.uuid()) id: string,
+		@ZBody(needsInfoBody) body: z.output<typeof needsInfoBody>,
+	) {
+		return this.verifications.needsInfo(admin, id, body);
+	}
+
+	@AdminOnly('kyc.documents.view')
+	@Post(':id/reveal-cnic')
+	@HttpCode(200)
+	@Audit('kyc.cnic.reveal', 'verification')
+	@ApiContract({
+		summary: 'Show the full CNIC number (audited)',
+		params: { id: 'Verification id' },
+		response: revealCnicResponse,
+	})
+	reveal(@CurrentAdmin() admin: AuthAdmin, @ZParam('id', z.uuid()) id: string) {
+		return this.verifications.revealCnic(admin, id);
+	}
+
+	@AdminOnly('kyc.documents.view')
+	@Get(':id/documents/:documentId/image')
+	@ApiContract({
+		summary: 'Watermarked KYC photo (JPEG); every view is audited',
+		params: { id: 'Verification id', documentId: 'Document id' },
+	})
+	async image(
+		@CurrentAdmin() admin: AuthAdmin,
+		@ZParam('id', z.uuid()) id: string,
+		@ZParam('documentId', z.uuid()) documentId: string,
+		@ClientIp() ip: string,
+		@Req() req: ReqWithId,
+		@Res() res: Response,
+	) {
+		const image = await this.verifications.documentImage(admin, id, documentId, {
+			ip,
+			requestId: req.id,
+		});
+		res.setHeader('Content-Type', 'image/jpeg');
+		res.setHeader('Cache-Control', 'no-store');
+		res.send(image);
+	}
+}
+
+@Module({
+	imports: [AdminModule, GeoModule],
+	controllers: [ShopOnboardingController, VerificationAdminController],
+	providers: [OnboardingService, VerificationAdminService],
+	exports: [OnboardingService],
+})
+export class ShopsModule {}

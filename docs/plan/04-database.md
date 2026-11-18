@@ -106,21 +106,23 @@ Index `(entity_type, entity_id)`, `(actor_id, created_at)`.
 
 **verification_requests**
 
-| column                   | type                                                                       | notes                                                                                                                           |
-| ------------------------ | -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| id                       | uuid pk                                                                    |                                                                                                                                 |
-| subject_type             | enum `SHOP`/`RIDER`                                                        |                                                                                                                                 |
-| subject_id               | uuid                                                                       | shop id or rider_profile id                                                                                                     |
-| user_id                  | uuid fk                                                                    |                                                                                                                                 |
-| status                   | enum `DRAFT`,`SUBMITTED`,`UNDER_REVIEW`,`NEEDS_INFO`,`APPROVED`,`REJECTED` |                                                                                                                                 |
-| cnic_enc                 | bytea                                                                      | AES-GCM encrypted CNIC number                                                                                                   |
-| cnic_hmac                | bytea                                                                      | HMAC-SHA256(cnic) — **unique per subject_type among APPROVED** (one CNIC → one shop / one rider); also checked against ban list |
-| full_name_on_cnic        | text                                                                       |                                                                                                                                 |
-| date_of_birth            | date                                                                       | riders must be 18+                                                                                                              |
-| reviewer_admin_id        | uuid                                                                       |                                                                                                                                 |
-| decision_reason          | text                                                                       | shown to user when rejected / needs info                                                                                        |
-| submitted_at, decided_at | timestamptz                                                                |                                                                                                                                 |
-| version                  | int                                                                        | resubmissions create a new row; previous kept for history                                                                       |
+| column                          | type                                                                       | notes                                                                                                                                                                                                    |
+| ------------------------------- | -------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| id                              | uuid pk                                                                    |                                                                                                                                                                                                          |
+| subject_type                    | enum `SHOP`/`RIDER`                                                        |                                                                                                                                                                                                          |
+| subject_id                      | uuid                                                                       | shop id or rider_profile id                                                                                                                                                                              |
+| user_id                         | uuid fk                                                                    |                                                                                                                                                                                                          |
+| status                          | enum `DRAFT`,`SUBMITTED`,`UNDER_REVIEW`,`NEEDS_INFO`,`APPROVED`,`REJECTED` |                                                                                                                                                                                                          |
+| cnic_enc                        | bytea                                                                      | AES-GCM encrypted CNIC number                                                                                                                                                                            |
+| cnic_hmac                       | bytea                                                                      | HMAC-SHA256(cnic) — **unique per subject_type among SUBMITTED / UNDER_REVIEW / NEEDS_INFO / APPROVED** (one CNIC → one shop / one rider; enforced under an advisory lock); also checked against ban list |
+| full_name_on_cnic               | text                                                                       |                                                                                                                                                                                                          |
+| date_of_birth                   | date                                                                       | riders must be 18+                                                                                                                                                                                       |
+| reviewer_admin_id               | uuid                                                                       |                                                                                                                                                                                                          |
+| decision_reason                 | text                                                                       | shown to user when rejected / needs info                                                                                                                                                                 |
+| decision_code, decision_details | text, jsonb                                                                | rejection reason code; needs-info item list or the ticked approval checklist (D-049)                                                                                                                     |
+| claimed_at                      | timestamptz                                                                | reviewer's claim; lapses after 30 min without a decision (D-052)                                                                                                                                         |
+| submitted_at, decided_at        | timestamptz                                                                |                                                                                                                                                                                                          |
+| version                         | int                                                                        | a re-application after rejection creates a new row (attempt n+1); NEEDS_INFO fixes stay on the same row                                                                                                  |
 
 **verification_documents** — `id`, `request_id`, `doc_type` enum
 (`CNIC_FRONT`,`CNIC_BACK`,`SELFIE`,`SELFIE_WITH_CNIC`,`SHOP_FRONT`,`DRIVING_LICENSE`,`VEHICLE_REGISTRATION`,`VEHICLE_PHOTO`,`GUARANTOR_CNIC`,`OTHER`),
@@ -177,7 +179,7 @@ Index `(entity_type, entity_id)`, `(actor_id, created_at)`.
 | is_restricted                | bool                                 | needs admin approval (medicines, gas cylinders...) |
 | is_active, sort_order        |                                      |                                                    |
 
-**category_keywords** — `id`, `category_id`, `term` (normalised lowercase), `lang` (`en`,`ur`,`roman`), `weight smallint`.
+**category_keywords** — `id`, `category_id`, `term` (lowercase, stored as written — spelling folding happens when matching, D-049), `lang` (`en`,`ur`,`roman`), `weight smallint`.
 GIN trigram index on `term`. Seeded from `packages/category-seed`, grows from admin corrections.
 
 **search_synonyms** — `id`, `group_id`, `term` (normalised), `lang`. GIN trigram on `term`. e.g. group {sugar, cheeni, چینی}.
@@ -185,6 +187,8 @@ GIN trigram index on `term`. Seeded from `packages/category-seed`, grows from ad
 **category_suggestion_cache** — `normalised_text` pk, `suggestions jsonb`, `source` (`KEYWORD`,`LLM`), `created_at`. 90-day TTL.
 
 **category_suggestion_log** — `id`, `shop_id`, `product_id null`, `input_text`, `suggested_ids uuid[]`, `chosen_id`, `source`, `created_at`. Feeds the learning loop.
+
+**keyword_candidates** (M2, D-049) — `id`, `category_id`, `term`, `source` (`OVERRIDE` = shopkeepers chose this category for these words; `RECATEGORISE` = staff moved a product), `hits`, `status` (`PENDING`,`APPROVED`,`REJECTED`), `decided_by`, `decided_at`. Unique (`category_id`, `term`). Staff approve candidates into `category_keywords`.
 
 **master_products** (global product templates shopkeepers pick from)
 `id`, `category_id`, `name_en`, `name_ur`, `name_roman`, `brand`, `unit_label` ("1 kg", "500 ml"),
@@ -210,6 +214,8 @@ GIN trigram index on `term`. Seeded from `packages/category-seed`, grows from ad
 | size_class                           | enum                                                                  | default from category                                    |
 | weight_grams                         | int null                                                              |                                                          |
 | status                               | enum `DRAFT`,`PENDING_REVIEW`,`ACTIVE`,`REJECTED`,`HIDDEN`,`ARCHIVED` | restricted categories & flagged items → `PENDING_REVIEW` |
+| moderation_note                      | text null                                                             | why staff rejected it (shown to the shop) — D-049        |
+| flag_reason, flagged_at              | text null, timestamptz null                                           | e.g. `PRICE_OUTLIER`: listed but queued for a staff look |
 | category_source                      | enum `SHOPKEEPER`,`SUGGESTED`,`MASTER`,`ADMIN`                        | to measure suggester quality                             |
 | search_tsv                           | tsvector generated (name + name_ur + category names)                  | GIN                                                      |
 | rating_avg, rating_count, sold_count |                                                                       | denormalised                                             |

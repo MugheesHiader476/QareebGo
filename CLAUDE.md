@@ -20,13 +20,21 @@ which tells you which plan docs to read for the task and the rules to follow.
 
 ## Current state (update this section as milestones land)
 
-- **M0 Foundation and M1 Backend & accounts done** (tasks 0.1–1.10), plus the post-M1 bug fixes (D-041–D-044); 255 tests.
+- **M0, M1 done; M2 Catalog & shop onboarding built** (tasks 2.1–2.9; 2.10 starter set), waiting for the owner's
+  check (Urdu category names, real-phone test of the shop wizard and Add product). Launch district: Jhang (D-046).
   - `apps/api`: NestJS 12 (ESM) + Prisma 7 + PostGIS. Phone OTP login, rotating tokens, AuthGuard (@Public,
     @RequireCap, @AdminOnly), photo uploads, staff login (password + TOTP), audit log, districts/addresses,
     outbox + BullMQ worker. Full schema (~45 tables) in `apps/api/prisma`. Tests run against the TEST database.
-  - `apps/admin`: staff panel — login + 2-step code, dashboard, audit log; other sections are placeholders.
-  - `apps/mobile`: Expo SDK 58 app — onboarding (language → phone → code → name → location) and Buyer/Shop/Rider
-    tab shells; runs in Expo Go (development build arrives in M3). Styling = StyleSheet + design tokens (D-031).
+  - Catalog (M2): category tree + keywords from `packages/category-seed` (seed/export), public tree with ETag,
+    master products, category suggester (keyword scorer in `packages/shared`, optional Claude fallback —
+    `LLM_PROVIDER=anthropic`), shop onboarding & KYC (CNIC encrypted + HMAC), staff verification with
+    watermarked photo views, shop products with moderation (restricted categories, prohibited words, price flags).
+  - `apps/admin`: staff panel — login + 2-step code, dashboard, audit log, Verification (queue/claim/decide),
+    Catalog (categories, suggested words, master products + CSV import, product review).
+  - `apps/mobile`: Expo SDK 58 app — onboarding (language → phone → code → name → location), Buyer/Shop/Rider
+    tabs, "Open your shop" wizard + status screen, shop Products tab + Add product; runs in Expo Go
+    (development build arrives in M3). Styling = StyleSheet + design tokens (D-031). Photo uploads need the API
+    worker running (it checks and cleans each photo).
   - `packages/shared` (rules + Zod contracts), `packages/api-client` (typed client on the contracts),
     `packages/design-tokens`, `packages/brand`, `packages/config`.
   - `apps/web` is only the old demo / design reference until task 3.2; task 6.4 turns it into the
@@ -70,7 +78,9 @@ pnpm infra:up / infra:check / infra:down       # Postgres+PostGIS, Redis, RustFS
 
 pnpm --filter @qareebgo/api keys:generate      # first time: fills apps/api/.env with local secrets
 pnpm --filter @qareebgo/api db:migrate         # apply/create migrations (local DB) · db:deploy in CI/prod
-pnpm --filter @qareebgo/api db:seed            # settings, launch district, pricing, ledger accounts, super admin
+pnpm --filter @qareebgo/api db:seed            # settings, Jhang district, pricing, ledger accounts, categories, starter catalog, super admin
+pnpm --filter @qareebgo/api categories:export  # write the DB category tree back to packages/category-seed (each release)
+pnpm --filter @qareebgo/api area:add-test -- --lat <lat> --lng <lng> --km 3   # DEV ONLY: test service area where you are (--remove)
 pnpm --filter @qareebgo/api build && pnpm --filter @qareebgo/api start   # API on :4000 (docs at /docs)
 pnpm --filter @qareebgo/api worker             # background worker (after build)
 pnpm --filter @qareebgo/admin dev              # staff panel on http://127.0.0.1:3100

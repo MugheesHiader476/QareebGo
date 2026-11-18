@@ -4,8 +4,20 @@
  */
 import { AdminModule } from './admin/admin.module.js';
 import { AuthModule } from './auth/auth.module.js';
+import { CatalogModule } from './catalog/catalog.module.js';
 import { FilesModule } from './files/files.module.js';
 import { GeoModule } from './geo/geo.module.js';
 import { HealthModule } from './health/health.controller.js';
+import { ProductsModule } from './products/products.module.js';
+import { ShopsModule } from './shops/shops.module.js';
 
-export const FEATURE_MODULES = [HealthModule, AuthModule, FilesModule, AdminModule, GeoModule];
+export const FEATURE_MODULES = [
+	HealthModule,
+	AuthModule,
+	FilesModule,
+	AdminModule,
+	GeoModule,
+	CatalogModule,
+	ShopsModule,
+	ProductsModule,
+];

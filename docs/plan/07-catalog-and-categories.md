@@ -17,7 +17,7 @@ the tree; the app **suggests** the category and the shopkeeper only confirms.
 | #   | Department (EN / UR)                          | Level-2 examples                                                                                                                    | Default size |
 | --- | --------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- | ------------ |
 | 1   | Grocery / کریانہ                              | Flour & rice, Pulses, Oil & ghee, Sugar/salt/spices, Tea & drinks, Biscuits & snacks, Packaged food, Dry fruits                     | S–M          |
-| 2   | Fresh food / تازہ اشیاء                       | Vegetables, Fruits, Dairy & eggs, Bakery, Meat & poultry (restricted)                                                               | S–M          |
+| 2   | Fresh food / تازہ اشیاء                       | Vegetables, Fruits, Dairy & eggs, Bakery                                                                                            | S–M          |
 | 3   | Household / گھریلو سامان                      | Cleaning & detergents, Kitchenware, Crockery, Plastic items, **Sewing & tailoring (needles, thread, buttons)**                      | S            |
 | 4   | Personal care / ذاتی نگہداشت                  | Soap & shampoo, Cosmetics, Baby care, Hair care                                                                                     | S            |
 | 5   | Health / صحت                                  | OTC & first aid (restricted), Medical devices                                                                                       | S            |
@@ -27,14 +27,15 @@ the tree; the app **suggests** the category and the shopkeeper only confirms.
 | 9   | Furniture / فرنیچر                            | Charpai, Chairs, Tables, Beds, Cupboards                                                                                            | L–XL         |
 | 10  | Hardware & building / ہارڈویئر اور تعمیرات    | Tools, Electrical, Sanitary, Paint, Cement & steel (XL), Pipes                                                                      | S–XL         |
 | 11  | Agriculture / زراعت                           | Seeds, Fertiliser (50 kg bags → L), Pesticides (restricted), Farm tools, Irrigation                                                 | M–XL         |
-| 12  | Livestock / مویشی                             | Animal feed (wanda, khal), Veterinary (restricted), Poultry supplies                                                                | L            |
+| 12  | Livestock / مویشی                             | Animal feed (wanda, khal), Poultry supplies                                                                                         | L            |
 | 13  | Stationery & school / اسٹیشنری                | Notebooks, Books, Bags, Uniforms                                                                                                    | S            |
 | 14  | Kids & toys / بچوں کی چیزیں                   | Toys, Prams                                                                                                                         | S–M          |
 | 15  | Bike & auto / بائیک اور گاڑی                  | Spare parts, Tyres, Oil & lubricants, Helmets                                                                                       | S–M          |
-| 16  | Gas & fuel / گیس                              | LPG cylinders (restricted, BIKE not allowed)                                                                                        | L            |
-| 17  | Other / دیگر                                  | Catch-all; items here are reviewed weekly to grow the tree                                                                          | M            |
+| 16  | Other / دیگر                                  | Catch-all; items here are reviewed weekly to grow the tree                                                                          | M            |
 
 The full leaf list (~150 leaves) and keyword dictionary are produced in roadmap task 2.1.
+
+**Not sold on QareebGo at all (owner, Q-09 → D-045):** LPG / gas cylinders, meat & poultry, veterinary medicines. These have no category, and their words are on the prohibited list, so such products are blocked.
 
 ### Size classes → vehicles
 
@@ -85,7 +86,9 @@ Pure SQL with `pg_trgm` + small TS reranker. Must answer in < 50 ms.
 
 Used only when the deterministic steps are unsure (expected < 20 % of new names).
 
-- Model: the smallest/cheapest current Claude model — look up the model id and SDK usage with the `claude-api` skill at implementation time; do not hard-code from memory.
+- Model: the smallest/cheapest current Claude model — `claude-haiku-5-5` at M2 time (env `LLM_MODEL`; looked up with the `claude-api` skill), effort `low`, structured JSON output, cached system prompt. Off unless `LLM_PROVIDER=anthropic` + `ANTHROPIC_API_KEY` (D-051).
+- The model sees leaf categories as short codes (`C1…C154`); codes are mapped back and every id is checked against the active allow-list.
+- Asked only when the keyword scorer is unsure: confidence = match strength × share of the typed words it recognised, threshold 0.33 (≈ 5 % of typical inputs in the test set).
 - Input: normalised product name (≤ 120 chars) + optional description (≤ 200 chars), phone numbers/URLs stripped. The leaf list (id, EN, UR names) goes in the cached system prompt.
 - Output: structured JSON `{ "suggestions": [{ "categoryId": "...", "confidence": 0-1 }] }` (max 3), parsed with Zod.
 - **Validation:** every `categoryId` must exist in the active leaf allow-list, otherwise dropped. The model has no tools, no secrets, no user data, and its output is never rendered as HTML or executed — a prompt-injection attempt in a product name can at worst produce a wrong suggestion that the shopkeeper still has to confirm and that moderation can fix.
@@ -103,11 +106,13 @@ Used only when the deterministic steps are unsure (expected < 20 % of new names)
 
 Pre-loaded common branded items (flour brands, oil, tea, soap, detergents, cold drinks, mobile accessories, fertiliser brands...) with photo, unit and category. Shopkeeper searches/scans → sets **price & stock only**. This is the single biggest win for speed and catalog quality; target 1,500 items at launch (sourced by the ops team from distributors; images must be own photos or licensed).
 
+**Import format (M2):** CSV with a header row — `categorySlug` (leaf slug, required), `nameEn` (required), `nameUr`, `nameRoman`, `brand`, `unitLabel`, `barcode` (8–14 digits; a row with a known barcode updates that item), `sizeClass` (S/M/L/XL, default = category), `weightGrams`. Save from Excel as "CSV UTF-8". Import in the admin panel → Catalog → Master products; rows with errors are skipped and listed. A 129-item starter set (no barcodes — add them from the packs, never guess) is in `packages/category-seed/master-products.starter.csv` and is loaded by `db:seed`. Photos for master items: staff photo upload is a follow-up (D-053).
+
 ## 3. Moderation
 
 | Rule                                                                                     | Action                                                 |
 | ---------------------------------------------------------------------------------------- | ------------------------------------------------------ |
-| Category `is_restricted` (medicine, pesticides, LPG, meat, veterinary)                   | `PENDING_REVIEW`; shop may need extra licence document |
+| Category `is_restricted` (medicine & first aid, pesticides)                              | `PENDING_REVIEW`; shop may need extra licence document |
 | Prohibited keyword list (weapons, drugs, counterfeit, adult, wildlife...) in EN/UR/Roman | Block with message                                     |
 | Price outlier (> 5× or < 0.2× median for same master product)                            | Flag for review, still listed                          |
 | Reports by buyers                                                                        | Review queue                                           |

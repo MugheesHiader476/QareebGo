@@ -1,0 +1,130 @@
+categorySlug,nameEn,nameUr,nameRoman,brand,unitLabel,barcode,sizeClass,weightGrams
+atta,Sunridge Chakki Atta 10kg,سن رج چکی آٹا 10 کلو,Sunridge chakki atta,Sunridge,10 kg,,,10000
+atta,Fauji Fine Atta 10kg,فوجی فائن آٹا 10 کلو,Fauji fine atta,Fauji,10 kg,,,10000
+atta,Bake Parlor Chakki Atta 5kg,بیک پارلر چکی آٹا 5 کلو,Bake Parlor atta,Bake Parlor,5 kg,,,5000
+rice,Guard Basmati Rice 5kg,گارڈ باسمتی چاول 5 کلو,Guard basmati chawal,Guard,5 kg,,,5000
+rice,Falak Extreme Basmati Rice 1kg,فلک باسمتی چاول 1 کلو,Falak basmati chawal,Falak,1 kg,,,1000
+rice,Sella Rice 1kg (loose),سیلا چاول 1 کلو,Sela chawal,,1 kg,,,1000
+besan-maida-suji,Besan 1kg,بیسن 1 کلو,Besan,,1 kg,,,1000
+besan-maida-suji,Maida 1kg,میدہ 1 کلو,Maida,,1 kg,,,1000
+besan-maida-suji,Suji 500g,سوجی 500 گرام,Suji,,500 g,,,500
+daal,Masoor Daal 1kg,دال مسور 1 کلو,Masoor daal,,1 kg,,,1000
+daal,Moong Daal 1kg,دال مونگ 1 کلو,Moong daal,,1 kg,,,1000
+daal,Daal Chana 1kg,دال چنا 1 کلو,Daal chana,,1 kg,,,1000
+daal,Mash Daal 1kg,دال ماش 1 کلو,Mash daal,,1 kg,,,1000
+chana-beans,White Chickpeas (Kabli Chana) 1kg,سفید چنے 1 کلو,Safaid chanay,,1 kg,,,1000
+chana-beans,Red Kidney Beans 500g,لال لوبیا 500 گرام,Lal lobia,,500 g,,,500
+cooking-oil,Dalda Cooking Oil 1L,ڈالڈا کوکنگ آئل 1 لیٹر,Dalda cooking oil,Dalda,1 litre,,,920
+cooking-oil,Dalda Cooking Oil 5L,ڈالڈا کوکنگ آئل 5 لیٹر,Dalda cooking oil,Dalda,5 litre,,,4600
+cooking-oil,Habib Cooking Oil 1L,حبیب کوکنگ آئل 1 لیٹر,Habib cooking oil,Habib,1 litre,,,920
+cooking-oil,Sufi Canola Oil 1L,صوفی کینولا آئل 1 لیٹر,Sufi canola oil,Sufi,1 litre,,,920
+cooking-oil,Eva Sunflower Oil 1L,ایوا سن فلاور آئل 1 لیٹر,Eva sunflower oil,Eva,1 litre,,,920
+ghee,Dalda Banaspati Ghee 1kg,ڈالڈا بناسپتی گھی 1 کلو,Dalda banaspati ghee,Dalda,1 kg,,,1000
+ghee,Habib Banaspati Ghee 1kg,حبیب بناسپتی گھی 1 کلو,Habib banaspati ghee,Habib,1 kg,,,1000
+ghee,Kisan Banaspati Ghee 2.5kg,کسان بناسپتی گھی 2.5 کلو,Kisan ghee,Kisan,2.5 kg,,,2500
+sugar,Sugar 1kg (loose),چینی 1 کلو,Cheeni,,1 kg,,,1000
+sugar,Desi Gur 1kg,دیسی گڑ 1 کلو,Desi gur,,1 kg,,,1000
+salt,National Iodized Salt 800g,نیشنل آیوڈین نمک 800 گرام,National namak,National,800 g,,,800
+salt,Pink Himalayan Salt 800g,گلابی نمک 800 گرام,Pink namak,,800 g,,,800
+spices,Shan Red Chilli Powder 200g,شان لال مرچ پاؤڈر 200 گرام,Shan lal mirch,Shan,200 g,,,200
+spices,National Haldi Powder 200g,نیشنل ہلدی پاؤڈر 200 گرام,National haldi,National,200 g,,,200
+spices,Shan Coriander Powder 200g,شان دھنیا پاؤڈر 200 گرام,Shan dhania,Shan,200 g,,,200
+spices,Zeera (Cumin) 100g,زیرہ 100 گرام,Zeera,,100 g,,,100
+packet-masala,Shan Biryani Masala 60g,شان بریانی مصالحہ,Shan biryani masala,Shan,60 g,,,60
+packet-masala,Shan Karahi Masala 50g,شان کڑاہی مصالحہ,Shan karahi masala,Shan,50 g,,,50
+packet-masala,National Nihari Masala 60g,نیشنل نہاری مصالحہ,National nihari masala,National,60 g,,,60
+tea,Tapal Danedar 950g,ٹپال دانے دار 950 گرام,Tapal danedar,Tapal,950 g,,,950
+tea,Tapal Danedar 190g,ٹپال دانے دار 190 گرام,Tapal danedar,Tapal,190 g,,,190
+tea,Lipton Yellow Label 190g,لپٹن یلو لیبل 190 گرام,Lipton chai,Lipton,190 g,,,190
+tea,Vital Tea 900g,وائٹل چائے 900 گرام,Vital chai,Vital,900 g,,,900
+tea,Supreme Tea 950g,سپریم چائے 950 گرام,Supreme chai,Brooke Bond,950 g,,,950
+cold-drinks-juices,Pepsi 1.5L,پیپسی 1.5 لیٹر,Pepsi botal,Pepsi,1.5 litre,,,1600
+cold-drinks-juices,Coca-Cola 1.5L,کوکا کولا 1.5 لیٹر,Coke botal,Coca-Cola,1.5 litre,,,1600
+cold-drinks-juices,Sprite 1.5L,اسپرائٹ 1.5 لیٹر,Sprite botal,Sprite,1.5 litre,,,1600
+cold-drinks-juices,Rooh Afza 800ml,روح افزا 800 ملی لیٹر,Rooh afza,Hamdard,800 ml,,,950
+cold-drinks-juices,Tang Orange 500g,ٹینگ اورنج 500 گرام,Tang,Tang,500 g,,,500
+mineral-water,Nestle Pure Life 1.5L,نیسلے پیور لائف 1.5 لیٹر,Nestle pani,Nestle,1.5 litre,,,1550
+mineral-water,Aquafina 1.5L,ایکوافینا 1.5 لیٹر,Aquafina pani,Aquafina,1.5 litre,,,1550
+milk-powder,Nido Milk Powder 390g,نیڈو دودھ پاؤڈر 390 گرام,Nido,Nestle,390 g,,,390
+milk-powder,Everyday Tea Whitener 375g,ایوری ڈے 375 گرام,Everyday,Nestle,375 g,,,375
+milk-powder,Tarang Tea Whitener 1L,ترنگ 1 لیٹر,Tarang,Engro,1 litre,,,1030
+biscuits-rusk,Peek Freans Sooper Family Pack,سوپر بسکٹ فیملی پیک,Sooper biscuit,Peek Freans,family pack,,,230
+biscuits-rusk,LU Prince Chocolate Biscuits,پرنس بسکٹ,Prince biscuit,LU,ticky pack,,,80
+biscuits-rusk,LU Gala Biscuits,گالا بسکٹ,Gala biscuit,LU,ticky pack,,,80
+biscuits-rusk,Rusk 300g,رس 300 گرام,Rus,,300 g,,,300
+chips-nimko,Lay's Masala Chips,لیز مصالحہ چپس,Lays masala,Lay's,large,,,70
+chips-nimko,Kurkure Chutney Chaska,کرکرے چٹنی چسکا,Kurkure,Kurkure,large,,,70
+chips-nimko,Mix Nimko 250g,مکس نمکو 250 گرام,Nimko,,250 g,,,250
+sweets-chocolates,Cadbury Dairy Milk 56g,کیڈبری ڈیری ملک,Dairy milk chocolate,Cadbury,56 g,,,56
+noodles-pasta,Maggi Masala Noodles,میگی مصالحہ نوڈلز,Maggi noodles,Nestle,single pack,,,65
+noodles-pasta,Knorr Chicken Noodles,نار چکن نوڈلز,Knorr noodles,Knorr,single pack,,,66
+noodles-pasta,Bake Parlor Macaroni 400g,بیک پارلر میکرونی 400 گرام,Macaroni,Bake Parlor,400 g,,,400
+sauces-pickles-jams,National Tomato Ketchup 800g,نیشنل ٹماٹو کیچپ 800 گرام,National ketchup,National,800 g,,,800
+sauces-pickles-jams,Shangrila Tomato Ketchup 800g,شنگریلا کیچپ 800 گرام,Shangrila ketchup,Shangrila,800 g,,,800
+sauces-pickles-jams,National Mixed Pickle 1kg,نیشنل مکس اچار 1 کلو,National achar,National,1 kg,,,1000
+sauces-pickles-jams,Mitchell's Mixed Fruit Jam 450g,مچلز جام 450 گرام,Mitchells jam,Mitchell's,450 g,,,450
+desserts-baking,Rafhan Custard Vanilla 300g,رفحان کسٹرڈ 300 گرام,Rafhan custard,Rafhan,300 g,,,300
+desserts-baking,Rafhan Jelly Strawberry 80g,رفحان جیلی 80 گرام,Rafhan jelly,Rafhan,80 g,,,80
+dry-fruits-nuts,Almonds 250g,بادام 250 گرام,Badam,,250 g,,,250
+dates,Ajwa Dates 500g,عجوہ کھجور 500 گرام,Ajwa khajoor,,500 g,,,500
+milk,Olper's Milk 1L,اولپرز دودھ 1 لیٹر,Olpers doodh,Olper's,1 litre,,,1030
+milk,Nestle Milkpak 1L,نیسلے ملک پیک 1 لیٹر,Milkpak,Nestle,1 litre,,,1030
+milk,Haleeb Milk 1L,حلیب دودھ 1 لیٹر,Haleeb doodh,Haleeb,1 litre,,,1030
+yogurt-butter-cheese,Nurpur Butter 200g,نورپور مکھن 200 گرام,Nurpur makhan,Nurpur,200 g,,,200
+yogurt-butter-cheese,Nestle Dahi 400g,نیسلے دہی 400 گرام,Nestle dahi,Nestle,400 g,,,400
+eggs,Eggs (1 dozen),انڈے ایک درجن,Anday,,12 pcs,,,700
+bread-buns,Dawn Bread Large,ڈان ڈبل روٹی بڑی,Dawn bread,Dawn,large,,,500
+detergent,Surf Excel 1kg,سرف ایکسل 1 کلو,Surf excel,Surf Excel,1 kg,,,1000
+detergent,Ariel 1kg,ایریل 1 کلو,Ariel,Ariel,1 kg,,,1000
+detergent,Bonus Tristar 1kg,بونس ٹرائی اسٹار 1 کلو,Bonus,Bonus,1 kg,,,1000
+detergent,Brite Washing Powder 1kg,برائٹ واشنگ پاؤڈر 1 کلو,Brite,Brite,1 kg,,,1000
+dishwash,Lemon Max Bar,لیمن میکس بار,Lemon max,Max,bar,,,230
+dishwash,Lemon Max Liquid 475ml,لیمن میکس لیکوئڈ,Lemon max liquid,Max,475 ml,,,500
+floor-toilet-cleaners,Harpic Toilet Cleaner 500ml,ہارپک 500 ملی لیٹر,Harpic,Harpic,500 ml,,,550
+floor-toilet-cleaners,Phenyl 1L,فینائل 1 لیٹر,Phenyl,,1 litre,,,1000
+mosquito-repellents,Mortein Coil (10 coils),مورٹین کوائل,Mortein coil,Mortein,10 coils,,,150
+mosquito-repellents,Kingtox Spray 375ml,کنگ ٹاکس اسپرے,Kingtox spray,Kingtox,375 ml,,,350
+matches-candles,Matchbox (10 pack),ماچس 10 ڈبیاں,Machis,,10 boxes,,,120
+tissues-foil-bags,Rose Petal Tissue Box,روز پیٹل ٹشو,Rose petal tissue,Rose Petal,box,,,200
+bath-soap,Lux Soap 150g,لکس صابن,Lux sabun,Lux,150 g,,,150
+bath-soap,Safeguard Soap 130g,سیف گارڈ صابن,Safeguard sabun,Safeguard,130 g,,,130
+bath-soap,Lifebuoy Soap 130g,لائف بوائے صابن,Lifebuoy sabun,Lifebuoy,130 g,,,130
+bath-soap,Dettol Soap 115g,ڈیٹول صابن,Dettol sabun,Dettol,115 g,,,115
+shampoo,Sunsilk Shampoo 360ml,سن سلک شیمپو,Sunsilk shampoo,Sunsilk,360 ml,,,380
+shampoo,Head & Shoulders 360ml,ہیڈ اینڈ شولڈرز شیمپو,Head and shoulders,Head & Shoulders,360 ml,,,380
+shampoo,Pantene Shampoo 360ml,پینٹین شیمپو,Pantene,Pantene,360 ml,,,380
+toothpaste-brush,Colgate Toothpaste 150g,کولگیٹ ٹوتھ پیسٹ,Colgate,Colgate,150 g,,,150
+toothpaste-brush,Sensodyne Toothpaste 100g,سینسوڈائن ٹوتھ پیسٹ,Sensodyne,Sensodyne,100 g,,,100
+creams-lotions,Glow & Lovely 50g,گلو اینڈ لولی کریم,Glow and lovely,Glow & Lovely,50 g,,,50
+creams-lotions,Vaseline Lotion 200ml,ویزلین لوشن,Vaseline lotion,Vaseline,200 ml,,,210
+hair-oil,Parachute Coconut Oil 200ml,پیراشوٹ ناریل تیل,Parachute tel,Parachute,200 ml,,,200
+hair-oil,Dabur Amla Hair Oil 200ml,ڈابر آملہ تیل,Dabur amla,Dabur,200 ml,,,200
+shaving,Treet Blades (10),ٹریٹ بلیڈ,Treet blade,Treet,10 pcs,,,50
+shaving,Gillette Razor,جیلیٹ ریزر,Gillette,Gillette,1 pc,,,30
+diapers,Pampers Size 4 (Large),پیمپر سائز 4,Pampers,Pampers,pack,,,1000
+diapers,Molfix Diapers Large,مولفکس ڈائپر لارج,Molfix,Molfix,pack,,,1000
+baby-milk-food,Nestle Cerelac Wheat 175g,سیریلیک گندم,Cerelac,Nestle,175 g,,,175
+baby-toiletries,Johnson's Baby Powder 200g,جانسن بے بی پاؤڈر,Johnson powder,Johnson's,200 g,,,200
+sanitary-pads,Always Ultra Thin,آلویز پیڈز,Always,Always,pack,,,150
+otc-medicines,Panadol 500mg (strip of 10),پیناڈول 500 ملی گرام,Panadol,GSK,10 tablets,,,15
+otc-medicines,ORS Sachet,او آر ایس,ORS,,1 sachet,,,30
+first-aid,Crepe Bandage 4 inch,کریپ پٹی 4 انچ,Crepe patti,,1 roll,,,60
+chargers-cables,Type-C Fast Charger,ٹائپ سی فاسٹ چارجر,Type c charger,,1 pc,,,120
+chargers-cables,USB Type-C Data Cable 1m,ٹائپ سی ڈیٹا کیبل,Data cable,,1 m,,,40
+cells,Eveready AA Pencil Cells (4),ایوریڈی پنسل سیل,Eveready cell,Eveready,4 pcs,,,90
+led-bulbs-tubes,Philips LED Bulb 12W,فلپس ایل ای ڈی بلب 12 واٹ,Philips bulb,Philips,1 pc,,,80
+ceiling-fans,GFC Ceiling Fan 56 inch,جی ایف سی چھت کا پنکھا,GFC pankha,GFC,1 pc,,,6500
+pedestal-wall-fans,Pak Fan Pedestal Fan,پاک فین اسٹینڈ پنکھا,Pak fan stand,Pak Fan,1 pc,,,9000
+irons,Philips Dry Iron,فلپس استری,Philips istri,Philips,1 pc,,,1000
+cement,Lucky Cement 50kg,لکی سیمنٹ 50 کلو,Lucky cement,Lucky,50 kg,,,50000
+cement,Bestway Cement 50kg,بیسٹ وے سیمنٹ 50 کلو,Bestway cement,Bestway,50 kg,,,50000
+fertiliser,Engro Urea 50kg,اینگرو یوریا 50 کلو,Engro urea,Engro,50 kg,,,50000
+fertiliser,Sona Urea 50kg,سونا یوریا 50 کلو,Sona urea,Fauji,50 kg,,,50000
+fertiliser,DAP 50kg,ڈی اے پی 50 کلو,DAP khaad,,50 kg,,,50000
+wanda,Cattle Feed (Wanda) 40kg,ونڈا 40 کلو,Wanda,,40 kg,,,40000
+poultry-feed,Layer Feed 50kg,لیئر فیڈ 50 کلو,Layer feed,,50 kg,,,50000
+notebooks-copies,Register 200 Pages,رجسٹر 200 صفحات,Register,,200 pages,,,400
+pens-pencils,Dollar Ball Pen (10),ڈالر بال پین 10,Dollar pen,Dollar,10 pcs,,,80
+engine-oil,Shell Advance 4T 1L,شیل ایڈوانس 1 لیٹر,Shell advance,Shell,1 litre,,,900
+engine-oil,ZIC 4T Engine Oil 1L,زک انجن آئل 1 لیٹر,ZIC oil,ZIC,1 litre,,,900
+bike-spare-parts,Spark Plug (Honda CD70),پلگ ہنڈا 70,Plug honda 70,,1 pc,,,50

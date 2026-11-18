@@ -203,7 +203,18 @@ export function AccountScreen({ mode }: { mode: Mode }) {
 				<AppText color={colors.ink.muted}>
 					{t(sheet === 'shop' ? 'account.openShopBody' : 'account.becomeRiderBody')}
 				</AppText>
-				{__DEV__ && sheet ? (
+				{sheet === 'shop' ? (
+					<Button
+						testID="open-shop"
+						icon="storefront"
+						title={t('account.openShop')}
+						onPress={() => {
+							setSheet(null);
+							router.push('/shop-onboarding');
+						}}
+					/>
+				) : null}
+				{__DEV__ && sheet === 'rider' ? (
 					// Development builds only: look at the empty shop/rider screens before those milestones exist.
 					<Button
 						kind="secondary"

@@ -21,9 +21,12 @@
 		"db:seed": "tsx --env-file-if-exists=.env prisma/seed.ts",
 		"db:studio": "prisma studio",
 		"keys:generate": "tsx scripts/generate-dev-keys.ts",
-		"openapi": "tsx --env-file-if-exists=.env scripts/export-openapi.ts"
+		"openapi": "tsx --env-file-if-exists=.env scripts/export-openapi.ts",
+		"categories:export": "tsx --env-file-if-exists=.env scripts/export-categories.ts",
+		"area:add-test": "tsx --env-file-if-exists=.env scripts/add-test-area.ts"
 	},
 	"dependencies": {
+		"@anthropic-ai/sdk": "1.5.0",
 		"@aws-sdk/client-s3": "3.1169.0",
 		"@aws-sdk/s3-request-presigner": "3.1169.0",
 		"@nestjs/common": "12.5.0",
@@ -32,6 +35,7 @@
 		"@nestjs/swagger": "12.1.2",
 		"@prisma/adapter-pg": "7.10.1",
 		"@prisma/client": "7.10.1",
+		"@qareebgo/category-seed": "workspace:*",
 		"@qareebgo/shared": "workspace:*",
 		"argon2": "0.45.2",
 		"bullmq": "6.7.6",

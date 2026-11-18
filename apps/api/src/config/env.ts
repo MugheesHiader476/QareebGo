@@ -77,7 +77,11 @@ const envSchema = z
 		PUSH_PROVIDER: z.enum(['console']).default('console'),
 		MAIL_PROVIDER: z.enum(['smtp', 'console']).default('console'),
 		SMTP_URL: z.string().optional(),
-		LLM_PROVIDER: z.enum(['none']).default('none'),
+		/** Category-suggestion AI fallback (docs/plan/07 §2.3). `none` = deterministic steps only. */
+		LLM_PROVIDER: z.enum(['none', 'anthropic']).default('none'),
+		/** Smallest/cheapest current Claude model, per the plan; change only with an owner decision. */
+		LLM_MODEL: z.string().min(1).default('claude-haiku-5-5'),
+		ANTHROPIC_API_KEY: z.string().optional(),
 
 		SEED_SUPER_ADMIN_EMAIL: z.email().optional(),
 		SEED_SUPER_ADMIN_PASSWORD: z.string().optional(),
@@ -85,6 +89,13 @@ const envSchema = z
 		SENTRY_DSN: z.string().optional(),
 	})
 	.superRefine((env, ctx) => {
+		if (env.LLM_PROVIDER === 'anthropic' && !env.ANTHROPIC_API_KEY) {
+			ctx.addIssue({
+				code: 'custom',
+				path: ['ANTHROPIC_API_KEY'],
+				message: 'is required when LLM_PROVIDER=anthropic',
+			});
+		}
 		const key = Buffer.from(env.DATA_ENCRYPTION_KEY, 'base64');
 		if (key.length !== 32) {
 			ctx.addIssue({

@@ -295,3 +295,208 @@ describe('api client', () => {
 		await expect(api.geo.districts()).rejects.toMatchObject({ status: 502, code: 'HTTP_502' });
 	});
 });
+
+describe('api client: shop and products (M2)', () => {
+	const id = '01a1dd00-0000-7000-8000-000000000009';
+	const product = {
+		id,
+		name: 'Dalda 1L',
+		nameUr: null,
+		description: null,
+		unitLabel: '1 litre',
+		pricePaisa: 60_000,
+		compareAtPaisa: null,
+		stockMode: 'TOGGLE',
+		inStock: true,
+		stockQty: null,
+		sizeClass: 'M',
+		weightGrams: null,
+		status: 'ACTIVE',
+		moderationNote: null,
+		flagged: false,
+		categoryId: id,
+		categoryPath: 'grocery.oil-ghee.cooking-oil',
+		categoryNameEn: 'Cooking oil',
+		categoryNameUr: 'کوکنگ آئل',
+		masterProductId: null,
+		images: [],
+		createdAt: '2026-11-18T10:00:00.000Z',
+		updatedAt: '2026-11-18T10:00:00.000Z',
+	};
+
+	it('validates a product before sending and parses the reply', async () => {
+		const fetchMock = vi.fn().mockResolvedValue(json(201, product));
+		const api = createApiClient({
+			baseUrl: 'http://x/v1',
+			tokens: memoryStore(tokens(1)),
+			fetch: fetchMock,
+		});
+		expect(() => api.products.create({ name: 'Dalda', categoryId: id, pricePaisa: 10 })).toThrow();
+		const created = await api.products.create({
+			name: 'Dalda 1L',
+			categoryId: id,
+			pricePaisa: 60_000,
+		});
+		expect(created.pricePaisa).toBe(60_000);
+		const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+		expect(String(url)).toBe('http://x/v1/shop/products');
+		expect(init.method).toBe('POST');
+	});
+
+	it('normalises the CNIC before sending; category tree needs no login', async () => {
+		const fetchMock = vi
+			.fn()
+			.mockResolvedValueOnce(json(200, { shop: null, verification: null }))
+			.mockResolvedValueOnce(json(200, { version: '1', items: [] }));
+		const api = createApiClient({
+			baseUrl: 'http://x/v1',
+			tokens: memoryStore(tokens(1)),
+			fetch: fetchMock,
+		});
+		await api.shop.update({ cnic: '35202-1234567-3' });
+		const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+		expect(JSON.parse(String(init.body))).toEqual({ cnic: '3520212345673' });
+		await api.catalog.categories('01a1dd00-0000-7000-8000-000000000002');
+		const [url, init2] = fetchMock.mock.calls[1] as [string, RequestInit];
+		expect(String(url)).toContain('/categories?districtId=');
+		expect((init2.headers as Record<string, string>).Authorization).toBeUndefined();
+	});
+});
+
+describe('api client: every M2 call hits the right endpoint', () => {
+	const id = '01a1dd00-0000-7000-8000-000000000009';
+	const shopReply = { shop: null, verification: null };
+	const file = {
+		id,
+		purpose: 'KYC',
+		status: 'READY',
+		url: null,
+		variants: null,
+		width: 1,
+		height: 1,
+		rejectReason: null,
+	};
+	const page = { items: [], nextCursor: null };
+	const suggestion = { suggestionId: id, source: 'NONE', masterProduct: null, suggestions: [] };
+
+	const cases: [
+		string,
+		(api: ReturnType<typeof createApiClient>) => Promise<unknown>,
+		string,
+		string,
+		unknown,
+	][] = [
+		[
+			'files.uploadUrl',
+			(a) => a.files.uploadUrl({ purpose: 'KYC', mime: 'image/jpeg', sizeBytes: 10 }),
+			'POST',
+			'/files/upload-url',
+			{ fileId: id, url: 'http://s/x', method: 'PUT', headers: {}, expiresInSec: 300 },
+		],
+		['files.complete', (a) => a.files.complete(id), 'POST', `/files/${id}/complete`, file],
+		['files.get', (a) => a.files.get(id), 'GET', `/files/${id}`, file],
+		[
+			'catalog.masterProducts',
+			(a) => a.catalog.masterProducts({ q: 'tapal' }),
+			'GET',
+			'/catalog/master-products?q=tapal',
+			page,
+		],
+		[
+			'catalog.suggestCategory',
+			(a) => a.catalog.suggestCategory({ text: 'cheeni' }),
+			'POST',
+			'/catalog/suggest-category',
+			suggestion,
+		],
+		['shop.get', (a) => a.shop.get(), 'GET', '/shop', shopReply],
+		[
+			'shop.start',
+			(a) =>
+				a.shop.start({
+					name: 'Ali Store',
+					shopType: 'GROCERY',
+					landmarkText: 'Near masjid',
+					lat: 31.27,
+					lng: 72.31,
+				}),
+			'POST',
+			'/shop/onboarding',
+			shopReply,
+		],
+		[
+			'shop.attachDocument',
+			(a) => a.shop.attachDocument({ docType: 'CNIC_FRONT', fileId: id }),
+			'PUT',
+			'/shop/onboarding/documents',
+			shopReply,
+		],
+		['shop.submit', (a) => a.shop.submit(), 'POST', '/shop/onboarding/submit', shopReply],
+		['shop.reapply', (a) => a.shop.reapply(), 'POST', '/shop/onboarding/reapply', shopReply],
+		[
+			'products.list',
+			(a) => a.products.list({ status: 'ACTIVE' }),
+			'GET',
+			'/shop/products?status=ACTIVE',
+			page,
+		],
+		[
+			'products.setStock',
+			(a) => a.products.setStock([{ id, inStock: false }]),
+			'POST',
+			'/shop/products/bulk-stock',
+			{ updated: 1 },
+		],
+		['products.archive', (a) => a.products.archive(id), 'DELETE', `/shop/products/${id}`, null],
+	];
+
+	it.each(cases)('%s', async (_name, call, method, path, reply) => {
+		const fetchMock = vi.fn().mockResolvedValue(json(reply === null ? 204 : 200, reply));
+		const api = createApiClient({
+			baseUrl: 'http://x/v1',
+			tokens: memoryStore(tokens(1)),
+			fetch: fetchMock,
+		});
+		await call(api);
+		const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+		expect(String(url)).toBe(`http://x/v1${path}`);
+		expect(init.method).toBe(method);
+	});
+
+	it('products.get and products.update parse the product', async () => {
+		const product = {
+			id,
+			name: 'Dalda 1L',
+			nameUr: null,
+			description: null,
+			unitLabel: null,
+			pricePaisa: 60_000,
+			compareAtPaisa: null,
+			stockMode: 'TOGGLE',
+			inStock: true,
+			stockQty: null,
+			sizeClass: 'M',
+			weightGrams: null,
+			status: 'ACTIVE',
+			moderationNote: null,
+			flagged: false,
+			categoryId: id,
+			categoryPath: 'a.b.c',
+			categoryNameEn: 'Oil',
+			categoryNameUr: 'تیل',
+			masterProductId: null,
+			images: [],
+			createdAt: '2026-11-18T10:00:00.000Z',
+			updatedAt: '2026-11-18T10:00:00.000Z',
+		};
+		const fetchMock = vi.fn().mockImplementation(async () => json(200, product));
+		const api = createApiClient({
+			baseUrl: 'http://x/v1',
+			tokens: memoryStore(tokens(1)),
+			fetch: fetchMock,
+		});
+		expect((await api.products.get(id)).name).toBe('Dalda 1L');
+		expect((await api.products.update(id, { pricePaisa: 61_000 })).id).toBe(id);
+		expect(() => api.products.update(id, {})).toThrow();
+	});
+});

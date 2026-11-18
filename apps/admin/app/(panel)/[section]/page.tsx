@@ -28,8 +28,14 @@ export default async function ComingSoon({ params }: { params: Promise<{ section
 			</span>
 			<h1 className="mt-4 text-2xl font-bold text-ink-strong">{item.label}</h1>
 			<p className="mt-2 text-ink-muted">
-				This section is built in milestone <strong className="text-ink">{item.milestone}</strong> of
-				the roadmap.
+				{item.milestone?.startsWith('M') ? (
+					<>
+						This section is built in milestone{' '}
+						<strong className="text-ink">{item.milestone}</strong> of the roadmap.
+					</>
+				) : (
+					'This section is not scheduled in the roadmap yet.'
+				)}
 			</p>
 			<Link
 				href="/"

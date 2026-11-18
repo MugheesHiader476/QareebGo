@@ -113,3 +113,21 @@ describe('delivery status rules', () => {
 		}
 	});
 });
+
+describe('verification machine', () => {
+	it('lets the owner submit and resubmit, and only staff decide', async () => {
+		const { verificationMachine, VERIFICATION_EDITABLE } = await import('./verification');
+		expect(verificationMachine.can('DRAFT', 'SUBMITTED', 'SHOP')).toBe(true);
+		expect(verificationMachine.can('SUBMITTED', 'APPROVED', 'ADMIN')).toBe(false); // claim first
+		expect(verificationMachine.next('UNDER_REVIEW', 'ADMIN').sort()).toEqual([
+			'APPROVED',
+			'NEEDS_INFO',
+			'REJECTED',
+		]);
+		expect(verificationMachine.can('UNDER_REVIEW', 'APPROVED', 'SHOP')).toBe(false);
+		expect(verificationMachine.can('NEEDS_INFO', 'SUBMITTED', 'SHOP')).toBe(true);
+		expect(verificationMachine.can('REJECTED', 'DRAFT', 'SHOP')).toBe(true);
+		expect(verificationMachine.isTerminal('APPROVED')).toBe(true);
+		expect(VERIFICATION_EDITABLE).toEqual(['DRAFT', 'NEEDS_INFO']);
+	});
+});

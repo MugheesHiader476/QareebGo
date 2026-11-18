@@ -144,6 +144,12 @@ enum ProductStatus {
   ARCHIVED
 }
 
+enum KeywordCandidateStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
 enum StockMode {
   TOGGLE
   TRACKED
@@ -574,6 +580,9 @@ model VerificationRequest {
   reviewerAdminId String?             @map("reviewer_admin_id") @db.Uuid
   claimedAt       DateTime?           @map("claimed_at") @db.Timestamptz(6)
   decisionReason  String?             @map("decision_reason")
+  /// Reason code (reject), item list (needs-info) or ticked checklist (approve) — docs/plan/05 §4.1.
+  decisionCode    String?             @map("decision_code")
+  decisionDetails Json?               @map("decision_details")
   submittedAt     DateTime?           @map("submitted_at") @db.Timestamptz(6)
   decidedAt       DateTime?           @map("decided_at") @db.Timestamptz(6)
   version         Int                 @default(1)
@@ -716,9 +725,10 @@ model Category {
   createdAt        DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt        DateTime      @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  parent         Category?         @relation("CategoryTree", fields: [parentId], references: [id])
-  children       Category[]        @relation("CategoryTree")
+  parent         Category?          @relation("CategoryTree", fields: [parentId], references: [id])
+  children       Category[]         @relation("CategoryTree")
   keywords       CategoryKeyword[]
+  candidates     KeywordCandidate[]
   masterProducts MasterProduct[]
   products       Product[]
 
@@ -775,6 +785,27 @@ model CategorySuggestionLog {
   @@map("category_suggestion_log")
 }
 
+/// Learning loop (docs/plan/07 §2.4): words shopkeepers typed for a category they then chose,
+/// or product names an admin re-categorised. Staff approve them into category_keywords.
+model KeywordCandidate {
+  id         String                 @id @default(uuid(7)) @db.Uuid
+  categoryId String                 @map("category_id") @db.Uuid
+  term       String
+  source     String
+  hits       Int                    @default(1)
+  status     KeywordCandidateStatus @default(PENDING)
+  decidedBy  String?                @map("decided_by") @db.Uuid
+  decidedAt  DateTime?              @map("decided_at") @db.Timestamptz(6)
+  createdAt  DateTime               @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt  DateTime               @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  category Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+
+  @@unique([categoryId, term])
+  @@index([status, hits])
+  @@map("keyword_candidates")
+}
+
 model MasterProduct {
   id                 String                   @id @default(uuid(7)) @db.Uuid
   categoryId         String                   @map("category_id") @db.Uuid
@@ -818,6 +849,11 @@ model Product {
   sizeClass       SizeClass                @default(M) @map("size_class")
   weightGrams     Int?                     @map("weight_grams")
   status          ProductStatus            @default(DRAFT)
+  /// Why staff rejected or hid it (shown to the shopkeeper).
+  moderationNote  String?                  @map("moderation_note")
+  /// Set when automatic checks want a human look while the product stays listed (price outlier).
+  flagReason      String?                  @map("flag_reason")
+  flaggedAt       DateTime?                @map("flagged_at") @db.Timestamptz(6)
   categorySource  CategorySource           @default(SHOPKEEPER) @map("category_source")
   searchTsv       Unsupported("tsvector")? @default(dbgenerated()) @map("search_tsv")
   ratingAvg       Decimal                  @default(0) @map("rating_avg") @db.Decimal(2, 1)
@@ -835,6 +871,7 @@ model Product {
   orderItems    OrderItem[]
 
   @@index([shopId, status])
+  @@index([flaggedAt])
   @@index([districtId, categoryId, status])
   @@index([searchTsv], type: Gin)
   @@index([name(ops: raw("gin_trgm_ops"))], type: Gin, map: "products_name_trgm_idx")

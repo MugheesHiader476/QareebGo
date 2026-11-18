@@ -1,0 +1,1754 @@
+[
+	{
+		"text": "Sunridge Chakki Atta 10kg",
+		"expected": "atta"
+	},
+	{
+		"text": "Fauji fine atta 20 kilo",
+		"expected": "atta"
+	},
+	{
+		"text": "گندم آٹا 5 کلو",
+		"expected": "atta"
+	},
+	{
+		"text": "chakki ka ata 10 kg",
+		"expected": "atta"
+	},
+	{
+		"text": "Guard Basmati Rice 5kg",
+		"expected": "rice"
+	},
+	{
+		"text": "sela chawal 1 kilo",
+		"expected": "rice"
+	},
+	{
+		"text": "باسمتی چاول",
+		"expected": "rice"
+	},
+	{
+		"text": "Falak super kernel rice",
+		"expected": "rice"
+	},
+	{
+		"text": "besan 1kg",
+		"expected": "besan-maida-suji"
+	},
+	{
+		"text": "maida 2 kg",
+		"expected": "besan-maida-suji"
+	},
+	{
+		"text": "سوجی آدھا کلو",
+		"expected": "besan-maida-suji"
+	},
+	{
+		"text": "corn flour 500g",
+		"expected": "besan-maida-suji"
+	},
+	{
+		"text": "masoor ki daal 1kg",
+		"expected": "daal"
+	},
+	{
+		"text": "moong dal",
+		"expected": "daal"
+	},
+	{
+		"text": "دال ماش",
+		"expected": "daal"
+	},
+	{
+		"text": "daal chana 2 kilo",
+		"expected": "daal"
+	},
+	{
+		"text": "safaid chanay 1kg",
+		"expected": "chana-beans"
+	},
+	{
+		"text": "kala chana",
+		"expected": "chana-beans"
+	},
+	{
+		"text": "red kidney beans 500g",
+		"expected": "chana-beans"
+	},
+	{
+		"text": "Dalda cooking oil 1 litre",
+		"expected": "cooking-oil"
+	},
+	{
+		"text": "Habib canola oil 5 ltr",
+		"expected": "cooking-oil"
+	},
+	{
+		"text": "sunflower oil pouch",
+		"expected": "cooking-oil"
+	},
+	{
+		"text": "کوکنگ آئل 3 لیٹر",
+		"expected": "cooking-oil"
+	},
+	{
+		"text": "Dalda banaspati ghee 1kg",
+		"expected": "ghee"
+	},
+	{
+		"text": "desi ghee 1 kg",
+		"expected": "ghee"
+	},
+	{
+		"text": "Kisan ghee 2.5kg tin",
+		"expected": "ghee"
+	},
+	{
+		"text": "بناسپتی گھی",
+		"expected": "ghee"
+	},
+	{
+		"text": "cheeni 5 kg",
+		"expected": "sugar"
+	},
+	{
+		"text": "چینی ایک کلو",
+		"expected": "sugar"
+	},
+	{
+		"text": "desi gur 1 kg",
+		"expected": "sugar"
+	},
+	{
+		"text": "brown sugar 500g",
+		"expected": "sugar"
+	},
+	{
+		"text": "National iodized salt 800g",
+		"expected": "salt"
+	},
+	{
+		"text": "pink himalayan salt",
+		"expected": "salt"
+	},
+	{
+		"text": "namak",
+		"expected": "salt"
+	},
+	{
+		"text": "Shan red chilli powder 200g",
+		"expected": "spices"
+	},
+	{
+		"text": "haldi 100 gram",
+		"expected": "spices"
+	},
+	{
+		"text": "zeera 50g",
+		"expected": "spices"
+	},
+	{
+		"text": "گرم مصالحہ",
+		"expected": "spices"
+	},
+	{
+		"text": "Shan biryani masala",
+		"expected": "packet-masala"
+	},
+	{
+		"text": "National karahi masala 50g",
+		"expected": "packet-masala"
+	},
+	{
+		"text": "nihari masala packet",
+		"expected": "packet-masala"
+	},
+	{
+		"text": "Tapal Danedar 950g",
+		"expected": "tea"
+	},
+	{
+		"text": "Lipton yellow label tea bags",
+		"expected": "tea"
+	},
+	{
+		"text": "green tea 25 bags",
+		"expected": "tea"
+	},
+	{
+		"text": "چائے کی پتی آدھا کلو",
+		"expected": "tea"
+	},
+	{
+		"text": "Pepsi 1.5 litre",
+		"expected": "cold-drinks-juices"
+	},
+	{
+		"text": "Coca Cola can 250ml",
+		"expected": "cold-drinks-juices"
+	},
+	{
+		"text": "Rooh Afza 800ml",
+		"expected": "cold-drinks-juices"
+	},
+	{
+		"text": "Nestle fruita vitals juice 1L",
+		"expected": "cold-drinks-juices"
+	},
+	{
+		"text": "Nestle Pure Life 1.5L",
+		"expected": "mineral-water"
+	},
+	{
+		"text": "Aquafina water 500ml pack of 12",
+		"expected": "mineral-water"
+	},
+	{
+		"text": "pani ki botal",
+		"expected": "mineral-water"
+	},
+	{
+		"text": "Nido milk powder 390g",
+		"expected": "milk-powder"
+	},
+	{
+		"text": "Tarang tea whitener 1 litre",
+		"expected": "milk-powder"
+	},
+	{
+		"text": "everyday milk powder",
+		"expected": "milk-powder"
+	},
+	{
+		"text": "Sooper biscuit family pack",
+		"expected": "biscuits-rusk"
+	},
+	{
+		"text": "Peek Freans rusk",
+		"expected": "biscuits-rusk"
+	},
+	{
+		"text": "بسکٹ",
+		"expected": "biscuits-rusk"
+	},
+	{
+		"text": "gala biscuits",
+		"expected": "biscuits-rusk"
+	},
+	{
+		"text": "Lays masala chips",
+		"expected": "chips-nimko"
+	},
+	{
+		"text": "Kurkure chutney chaska",
+		"expected": "chips-nimko"
+	},
+	{
+		"text": "mix nimko 250g",
+		"expected": "chips-nimko"
+	},
+	{
+		"text": "Cadbury Dairy Milk 56g",
+		"expected": "sweets-chocolates"
+	},
+	{
+		"text": "Candyland jelly sweets",
+		"expected": "sweets-chocolates"
+	},
+	{
+		"text": "toffee jar",
+		"expected": "sweets-chocolates"
+	},
+	{
+		"text": "Maggi masala noodles",
+		"expected": "noodles-pasta"
+	},
+	{
+		"text": "Bake parlor macaroni 400g",
+		"expected": "noodles-pasta"
+	},
+	{
+		"text": "sivaiyan 150g",
+		"expected": "noodles-pasta"
+	},
+	{
+		"text": "Knorr chicken noodles",
+		"expected": "noodles-pasta"
+	},
+	{
+		"text": "National ketchup 800g",
+		"expected": "sauces-pickles-jams"
+	},
+	{
+		"text": "Shezan mixed pickle",
+		"expected": "sauces-pickles-jams"
+	},
+	{
+		"text": "Mitchells mango jam",
+		"expected": "sauces-pickles-jams"
+	},
+	{
+		"text": "shehad 250g",
+		"expected": "sauces-pickles-jams"
+	},
+	{
+		"text": "Rafhan custard vanilla",
+		"expected": "desserts-baking"
+	},
+	{
+		"text": "jelly strawberry",
+		"expected": "desserts-baking"
+	},
+	{
+		"text": "baking powder",
+		"expected": "desserts-baking"
+	},
+	{
+		"text": "corn flakes 500g",
+		"expected": "desserts-baking"
+	},
+	{
+		"text": "badam 250 gram",
+		"expected": "dry-fruits-nuts"
+	},
+	{
+		"text": "kaju 500g",
+		"expected": "dry-fruits-nuts"
+	},
+	{
+		"text": "akhrot giri",
+		"expected": "dry-fruits-nuts"
+	},
+	{
+		"text": "mungphali 1kg",
+		"expected": "dry-fruits-nuts"
+	},
+	{
+		"text": "Ajwa dates 1kg",
+		"expected": "dates"
+	},
+	{
+		"text": "khajoor 500g",
+		"expected": "dates"
+	},
+	{
+		"text": "چھوہارے",
+		"expected": "dates"
+	},
+	{
+		"text": "aloo 5 kg",
+		"expected": "potato-onion-garlic"
+	},
+	{
+		"text": "pyaz 1 kilo",
+		"expected": "potato-onion-garlic"
+	},
+	{
+		"text": "lehsan 250g",
+		"expected": "potato-onion-garlic"
+	},
+	{
+		"text": "ادرک",
+		"expected": "potato-onion-garlic"
+	},
+	{
+		"text": "tamatar 1kg",
+		"expected": "fresh-vegetables"
+	},
+	{
+		"text": "bhindi",
+		"expected": "fresh-vegetables"
+	},
+	{
+		"text": "gobhi phool",
+		"expected": "fresh-vegetables"
+	},
+	{
+		"text": "گاجر",
+		"expected": "fresh-vegetables"
+	},
+	{
+		"text": "palak 1 gaddi",
+		"expected": "greens-herbs"
+	},
+	{
+		"text": "podina",
+		"expected": "greens-herbs"
+	},
+	{
+		"text": "hari mirch 250g",
+		"expected": "greens-herbs"
+	},
+	{
+		"text": "lemon 1 dozen",
+		"expected": "greens-herbs"
+	},
+	{
+		"text": "kela 1 darjan",
+		"expected": "fresh-fruits"
+	},
+	{
+		"text": "kinnow 1 dozen",
+		"expected": "fresh-fruits"
+	},
+	{
+		"text": "سیب",
+		"expected": "fresh-fruits"
+	},
+	{
+		"text": "aam chaunsa 5kg",
+		"expected": "fresh-fruits"
+	},
+	{
+		"text": "Olpers milk 1 litre",
+		"expected": "milk"
+	},
+	{
+		"text": "Milkpak 250ml",
+		"expected": "milk"
+	},
+	{
+		"text": "taza doodh 1 kilo",
+		"expected": "milk"
+	},
+	{
+		"text": "Nurpur butter 200g",
+		"expected": "yogurt-butter-cheese"
+	},
+	{
+		"text": "dahi 1 kg",
+		"expected": "yogurt-butter-cheese"
+	},
+	{
+		"text": "Adams cheddar cheese",
+		"expected": "yogurt-butter-cheese"
+	},
+	{
+		"text": "anday 1 darjan",
+		"expected": "eggs"
+	},
+	{
+		"text": "desi anday",
+		"expected": "eggs"
+	},
+	{
+		"text": "انڈے ایک درجن",
+		"expected": "eggs"
+	},
+	{
+		"text": "Dawn bread large",
+		"expected": "bread-buns"
+	},
+	{
+		"text": "burger bun 6 pcs",
+		"expected": "bread-buns"
+	},
+	{
+		"text": "frozen paratha 5 pcs",
+		"expected": "bread-buns"
+	},
+	{
+		"text": "gulab jamun 1kg",
+		"expected": "cakes-mithai"
+	},
+	{
+		"text": "plain cake",
+		"expected": "cakes-mithai"
+	},
+	{
+		"text": "mithai dabba",
+		"expected": "cakes-mithai"
+	},
+	{
+		"text": "Surf Excel 1kg",
+		"expected": "detergent"
+	},
+	{
+		"text": "Ariel washing powder 2kg",
+		"expected": "detergent"
+	},
+	{
+		"text": "Bonus tristar",
+		"expected": "detergent"
+	},
+	{
+		"text": "کپڑے دھونے کا پاؤڈر",
+		"expected": "detergent"
+	},
+	{
+		"text": "Lemon Max bar",
+		"expected": "dishwash"
+	},
+	{
+		"text": "dishwash liquid 500ml",
+		"expected": "dishwash"
+	},
+	{
+		"text": "steel scrubber",
+		"expected": "dishwash"
+	},
+	{
+		"text": "Harpic toilet cleaner 500ml",
+		"expected": "floor-toilet-cleaners"
+	},
+	{
+		"text": "phenyl 1 litre",
+		"expected": "floor-toilet-cleaners"
+	},
+	{
+		"text": "Dettol surface cleaner",
+		"expected": "floor-toilet-cleaners"
+	},
+	{
+		"text": "jharu",
+		"expected": "brooms-mops"
+	},
+	{
+		"text": "floor wiper",
+		"expected": "brooms-mops"
+	},
+	{
+		"text": "pocha kapra",
+		"expected": "brooms-mops"
+	},
+	{
+		"text": "Mortein coil",
+		"expected": "mosquito-repellents"
+	},
+	{
+		"text": "kingtox spray",
+		"expected": "mosquito-repellents"
+	},
+	{
+		"text": "machar mar coil",
+		"expected": "mosquito-repellents"
+	},
+	{
+		"text": "pressure cooker 7 litre",
+		"expected": "cookware"
+	},
+	{
+		"text": "non stick fry pan",
+		"expected": "cookware"
+	},
+	{
+		"text": "لوہے کا توا",
+		"expected": "cookware"
+	},
+	{
+		"text": "kitchen knife set",
+		"expected": "kitchen-tools"
+	},
+	{
+		"text": "belan",
+		"expected": "kitchen-tools"
+	},
+	{
+		"text": "chamach set 6",
+		"expected": "kitchen-tools"
+	},
+	{
+		"text": "dinner set 72 pieces",
+		"expected": "crockery"
+	},
+	{
+		"text": "chai ke cup 6",
+		"expected": "crockery"
+	},
+	{
+		"text": "glass set",
+		"expected": "crockery"
+	},
+	{
+		"text": "Cello water bottle 1L",
+		"expected": "bottles-thermos"
+	},
+	{
+		"text": "thermos flask",
+		"expected": "bottles-thermos"
+	},
+	{
+		"text": "lunch box",
+		"expected": "bottles-thermos"
+	},
+	{
+		"text": "plastic balti",
+		"expected": "buckets-tubs"
+	},
+	{
+		"text": "bath tub plastic",
+		"expected": "buckets-tubs"
+	},
+	{
+		"text": "dustbin",
+		"expected": "buckets-tubs"
+	},
+	{
+		"text": "airtight containers set",
+		"expected": "storage-containers"
+	},
+	{
+		"text": "masala dabba",
+		"expected": "storage-containers"
+	},
+	{
+		"text": "silai dhaga reel",
+		"expected": "needles-thread-buttons"
+	},
+	{
+		"text": "shirt buttons",
+		"expected": "needles-thread-buttons"
+	},
+	{
+		"text": "سوئی",
+		"expected": "needles-thread-buttons"
+	},
+	{
+		"text": "zip 9 inch",
+		"expected": "laces-zips-elastic"
+	},
+	{
+		"text": "elastic band roll",
+		"expected": "laces-zips-elastic"
+	},
+	{
+		"text": "machis packet",
+		"expected": "matches-candles"
+	},
+	{
+		"text": "mom batti",
+		"expected": "matches-candles"
+	},
+	{
+		"text": "agarbatti",
+		"expected": "matches-candles"
+	},
+	{
+		"text": "Rose Petal tissue box",
+		"expected": "tissues-foil-bags"
+	},
+	{
+		"text": "aluminium foil roll",
+		"expected": "tissues-foil-bags"
+	},
+	{
+		"text": "garbage bags",
+		"expected": "tissues-foil-bags"
+	},
+	{
+		"text": "Lux soap",
+		"expected": "bath-soap"
+	},
+	{
+		"text": "Safeguard 3 pack",
+		"expected": "bath-soap"
+	},
+	{
+		"text": "Dettol handwash refill",
+		"expected": "bath-soap"
+	},
+	{
+		"text": "Sunsilk shampoo 400ml",
+		"expected": "shampoo"
+	},
+	{
+		"text": "Head & Shoulders",
+		"expected": "shampoo"
+	},
+	{
+		"text": "shampoo sachet",
+		"expected": "shampoo"
+	},
+	{
+		"text": "Colgate toothpaste 150g",
+		"expected": "toothpaste-brush"
+	},
+	{
+		"text": "toothbrush soft",
+		"expected": "toothpaste-brush"
+	},
+	{
+		"text": "miswak",
+		"expected": "toothpaste-brush"
+	},
+	{
+		"text": "lipstick red",
+		"expected": "makeup"
+	},
+	{
+		"text": "nail polish",
+		"expected": "makeup"
+	},
+	{
+		"text": "kajal pencil",
+		"expected": "makeup"
+	},
+	{
+		"text": "Fair & Lovely 50g",
+		"expected": "creams-lotions"
+	},
+	{
+		"text": "Pond's cold cream",
+		"expected": "creams-lotions"
+	},
+	{
+		"text": "Vaseline lotion",
+		"expected": "creams-lotions"
+	},
+	{
+		"text": "attar 6ml",
+		"expected": "perfumes-deodorant"
+	},
+	{
+		"text": "Rexona deodorant",
+		"expected": "perfumes-deodorant"
+	},
+	{
+		"text": "body spray",
+		"expected": "perfumes-deodorant"
+	},
+	{
+		"text": "Parachute coconut oil",
+		"expected": "hair-oil"
+	},
+	{
+		"text": "amla hair oil",
+		"expected": "hair-oil"
+	},
+	{
+		"text": "sarson ka tel",
+		"expected": "hair-oil"
+	},
+	{
+		"text": "mehndi cone",
+		"expected": "hair-colour-mehndi"
+	},
+	{
+		"text": "black hair dye",
+		"expected": "hair-colour-mehndi"
+	},
+	{
+		"text": "kala colour",
+		"expected": "hair-colour-mehndi"
+	},
+	{
+		"text": "Treet blades",
+		"expected": "shaving"
+	},
+	{
+		"text": "Gillette razor",
+		"expected": "shaving"
+	},
+	{
+		"text": "shaving foam",
+		"expected": "shaving"
+	},
+	{
+		"text": "Pampers size 4",
+		"expected": "diapers"
+	},
+	{
+		"text": "Molfix diapers large",
+		"expected": "diapers"
+	},
+	{
+		"text": "baby wipes",
+		"expected": "diapers"
+	},
+	{
+		"text": "Cerelac wheat",
+		"expected": "baby-milk-food"
+	},
+	{
+		"text": "Lactogen 1",
+		"expected": "baby-milk-food"
+	},
+	{
+		"text": "feeder bottle",
+		"expected": "baby-milk-food"
+	},
+	{
+		"text": "Johnson baby powder",
+		"expected": "baby-toiletries"
+	},
+	{
+		"text": "baby oil 100ml",
+		"expected": "baby-toiletries"
+	},
+	{
+		"text": "baby soap",
+		"expected": "baby-toiletries"
+	},
+	{
+		"text": "Always ultra",
+		"expected": "sanitary-pads"
+	},
+	{
+		"text": "butterfly pads",
+		"expected": "sanitary-pads"
+	},
+	{
+		"text": "Panadol tablets",
+		"expected": "otc-medicines"
+	},
+	{
+		"text": "cough syrup",
+		"expected": "otc-medicines"
+	},
+	{
+		"text": "ORS sachet",
+		"expected": "otc-medicines"
+	},
+	{
+		"text": "crepe bandage",
+		"expected": "first-aid"
+	},
+	{
+		"text": "Pyodine",
+		"expected": "first-aid"
+	},
+	{
+		"text": "rui ka packet",
+		"expected": "first-aid"
+	},
+	{
+		"text": "BP apparatus",
+		"expected": "bp-sugar-meters"
+	},
+	{
+		"text": "glucometer strips",
+		"expected": "bp-sugar-meters"
+	},
+	{
+		"text": "digital thermometer",
+		"expected": "thermometers-masks"
+	},
+	{
+		"text": "surgical masks box",
+		"expected": "thermometers-masks"
+	},
+	{
+		"text": "Gul Ahmed lawn 3 piece",
+		"expected": "unstitched-women"
+	},
+	{
+		"text": "khaddar suit unstitched",
+		"expected": "unstitched-women"
+	},
+	{
+		"text": "wash n wear 4 meter",
+		"expected": "unstitched-men"
+	},
+	{
+		"text": "latha",
+		"expected": "unstitched-men"
+	},
+	{
+		"text": "gents shalwar kameez",
+		"expected": "men-shalwar-kameez"
+	},
+	{
+		"text": "kurta",
+		"expected": "men-shalwar-kameez"
+	},
+	{
+		"text": "jeans pant",
+		"expected": "men-shirts-trousers"
+	},
+	{
+		"text": "polo t shirt",
+		"expected": "men-shirts-trousers"
+	},
+	{
+		"text": "banyan",
+		"expected": "undergarments"
+	},
+	{
+		"text": "socks 3 pair",
+		"expected": "undergarments"
+	},
+	{
+		"text": "abaya",
+		"expected": "women-ready-made"
+	},
+	{
+		"text": "ladies kurti",
+		"expected": "women-ready-made"
+	},
+	{
+		"text": "chooriyan",
+		"expected": "women-accessories"
+	},
+	{
+		"text": "artificial jewellery set",
+		"expected": "women-accessories"
+	},
+	{
+		"text": "baby frock",
+		"expected": "kids-clothes"
+	},
+	{
+		"text": "kids shirt",
+		"expected": "kids-clothes"
+	},
+	{
+		"text": "Servis joggers",
+		"expected": "men-shoes"
+	},
+	{
+		"text": "Peshawari chappal",
+		"expected": "men-shoes"
+	},
+	{
+		"text": "ladies sandal",
+		"expected": "women-shoes"
+	},
+	{
+		"text": "heels",
+		"expected": "women-shoes"
+	},
+	{
+		"text": "school shoes black",
+		"expected": "kids-shoes"
+	},
+	{
+		"text": "hawai chappal",
+		"expected": "slippers"
+	},
+	{
+		"text": "qainchi chappal",
+		"expected": "slippers"
+	},
+	{
+		"text": "woolen shawl",
+		"expected": "shawls-sweaters"
+	},
+	{
+		"text": "sweater gents",
+		"expected": "shawls-sweaters"
+	},
+	{
+		"text": "Infinix Hot 40",
+		"expected": "mobile-phones"
+	},
+	{
+		"text": "Nokia 105",
+		"expected": "mobile-phones"
+	},
+	{
+		"text": "Samsung A15",
+		"expected": "mobile-phones"
+	},
+	{
+		"text": "mobile back cover",
+		"expected": "mobile-accessories"
+	},
+	{
+		"text": "glass protector",
+		"expected": "mobile-accessories"
+	},
+	{
+		"text": "Type C charger",
+		"expected": "chargers-cables"
+	},
+	{
+		"text": "data cable",
+		"expected": "chargers-cables"
+	},
+	{
+		"text": "power bank 20000mAh",
+		"expected": "power-banks"
+	},
+	{
+		"text": "earbuds",
+		"expected": "earphones-speakers"
+	},
+	{
+		"text": "handsfree",
+		"expected": "earphones-speakers"
+	},
+	{
+		"text": "bluetooth speaker",
+		"expected": "earphones-speakers"
+	},
+	{
+		"text": "memory card 32GB",
+		"expected": "memory-usb"
+	},
+	{
+		"text": "USB 64GB",
+		"expected": "memory-usb"
+	},
+	{
+		"text": "pencil cell AA",
+		"expected": "cells"
+	},
+	{
+		"text": "Duracell AAA 4",
+		"expected": "cells"
+	},
+	{
+		"text": "rechargeable torch",
+		"expected": "torches-emergency"
+	},
+	{
+		"text": "emergency light",
+		"expected": "torches-emergency"
+	},
+	{
+		"text": "Philips LED bulb 12W",
+		"expected": "led-bulbs-tubes"
+	},
+	{
+		"text": "tube light 20W",
+		"expected": "led-bulbs-tubes"
+	},
+	{
+		"text": "energy saver",
+		"expected": "led-bulbs-tubes"
+	},
+	{
+		"text": "solar panel 580W",
+		"expected": "solar-panels"
+	},
+	{
+		"text": "Jinko plate",
+		"expected": "solar-panels"
+	},
+	{
+		"text": "Inverex hybrid inverter",
+		"expected": "solar-inverters"
+	},
+	{
+		"text": "MPPT charge controller",
+		"expected": "solar-inverters"
+	},
+	{
+		"text": "solar light",
+		"expected": "solar-lights-fans"
+	},
+	{
+		"text": "DC fan 12 volt",
+		"expected": "solar-lights-fans"
+	},
+	{
+		"text": "GFC ceiling fan 56",
+		"expected": "ceiling-fans"
+	},
+	{
+		"text": "Pak fan",
+		"expected": "ceiling-fans"
+	},
+	{
+		"text": "pedestal fan",
+		"expected": "pedestal-wall-fans"
+	},
+	{
+		"text": "exhaust fan",
+		"expected": "pedestal-wall-fans"
+	},
+	{
+		"text": "steam iron",
+		"expected": "irons"
+	},
+	{
+		"text": "Philips dry iron",
+		"expected": "irons"
+	},
+	{
+		"text": "Anex juicer blender",
+		"expected": "blenders-juicers"
+	},
+	{
+		"text": "chopper",
+		"expected": "blenders-juicers"
+	},
+	{
+		"text": "electric kettle",
+		"expected": "kitchen-appliances"
+	},
+	{
+		"text": "microwave oven 20L",
+		"expected": "kitchen-appliances"
+	},
+	{
+		"text": "room cooler",
+		"expected": "air-coolers"
+	},
+	{
+		"text": "Super Asia air cooler",
+		"expected": "air-coolers"
+	},
+	{
+		"text": "gas heater",
+		"expected": "heaters-geysers"
+	},
+	{
+		"text": "instant geyser",
+		"expected": "heaters-geysers"
+	},
+	{
+		"text": "Haier washing machine",
+		"expected": "washing-machines"
+	},
+	{
+		"text": "spinner",
+		"expected": "washing-machines"
+	},
+	{
+		"text": "Dawlance fridge",
+		"expected": "refrigerators"
+	},
+	{
+		"text": "deep freezer",
+		"expected": "refrigerators"
+	},
+	{
+		"text": "Ecostar 32 inch LED TV",
+		"expected": "led-tv"
+	},
+	{
+		"text": "smart TV",
+		"expected": "led-tv"
+	},
+	{
+		"text": "gas stove 2 burner",
+		"expected": "gas-stoves"
+	},
+	{
+		"text": "cooking range",
+		"expected": "gas-stoves"
+	},
+	{
+		"text": "Homage UPS 1000VA",
+		"expected": "ups"
+	},
+	{
+		"text": "voltage stabilizer",
+		"expected": "ups"
+	},
+	{
+		"text": "AGS battery 150Ah",
+		"expected": "ups-batteries"
+	},
+	{
+		"text": "lithium battery 100Ah",
+		"expected": "ups-batteries"
+	},
+	{
+		"text": "charpai",
+		"expected": "charpai"
+	},
+	{
+		"text": "lakdi ka bench",
+		"expected": "charpai"
+	},
+	{
+		"text": "plastic chair",
+		"expected": "chairs"
+	},
+	{
+		"text": "office chair",
+		"expected": "chairs"
+	},
+	{
+		"text": "dining table 6 chairs",
+		"expected": "tables"
+	},
+	{
+		"text": "study table",
+		"expected": "tables"
+	},
+	{
+		"text": "double bed set",
+		"expected": "beds"
+	},
+	{
+		"text": "wooden bed",
+		"expected": "beds"
+	},
+	{
+		"text": "steel almari",
+		"expected": "cupboards"
+	},
+	{
+		"text": "dressing table",
+		"expected": "cupboards"
+	},
+	{
+		"text": "sofa set 5 seater",
+		"expected": "sofas"
+	},
+	{
+		"text": "sofa cum bed",
+		"expected": "sofas"
+	},
+	{
+		"text": "Diamond foam mattress",
+		"expected": "mattresses"
+	},
+	{
+		"text": "takiya",
+		"expected": "mattresses"
+	},
+	{
+		"text": "bed sheet double",
+		"expected": "bedsheets-quilts"
+	},
+	{
+		"text": "razai",
+		"expected": "bedsheets-quilts"
+	},
+	{
+		"text": "kambal",
+		"expected": "bedsheets-quilts"
+	},
+	{
+		"text": "hammer",
+		"expected": "hand-tools"
+	},
+	{
+		"text": "screwdriver set",
+		"expected": "hand-tools"
+	},
+	{
+		"text": "drill machine",
+		"expected": "power-tools"
+	},
+	{
+		"text": "grinder machine",
+		"expected": "power-tools"
+	},
+	{
+		"text": "door lock",
+		"expected": "locks-hinges"
+	},
+	{
+		"text": "tala chabi",
+		"expected": "locks-hinges"
+	},
+	{
+		"text": "steel keel 2 inch",
+		"expected": "nails-screws"
+	},
+	{
+		"text": "nut bolt",
+		"expected": "nails-screws"
+	},
+	{
+		"text": "Pakistan cable 3/29",
+		"expected": "wires-cables"
+	},
+	{
+		"text": "bijli ki tar",
+		"expected": "wires-cables"
+	},
+	{
+		"text": "switch board",
+		"expected": "switches-sockets"
+	},
+	{
+		"text": "circuit breaker",
+		"expected": "switches-sockets"
+	},
+	{
+		"text": "tonti",
+		"expected": "taps-fittings"
+	},
+	{
+		"text": "muslim shower",
+		"expected": "taps-fittings"
+	},
+	{
+		"text": "wash basin",
+		"expected": "sanitary-ware"
+	},
+	{
+		"text": "pani ki tanki 500 gallon",
+		"expected": "sanitary-ware"
+	},
+	{
+		"text": "Berger emulsion paint",
+		"expected": "paints"
+	},
+	{
+		"text": "paint brush 4 inch",
+		"expected": "paints"
+	},
+	{
+		"text": "Lucky cement bag",
+		"expected": "cement"
+	},
+	{
+		"text": "DG cement",
+		"expected": "cement"
+	},
+	{
+		"text": "sarya 10mm",
+		"expected": "steel-bars"
+	},
+	{
+		"text": "girder",
+		"expected": "steel-bars"
+	},
+	{
+		"text": "eent 1000",
+		"expected": "bricks-sand"
+	},
+	{
+		"text": "bajri",
+		"expected": "bricks-sand"
+	},
+	{
+		"text": "PVC pipe 4 inch",
+		"expected": "pipes"
+	},
+	{
+		"text": "GI pipe",
+		"expected": "pipes"
+	},
+	{
+		"text": "gandum ka beej",
+		"expected": "crop-seeds"
+	},
+	{
+		"text": "kapas beej",
+		"expected": "crop-seeds"
+	},
+	{
+		"text": "tomato seeds packet",
+		"expected": "vegetable-seeds"
+	},
+	{
+		"text": "Engro urea",
+		"expected": "fertiliser"
+	},
+	{
+		"text": "DAP bag",
+		"expected": "fertiliser"
+	},
+	{
+		"text": "pesticide spray",
+		"expected": "pesticides"
+	},
+	{
+		"text": "weedicide",
+		"expected": "pesticides"
+	},
+	{
+		"text": "kassi",
+		"expected": "hand-farm-tools"
+	},
+	{
+		"text": "daranti",
+		"expected": "hand-farm-tools"
+	},
+	{
+		"text": "spray machine",
+		"expected": "sprayers"
+	},
+	{
+		"text": "battery sprayer",
+		"expected": "sprayers"
+	},
+	{
+		"text": "rubber pipe 50 feet",
+		"expected": "irrigation-pipes"
+	},
+	{
+		"text": "drip irrigation kit",
+		"expected": "irrigation-pipes"
+	},
+	{
+		"text": "pani ki motor 1hp",
+		"expected": "water-pumps"
+	},
+	{
+		"text": "submersible pump",
+		"expected": "water-pumps"
+	},
+	{
+		"text": "wanda 40kg",
+		"expected": "wanda"
+	},
+	{
+		"text": "cattle feed",
+		"expected": "wanda"
+	},
+	{
+		"text": "khal 50kg",
+		"expected": "khal-choker"
+	},
+	{
+		"text": "choker",
+		"expected": "khal-choker"
+	},
+	{
+		"text": "murghi dana",
+		"expected": "poultry-feed"
+	},
+	{
+		"text": "layer feed 50kg",
+		"expected": "poultry-feed"
+	},
+	{
+		"text": "poultry feeder",
+		"expected": "poultry-equipment"
+	},
+	{
+		"text": "murghi ka pinjra",
+		"expected": "poultry-equipment"
+	},
+	{
+		"text": "janwar ki rassi",
+		"expected": "animal-ropes-accessories"
+	},
+	{
+		"text": "gaye ki ghanti",
+		"expected": "animal-ropes-accessories"
+	},
+	{
+		"text": "register 200 pages",
+		"expected": "notebooks-copies"
+	},
+	{
+		"text": "kapi",
+		"expected": "notebooks-copies"
+	},
+	{
+		"text": "Quran Pak",
+		"expected": "books"
+	},
+	{
+		"text": "class 5 books",
+		"expected": "books"
+	},
+	{
+		"text": "Dollar ball pen",
+		"expected": "pens-pencils"
+	},
+	{
+		"text": "pencil box",
+		"expected": "school-bags"
+	},
+	{
+		"text": "school bag",
+		"expected": "school-bags"
+	},
+	{
+		"text": "school uniform",
+		"expected": "school-uniforms"
+	},
+	{
+		"text": "geometry box",
+		"expected": "geometry-art"
+	},
+	{
+		"text": "water colours",
+		"expected": "geometry-art"
+	},
+	{
+		"text": "A4 paper rim",
+		"expected": "paper-files"
+	},
+	{
+		"text": "stapler",
+		"expected": "paper-files"
+	},
+	{
+		"text": "remote control car",
+		"expected": "toys"
+	},
+	{
+		"text": "gudiya",
+		"expected": "toys"
+	},
+	{
+		"text": "cricket bat",
+		"expected": "sports-games"
+	},
+	{
+		"text": "tape ball",
+		"expected": "sports-games"
+	},
+	{
+		"text": "ludo",
+		"expected": "sports-games"
+	},
+	{
+		"text": "baby walker",
+		"expected": "prams-walkers"
+	},
+	{
+		"text": "pram",
+		"expected": "prams-walkers"
+	},
+	{
+		"text": "tricycle",
+		"expected": "kids-cycles"
+	},
+	{
+		"text": "bachon ki cycle",
+		"expected": "kids-cycles"
+	},
+	{
+		"text": "Honda 70 chain set",
+		"expected": "bike-spare-parts"
+	},
+	{
+		"text": "spark plug",
+		"expected": "bike-spare-parts"
+	},
+	{
+		"text": "clutch plate",
+		"expected": "bike-spare-parts"
+	},
+	{
+		"text": "Service tyre 2.75-17",
+		"expected": "tyres-tubes"
+	},
+	{
+		"text": "bike tube",
+		"expected": "tyres-tubes"
+	},
+	{
+		"text": "Shell Advance 4T 1L",
+		"expected": "engine-oil"
+	},
+	{
+		"text": "ZIC engine oil",
+		"expected": "engine-oil"
+	},
+	{
+		"text": "grease",
+		"expected": "engine-oil"
+	},
+	{
+		"text": "helmet",
+		"expected": "helmets-accessories"
+	},
+	{
+		"text": "bike cover",
+		"expected": "helmets-accessories"
+	},
+	{
+		"text": "Exide bike battery",
+		"expected": "auto-batteries"
+	},
+	{
+		"text": "car battery",
+		"expected": "auto-batteries"
+	},
+	{
+		"text": "Sohrab cycle",
+		"expected": "bicycles"
+	},
+	{
+		"text": "cycle 26 inch",
+		"expected": "bicycles"
+	},
+	{
+		"text": "misc item",
+		"expected": "other-items"
+	},
+	{
+		"text": "aata chaki wala 10kg",
+		"expected": "atta",
+		"hard": true
+	},
+	{
+		"text": "chawl basmti",
+		"expected": "rice",
+		"hard": true
+	},
+	{
+		"text": "dall masur",
+		"expected": "daal",
+		"hard": true
+	},
+	{
+		"text": "canola tel 5 liter",
+		"expected": "cooking-oil",
+		"hard": true
+	},
+	{
+		"text": "gee 1kg",
+		"expected": "ghee",
+		"hard": true
+	},
+	{
+		"text": "chinee",
+		"expected": "sugar",
+		"hard": true
+	},
+	{
+		"text": "namk",
+		"expected": "salt",
+		"hard": true
+	},
+	{
+		"text": "lal mirc powder",
+		"expected": "spices",
+		"hard": true
+	},
+	{
+		"text": "chaye patti",
+		"expected": "tea",
+		"hard": true
+	},
+	{
+		"text": "pepsi botal",
+		"expected": "cold-drinks-juices",
+		"hard": true
+	},
+	{
+		"text": "biskit",
+		"expected": "biscuits-rusk",
+		"hard": true
+	},
+	{
+		"text": "chips packet",
+		"expected": "chips-nimko",
+		"hard": true
+	},
+	{
+		"text": "chocolat",
+		"expected": "sweets-chocolates",
+		"hard": true
+	},
+	{
+		"text": "noodle",
+		"expected": "noodles-pasta",
+		"hard": true
+	},
+	{
+		"text": "ketchap",
+		"expected": "sauces-pickles-jams",
+		"hard": true
+	},
+	{
+		"text": "badaam",
+		"expected": "dry-fruits-nuts",
+		"hard": true
+	},
+	{
+		"text": "alu",
+		"expected": "potato-onion-garlic",
+		"hard": true
+	},
+	{
+		"text": "tamator",
+		"expected": "fresh-vegetables",
+		"hard": true
+	},
+	{
+		"text": "kele",
+		"expected": "fresh-fruits",
+		"hard": true
+	},
+	{
+		"text": "dudh pack",
+		"expected": "milk",
+		"hard": true
+	},
+	{
+		"text": "andey",
+		"expected": "eggs",
+		"hard": true
+	},
+	{
+		"text": "dabal roti",
+		"expected": "bread-buns",
+		"hard": true
+	},
+	{
+		"text": "sarf",
+		"expected": "detergent",
+		"hard": true
+	},
+	{
+		"text": "bartan dhonay wala sabun",
+		"expected": "dishwash",
+		"hard": true
+	},
+	{
+		"text": "jharoo",
+		"expected": "brooms-mops",
+		"hard": true
+	},
+	{
+		"text": "sabun lux",
+		"expected": "bath-soap",
+		"hard": true
+	},
+	{
+		"text": "shampo",
+		"expected": "shampoo",
+		"hard": true
+	},
+	{
+		"text": "tooth past",
+		"expected": "toothpaste-brush",
+		"hard": true
+	},
+	{
+		"text": "pamper",
+		"expected": "diapers",
+		"hard": true
+	},
+	{
+		"text": "panadol",
+		"expected": "otc-medicines",
+		"hard": true
+	},
+	{
+		"text": "lawn ka suit",
+		"expected": "unstitched-women",
+		"hard": true
+	},
+	{
+		"text": "joote",
+		"expected": "men-shoes",
+		"hard": true
+	},
+	{
+		"text": "moblie charger",
+		"expected": "chargers-cables",
+		"hard": true
+	},
+	{
+		"text": "led balb",
+		"expected": "led-bulbs-tubes",
+		"hard": true
+	},
+	{
+		"text": "solar plates",
+		"expected": "solar-panels",
+		"hard": true
+	},
+	{
+		"text": "pankha",
+		"expected": "ceiling-fans",
+		"hard": true
+	},
+	{
+		"text": "istree",
+		"expected": "irons",
+		"hard": true
+	},
+	{
+		"text": "frij",
+		"expected": "refrigerators",
+		"hard": true
+	},
+	{
+		"text": "cement ki bori",
+		"expected": "cement",
+		"hard": true
+	},
+	{
+		"text": "yuria khad",
+		"expected": "fertiliser",
+		"hard": true
+	}
+]

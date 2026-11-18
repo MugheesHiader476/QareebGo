@@ -27,3 +27,31 @@ export async function staffApi<T>(session: StaffSession, path: string): Promise<
 		throw error;
 	}
 }
+
+export type ActionResult = { ok?: boolean; error?: string; message?: string };
+
+/**
+ * Authenticated API write for server actions. Returns a plain result for the form instead of
+ * throwing, so the page can show the API's message (e.g. "Another reviewer is working on this").
+ */
+export async function staffWrite<T = unknown>(
+	path: string,
+	method: 'POST' | 'PATCH' | 'PUT' | 'DELETE',
+	body?: unknown,
+): Promise<{ data?: T; error?: string }> {
+	const session = await requireSession();
+	try {
+		return { data: await apiFetch<T>(path, { method, body, token: session.accessToken }) };
+	} catch (error) {
+		if (error instanceof ApiError && error.status === 401) redirect('/login?reason=expired');
+		if (error instanceof ApiError) {
+			const details = error.details as { missing?: string[] } | undefined;
+			return {
+				error: details?.missing
+					? `${error.message} (${details.missing.join(', ')})`
+					: error.message,
+			};
+		}
+		return { error: 'Something went wrong. Please try again.' };
+	}
+}

@@ -45,18 +45,18 @@ Legend: **Docs** = what to read first. **AC** = acceptance criteria.
 
 ## M2 — Catalog & shop onboarding
 
-- [ ] **2.1 Category tree & keyword dictionary.** Produce `packages/category-seed/categories.json` (~150 leaves, EN/UR/Roman, size class, vehicle, restricted) and keywords/synonyms (≥ 10 per leaf). Seed + admin export script.
-      Docs: 07 §1. AC: reviewed by owner (Urdu names checked by a native reader).
-- [ ] **2.2 Catalog API.** categories (cached, ETag), master products, admin CRUD for both, keyword suggestions queue.
-- [ ] **2.3 Category suggester.** Barcode → master → keyword scorer → LLM fallback with allow-list validation, cache, rate limit, cost cap (07 §2). Load the `claude-api` skill before writing the LLM adapter.
-      AC: ≥ 80 % top-3 accuracy on a 300-item labelled test set (create it), < 50 ms p95 without LLM, injection test strings never produce a non-allow-listed id.
-- [ ] **2.4 Shop onboarding & KYC API.** Draft/submit/needs-info flow, encryption of CNIC, HMAC uniqueness & ban list (05 §4).
-- [ ] **2.5 Admin verification UI.** Queue, claim, detail view with checklist, decisions, audited document views, watermark (11).
-- [ ] **2.6 Mobile: Open-your-shop wizard + status screen** (10 §3.3).
-- [ ] **2.7 Products API.** Shop product CRUD, stock modes, moderation statuses, prohibited keyword filter, price outlier flag.
-- [ ] **2.8 Mobile: shop Products tab + Add product (< 60 s flow).**
-- [ ] **2.9 Admin: category editor, master products (CSV import), moderation queue.**
-- [ ] **2.10 Master catalog content** _(ops task, parallel)_: 1,500 common items with photos.
+- [x] **2.1 Category tree & keyword dictionary.** Produce `packages/category-seed/categories.json` (~150 leaves, EN/UR/Roman, size class, vehicle, restricted) and keywords/synonyms (≥ 10 per leaf). Seed + admin export script.
+      Docs: 07 §1. AC: reviewed by owner (Urdu names checked by a native reader). _Built: 154 leaves, 2,255 words; **owner's Urdu review pending**._
+- [x] **2.2 Catalog API.** categories (cached, ETag), master products, admin CRUD for both, keyword suggestions queue.
+- [x] **2.3 Category suggester.** Barcode → master → keyword scorer → LLM fallback with allow-list validation, cache, rate limit, cost cap (07 §2). Load the `claude-api` skill before writing the LLM adapter.
+      AC: ≥ 80 % top-3 accuracy on a 300-item labelled test set (create it), < 50 ms p95 without LLM, injection test strings never produce a non-allow-listed id. _Measured: 99.3 % top-3 (428 items), p95 1.4 ms (D-051)._
+- [x] **2.4 Shop onboarding & KYC API.** Draft/submit/needs-info flow, encryption of CNIC, HMAC uniqueness & ban list (05 §4).
+- [x] **2.5 Admin verification UI.** Queue, claim, detail view with checklist, decisions, audited document views, watermark (11).
+- [x] **2.6 Mobile: Open-your-shop wizard + status screen** (10 §3.3). _Built; **owner's real-phone check pending** (needs the worker running for photo checks)._
+- [x] **2.7 Products API.** Shop product CRUD, stock modes, moderation statuses, prohibited keyword filter, price outlier flag.
+- [x] **2.8 Mobile: shop Products tab + Add product (< 60 s flow).** _Built; **owner's real-phone check pending**._
+- [x] **2.9 Admin: category editor, master products (CSV import), moderation queue.**
+- [ ] **2.10 Master catalog content** _(ops task, parallel)_: 1,500 common items with photos. _Import format + 129-item starter set done (D-053); the 1,500 items with photos and barcodes are ops work._
 
 ## M3 — Browsing & ordering
 

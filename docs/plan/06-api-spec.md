@@ -62,19 +62,21 @@ Base URL: `https://api.<domain>/v1`. JSON, UTF-8. OpenAPI is generated from code
 
 ### Shop onboarding & management
 
-| POST | `/shop/onboarding` | create draft shop + verification request |
-| PATCH | `/shop/onboarding` | update draft fields |
+| POST | `/shop/onboarding` | create draft shop + verification request — sent at the wizard's location step with name, type, landmark and GPS (D-050) |
+| PATCH | `/shop/onboarding` | update draft fields: shop details, hours, CNIC (encrypted + HMAC), name on CNIC, date of birth, payout account (only DRAFT / NEEDS_INFO) |
+| PUT | `/shop/onboarding/documents` | `{docType, fileId, capturedLat?, capturedLng?, capturedAt?}` attach / replace one KYC photo (D-050) |
+| POST | `/shop/onboarding/reapply` | after REJECTED + 7 days: new attempt (new verification row) |
 | POST | `/files/upload-url` | `{purpose, mime, sizeBytes}` → `{fileId, url, headers}` (presigned PUT) |
 | POST | `/files/:id/complete` | server verifies upload |
-| POST | `/shop/onboarding/submit` | |
+| POST | `/shop/onboarding/submit` | 422 `VERIFICATION_INCOMPLETE` (`details.missing`), `UNDERAGE`, `SHOP_PHOTO_LOCATION`; 403 `CNIC_BLOCKED`; 409 `CNIC_IN_USE` |
 | GET | `/shop` | my shop + verification status |
-| PATCH | `/shop` | open/closed, hours, auto-accept, delivery mode |
+| PATCH | `/shop` | open/closed, hours, auto-accept, delivery mode — **not built yet and not in any roadmap task** (owner to decide when; hours are also not collected in the wizard) |
 | GET | `/shop/products?status&q&cursor` | |
 | POST | `/shop/products` | create (status ACTIVE or PENDING_REVIEW) |
 | PATCH | `/shop/products/:id` | price, stock, hide |
 | POST | `/shop/products/bulk-stock` | `[{id, inStock}]` quick toggles |
 | DELETE | `/shop/products/:id` | archive |
-| POST | `/catalog/suggest-category` | `{text, lang}` → top 3 category suggestions with confidence |
+| POST | `/catalog/suggest-category` | `{text, description?, barcode?}` → `{suggestionId, source, masterProduct, suggestions[≤3]}` (approved shops; D-051) |
 | GET | `/catalog/master-products?q&barcode&categoryId` | pick a template |
 | GET | `/shop/orders?status&cursor` | |
 | POST | `/shop/orders/:id/accept` | `{prepMinutes}` |
@@ -114,17 +116,17 @@ Base URL: `https://api.<domain>/v1`. JSON, UTF-8. OpenAPI is generated from code
 
 ### Admin (`/admin/*`, admin token, permission-checked, audited)
 
-| Area           | Endpoints                                                                                                                                                                             |
-| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Verification   | `GET /admin/verifications?type&status`, `GET /admin/verifications/:id`, `POST .../:id/claim`, `POST .../:id/approve`, `.../reject`, `.../needs-info`, `GET /admin/files/:id/view-url` |
-| Users          | `GET /admin/users?q`, `POST /admin/users/:id/suspend` / `ban` / `reinstate`                                                                                                           |
-| Shops / riders | list, detail, suspend, set commission override, set tier/limits                                                                                                                       |
-| Catalog        | CRUD `/admin/categories`, `/admin/category-keywords`, `/admin/master-products`, `GET /admin/products/review-queue`, `POST /admin/products/:id/approve                                 | reject                                                                             | recategorise`                                                                                       |
-| Orders         | `GET /admin/orders?status&stuck=true`, `GET /admin/orders/:id`, `POST .../cancel`, `POST /admin/deliveries/:id/assign {riderId}`, `POST .../redispatch`                               |
-| Tickets        | list, detail, reply, resolve (with optional adjustment)                                                                                                                               |
-| Finance        | `GET /admin/cash-deposits?status`, `POST .../:id/verify                                                                                                                               | reject`, `POST /admin/payouts/generate {period}`, `POST /admin/payouts/:id/approve | mark-paid`, `GET /admin/reports/commission?from&to&districtId`, `GET /admin/reports/reconciliation` |
-| Config         | `GET/PUT /admin/settings`, CRUD commission & fee rules, districts & service areas                                                                                                     |
-| Audit          | `GET /admin/audit-logs?entity&actor`                                                                                                                                                  |
+| Area           | Endpoints                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Verification   | `GET /admin/verifications?status&districtId`, `GET /admin/verifications/:id`, `POST .../:id/claim`, `POST .../:id/approve`, `.../reject`, `.../needs-info`, `POST .../:id/reveal-cnic` (audited), `GET .../:id/documents/:documentId/image` (watermarked JPEG, audited — replaces view-url, D-048)                                                                                                                                                                                                            |
+| Users          | `GET /admin/users?q`, `POST /admin/users/:id/suspend` / `ban` / `reinstate`                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| Shops / riders | list, detail, suspend, set commission override, set tier/limits                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| Catalog        | `GET/POST /admin/categories`, `PATCH /admin/categories/:id` (switch off instead of delete), `GET /admin/categories/:id/keywords`, `POST/DELETE /admin/category-keywords`, `GET /admin/keyword-candidates`, `POST .../:id/approve` · `reject`, `GET/POST /admin/master-products`, `PATCH /admin/master-products/:id`, `POST /admin/master-products/import` (≤ 200 CSV rows per call), `GET /admin/products/review-queue?kind=pending\|flagged`, `POST /admin/products/:id/approve` · `reject` · `recategorise` |
+| Orders         | `GET /admin/orders?status&stuck=true`, `GET /admin/orders/:id`, `POST .../cancel`, `POST /admin/deliveries/:id/assign {riderId}`, `POST .../redispatch`                                                                                                                                                                                                                                                                                                                                                       |
+| Tickets        | list, detail, reply, resolve (with optional adjustment)                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| Finance        | `GET /admin/cash-deposits?status`, `POST .../:id/verify                                                                                                                                                                                                                                                                                                                                                                                                                                                       | reject`, `POST /admin/payouts/generate {period}`, `POST /admin/payouts/:id/approve | mark-paid`, `GET /admin/reports/commission?from&to&districtId`, `GET /admin/reports/reconciliation` |
+| Config         | `GET/PUT /admin/settings`, CRUD commission & fee rules, districts & service areas                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| Audit          | `GET /admin/audit-logs?entity&actor`                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 
 ### Health
 

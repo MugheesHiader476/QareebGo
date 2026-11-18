@@ -21,15 +21,19 @@ export const NAV: NavItem[] = [
 		label: 'Verification',
 		icon: 'shield',
 		permission: 'kyc.review',
-		milestone: 'M2',
 	},
-	{ href: '/users', label: 'Users', icon: 'users', permission: 'users.suspend', milestone: 'M2' },
+	{
+		href: '/users',
+		label: 'Users',
+		icon: 'users',
+		permission: 'users.suspend',
+		milestone: 'later',
+	},
 	{
 		href: '/catalog',
 		label: 'Catalog',
 		icon: 'tag',
 		permission: 'catalog.manage',
-		milestone: 'M2',
 	},
 	{ href: '/orders', label: 'Orders', icon: 'store', permission: 'orders.view', milestone: 'M3' },
 	{
