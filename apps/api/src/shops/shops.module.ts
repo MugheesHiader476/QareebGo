@@ -12,6 +12,7 @@ import {
 	myShopResponse,
 	needsInfoBody,
 	rejectVerificationBody,
+	shopSettingsBody,
 	revealCnicResponse,
 	updateOnboardingBody,
 	verificationQueuePage,
@@ -38,6 +39,19 @@ export class ShopOnboardingController {
 	@ApiContract({ summary: 'My shop and its verification status', response: myShopResponse })
 	myShop(@CurrentUser() user: AuthUser) {
 		return this.onboarding.myShop(user);
+	}
+
+	@Patch()
+	@ApiContract({
+		summary: 'Shop settings: pause orders, working hours, delivery mode, minimum order, range',
+		body: shopSettingsBody,
+		response: myShopResponse,
+	})
+	settings(
+		@CurrentUser() user: AuthUser,
+		@ZBody(shopSettingsBody) body: z.output<typeof shopSettingsBody>,
+	) {
+		return this.onboarding.updateSettings(user, body);
 	}
 
 	@Post('onboarding')

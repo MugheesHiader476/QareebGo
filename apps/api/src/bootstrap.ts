@@ -10,6 +10,7 @@ import { Logger } from 'nestjs-pino';
 import { AllExceptionsFilter } from './common/http-exception.filter.js';
 import { ENV } from './config/config.module.js';
 import { apiDocsEnabled, type Env, trustProxyHops } from './config/env.js';
+import { RealtimeService } from './realtime/realtime.service.js';
 
 export const API_PREFIX = 'v1';
 
@@ -40,6 +41,8 @@ export function configureApp(app: NestExpressApplication): INestApplication {
 		],
 	});
 	app.useGlobalFilters(new AllExceptionsFilter());
+	// Live order updates for the app (Socket.IO namespace /rt) on the same port.
+	app.get(RealtimeService).attach(app.getHttpServer());
 	app.enableShutdownHooks();
 
 	if (apiDocsEnabled(env)) {

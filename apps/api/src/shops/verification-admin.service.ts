@@ -285,7 +285,8 @@ export class VerificationAdminService {
 				status: 'APPROVED',
 				decisionDetails: { checklist: body.checklist, note: body.note ?? null },
 			});
-			await tx.shop.update({ where: { id: shop.id }, data: { status: 'ACTIVE' } });
+			// Approved shops take orders straight away, by the hours the owner sets (D-056).
+			await tx.shop.update({ where: { id: shop.id }, data: { status: 'ACTIVE', isOpen: true } });
 			await this.outbox.add(tx, {
 				aggregateType: 'shop',
 				aggregateId: shop.id,

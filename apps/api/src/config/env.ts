@@ -74,7 +74,10 @@ const envSchema = z
 
 		SMS_PROVIDER: z.enum(['console']).default('console'),
 		SMS_DAILY_BUDGET: z.coerce.number().int().min(0).default(2000),
-		PUSH_PROVIDER: z.enum(['console']).default('console'),
+		/** Push notifications: console (log only) or fcm (Firebase Cloud Messaging). */
+		PUSH_PROVIDER: z.enum(['console', 'fcm']).default('console'),
+		/** Firebase service-account JSON, base64-encoded (only for PUSH_PROVIDER=fcm). Never commit it. */
+		FIREBASE_SERVICE_ACCOUNT: z.string().optional(),
 		MAIL_PROVIDER: z.enum(['smtp', 'console']).default('console'),
 		SMTP_URL: z.string().optional(),
 		/** Category-suggestion AI fallback (docs/plan/07 §2.3). `none` = deterministic steps only. */
@@ -89,6 +92,13 @@ const envSchema = z
 		SENTRY_DSN: z.string().optional(),
 	})
 	.superRefine((env, ctx) => {
+		if (env.PUSH_PROVIDER === 'fcm' && !env.FIREBASE_SERVICE_ACCOUNT) {
+			ctx.addIssue({
+				code: 'custom',
+				path: ['FIREBASE_SERVICE_ACCOUNT'],
+				message: 'is required when PUSH_PROVIDER=fcm (base64 of the Firebase service-account JSON)',
+			});
+		}
 		if (env.LLM_PROVIDER === 'anthropic' && !env.ANTHROPIC_API_KEY) {
 			ctx.addIssue({
 				code: 'custom',

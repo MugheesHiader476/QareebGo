@@ -4,14 +4,19 @@
  */
 import { AdminModule } from './admin/admin.module.js';
 import { AuthModule } from './auth/auth.module.js';
+import { BrowseModule } from './browse/browse.module.js';
 import { CatalogModule } from './catalog/catalog.module.js';
 import { FilesModule } from './files/files.module.js';
 import { GeoModule } from './geo/geo.module.js';
 import { HealthModule } from './health/health.controller.js';
+import { NotificationsModule } from './notifications/notifications.module.js';
+import { OrdersModule } from './orders/orders.module.js';
 import { ProductsModule } from './products/products.module.js';
+import { RealtimeModule } from './realtime/realtime.module.js';
 import { ShopsModule } from './shops/shops.module.js';
 
 export const FEATURE_MODULES = [
+	RealtimeModule,
 	HealthModule,
 	AuthModule,
 	FilesModule,
@@ -20,4 +25,7 @@ export const FEATURE_MODULES = [
 	CatalogModule,
 	ShopsModule,
 	ProductsModule,
+	BrowseModule,
+	OrdersModule,
+	NotificationsModule,
 ];

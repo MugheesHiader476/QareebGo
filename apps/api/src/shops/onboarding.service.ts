@@ -17,6 +17,8 @@ import {
 	VERIFICATION_EDITABLE,
 	type attachDocumentBody,
 	type createShopBody,
+	type shopSettingsBody,
+	isShopOpenAt,
 	maskCnic,
 	normalisePkMobile,
 	type updateOnboardingBody,
@@ -301,6 +303,47 @@ export class OnboardingService {
 		return this.myShop(user);
 	}
 
+	/**
+	 * Shop settings (D-056): pause/resume orders, working hours, delivery mode, minimum order and
+	 * delivery range. Open-now = inside these hours and not paused.
+	 */
+	async updateSettings(
+		user: AuthUser,
+		body: z.output<typeof shopSettingsBody>,
+	): Promise<MyShopResponse> {
+		const shop = await findMyShop(this.prisma, user);
+		if (!shop) throw AppError.notFound('SHOP_NOT_FOUND', 'You do not have a shop yet.');
+		if (shop.status === 'SUSPENDED' || shop.status === 'CLOSED')
+			throw AppError.forbidden(
+				'SHOP_NOT_ACTIVE',
+				'Your shop is not active. Please contact support.',
+			);
+		await this.prisma.$transaction(async (tx) => {
+			await tx.shop.update({
+				where: { id: shop.id },
+				data: {
+					isOpen: body.isOpen,
+					deliveryMode: body.deliveryMode,
+					minOrderPaisa: body.minOrderPaisa === undefined ? undefined : BigInt(body.minOrderPaisa),
+					maxDeliveryKm: body.maxDeliveryKm,
+				},
+			});
+			if (body.hours) {
+				await tx.shopHours.deleteMany({ where: { shopId: shop.id } });
+				await tx.shopHours.createMany({
+					data: body.hours.map((h) => ({
+						shopId: shop.id,
+						weekday: h.weekday,
+						opensAt: h.closed ? null : h.opensAt,
+						closesAt: h.closed ? null : h.closesAt,
+						closed: h.closed,
+					})),
+				});
+			}
+		});
+		return this.myShop(user);
+	}
+
 	/** Banned CNIC → 403; CNIC on another shop's live or approved application → 409. */
 	async assertCnicFree(
 		db: Db,
@@ -438,7 +481,10 @@ export class OnboardingService {
 			districtId: shop.districtId,
 			status: shop.status,
 			isOpen: shop.isOpen,
+			isOpenNow: isShopOpenAt({ isOpen: shop.isOpen, hours }, new Date()),
 			deliveryMode: shop.deliveryMode,
+			minOrderPaisa: Number(shop.minOrderPaisa),
+			maxDeliveryKm: shop.maxDeliveryKm,
 			hours: hours.map((h) => ({
 				weekday: h.weekday,
 				opensAt: h.opensAt,

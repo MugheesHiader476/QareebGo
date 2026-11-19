@@ -1,0 +1,185 @@
+/**
+ * Event → notification matrix (docs/plan/12 §2) and live order hints (06 §3). Runs in the worker
+ * on events relayed from the outbox. Every handler is safe to run twice (NotificationsService
+ * dedupes per event + person + template; live hints are harmless).
+ */
+import { Injectable, type OnModuleInit } from '@nestjs/common';
+import { formatPKR, type NotificationKey } from '@qareebgo/shared';
+import { EventBus } from '../events/event-bus.js';
+import type { PublishedEvent } from '../events/outbox.service.js';
+import { OrdersService } from '../orders/orders.service.js';
+import { PrismaService } from '../prisma/prisma.service.js';
+import { rooms, RealtimeService } from '../realtime/realtime.service.js';
+import { NotificationsService } from './notifications.service.js';
+
+type OrderPayload = {
+	orderId: string;
+	orderNo: string;
+	shopId: string;
+	buyerUserId: string;
+	status: string;
+	actor: string;
+	reason: string | null;
+	totalPaisa: number;
+	itemsCount?: number;
+};
+
+const ORDER_EVENTS = [
+	'order.placed',
+	'order.reminder',
+	'order.confirmed',
+	'order.rejected',
+	'order.cancelled',
+	'order.ready',
+	'order.out_for_delivery',
+	'order.delivered',
+	'order.delivery_failed',
+	'order.returned',
+	'order.completed',
+];
+
+@Injectable()
+export class OrderEventsHandler implements OnModuleInit {
+	constructor(
+		private readonly bus: EventBus,
+		private readonly prisma: PrismaService,
+		private readonly notifications: NotificationsService,
+		private readonly orders: OrdersService,
+		private readonly realtime: RealtimeService,
+	) {}
+
+	onModuleInit(): void {
+		for (const type of ORDER_EVENTS) this.bus.on(type, (e) => this.onOrderEvent(e));
+		this.bus.on('shop.verification.approved', (e) =>
+			this.onVerification(e, 'verificationApproved'),
+		);
+		this.bus.on('shop.verification.rejected', (e) =>
+			this.onVerification(e, 'verificationRejected'),
+		);
+		this.bus.on('shop.verification.needs_info', (e) =>
+			this.onVerification(e, 'verificationNeedsInfo'),
+		);
+	}
+
+	private async onOrderEvent(event: PublishedEvent) {
+		const p = event.payload as OrderPayload;
+		const shop = await this.prisma.shop.findUnique({
+			where: { id: p.shopId },
+			select: { name: true, ownerUserId: true },
+		});
+		if (!shop) return;
+
+		// Live hints first: buyer, shop and the staff board refetch.
+		const hint = { orderId: p.orderId, status: p.status, at: event.occurredAt };
+		this.realtime.emit(
+			[rooms.user(p.buyerUserId), rooms.shop(p.shopId), rooms.adminOrders],
+			'order.updated',
+			hint,
+		);
+
+		const base = { orderNo: p.orderNo, shop: shop.name, total: formatPKR(p.totalPaisa) };
+		const data = { orderId: p.orderId, orderNo: p.orderNo };
+		const opts = { eventId: event.eventId, data };
+		const toBuyer = (
+			key: NotificationKey,
+			extra: Parameters<NotificationsService['notify']>[3] = opts,
+			values = {},
+		) => this.notifications.notify(p.buyerUserId, key, { ...base, ...values }, extra);
+		const toShop = (
+			key: NotificationKey,
+			extra: Parameters<NotificationsService['notify']>[3] = opts,
+		) => this.notifications.notify(shop.ownerUserId, key, base, extra);
+
+		switch (event.eventType) {
+			case 'order.placed':
+				this.realtime.emit([rooms.shop(p.shopId)], 'order.new', {
+					orderId: p.orderId,
+					orderNo: p.orderNo,
+					total: p.totalPaisa,
+					itemsCount: p.itemsCount ?? 0,
+				});
+				await this.notifications.notify(
+					shop.ownerUserId,
+					'orderPlacedShop',
+					{ ...base, count: p.itemsCount ?? 0 },
+					{
+						...opts,
+						push: 'orders',
+						smsIfNoAck: { key: 'newOrderFallback', values: { orderNo: p.orderNo } },
+					},
+				);
+				await toBuyer('orderPlacedBuyer'); // inbox only
+				return;
+			case 'order.reminder':
+				return void (await toShop('orderReminderShop', { ...opts, push: 'orders' }));
+			case 'order.confirmed': {
+				const order = await this.prisma.order.findUnique({
+					where: { id: p.orderId },
+					select: { prepMinutes: true },
+				});
+				return void (await toBuyer(
+					'orderConfirmedBuyer',
+					{ ...opts, push: 'updates' },
+					{ minutes: order?.prepMinutes ?? 15 },
+				));
+			}
+			case 'order.rejected':
+				return void (await toBuyer('orderRejectedBuyer', {
+					...opts,
+					push: 'updates',
+					sms: { key: 'orderRejected', values: { orderNo: p.orderNo } },
+				}));
+			case 'order.cancelled':
+				if (p.reason === 'SHOP_TIMEOUT') {
+					await toBuyer('orderTimeoutBuyer', {
+						...opts,
+						push: 'updates',
+						sms: { key: 'orderRejected', values: { orderNo: p.orderNo } },
+					});
+					await toShop('orderTimeoutShop', { ...opts, push: 'updates' });
+				} else if (p.actor === 'BUYER') {
+					await toShop('orderCancelledShop', { ...opts, push: 'orders' });
+				} else {
+					await toBuyer('orderCancelledBuyer', { ...opts, push: 'updates' });
+					if (p.actor === 'ADMIN') await toShop('orderCancelledShop', { ...opts, push: 'orders' });
+				}
+				return;
+			case 'order.ready':
+				return void (await toBuyer('orderReadyBuyer', { ...opts, push: 'updates' }));
+			case 'order.out_for_delivery': {
+				// The buyer needs the delivery code at the door: push + SMS (12 §2 "SMS with delivery code").
+				const code = (await this.orders.deliveryCodeFor(p.orderId)) ?? '';
+				await toBuyer(
+					'orderOutForDeliveryBuyer',
+					{ ...opts, push: 'updates', sms: { key: 'deliveryCode', values: { code } } },
+					{ code },
+				);
+				return;
+			}
+			case 'order.delivered':
+				await toBuyer('orderDeliveredBuyer', { ...opts, push: 'updates' });
+				await toShop('orderDeliveredShop', { ...opts, push: 'updates' });
+				return;
+			default:
+				return; // delivery_failed / returned / completed: live hint only for now
+		}
+	}
+
+	private async onVerification(
+		event: PublishedEvent,
+		key: 'verificationApproved' | 'verificationRejected' | 'verificationNeedsInfo',
+	) {
+		const p = event.payload as { shopId: string; userId: string };
+		await this.notifications.notify(
+			p.userId,
+			key,
+			{},
+			{
+				eventId: event.eventId,
+				push: 'updates',
+				sms: { key: 'verificationResult' },
+				data: { shopId: p.shopId },
+			},
+		);
+	}
+}

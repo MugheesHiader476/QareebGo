@@ -914,6 +914,15 @@ model Order {
   paymentMethod      PaymentMethod                          @default(COD) @map("payment_method")
   paymentStatus      PaymentStatus                          @default(PENDING) @map("payment_status")
   buyerNote          String?                                @map("buyer_note")
+  /// Minutes the shop said it needs to pack (set on accept).
+  prepMinutes        Int?                                   @map("prep_minutes") @db.SmallInt
+  /// Smallest vehicle that can carry the order, and the delivery distance used for the fee.
+  vehicleClass       VehicleClass?                          @map("vehicle_class")
+  distanceM          Int?                                   @map("distance_m")
+  /// Buyer's delivery code (AES-GCM). The buyer sees it; whoever delivers must enter it (D-057).
+  deliveryCodeEnc    Bytes?                                 @map("delivery_code_enc")
+  deliveryCodeTries  Int                                    @default(0) @map("delivery_code_tries") @db.SmallInt
+  cancelNote         String?                                @map("cancel_note")
   cancelReasonCode   String?                                @map("cancel_reason_code")
   cancelledBy        Actor?                                 @map("cancelled_by")
   idempotencyKey     String                                 @map("idempotency_key")
@@ -1383,6 +1392,8 @@ model TicketMessage {
 model Notification {
   id        String    @id @default(uuid(7)) @db.Uuid
   userId    String    @map("user_id") @db.Uuid
+  /// Event id + recipient: the same event never creates two inbox rows (handlers can run twice).
+  dedupeKey String?   @unique @map("dedupe_key")
   type      String
   title     String
   body      String

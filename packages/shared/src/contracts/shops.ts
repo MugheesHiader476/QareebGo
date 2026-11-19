@@ -164,8 +164,13 @@ export const shopView = z.object({
 	lng: z.number(),
 	districtId: z.uuid(),
 	status: ShopStatus.schema,
+	/** Owner's switch: false = orders paused. */
 	isOpen: z.boolean(),
+	/** Takes orders right now (inside working hours and not paused) — D-056. */
+	isOpenNow: z.boolean(),
 	deliveryMode: ShopDeliveryMode.schema,
+	minOrderPaisa: z.number().int(),
+	maxDeliveryKm: z.number().int(),
 	hours: z.array(
 		z.object({
 			weekday: z.number().int(),
