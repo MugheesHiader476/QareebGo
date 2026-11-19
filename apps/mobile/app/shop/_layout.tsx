@@ -7,16 +7,28 @@ import { Redirect } from 'expo-router';
 import { ActivityIndicator, View } from 'react-native';
 import { api } from '@/api';
 import { ModeTabs } from '@/components/mode';
+import { Button, Notice, Screen } from '@/components/ui';
+import { errorMessage, useLang } from '@/i18n';
 import { SHOP_QUERY } from '@/shop/queries';
 import { colors } from '@/theme';
 
 export default function ShopLayout() {
+	const { t } = useLang();
 	const shop = useQuery({ queryKey: SHOP_QUERY, queryFn: () => api.shop.get() });
 	if (shop.isPending) {
 		return (
 			<View style={{ flex: 1, justifyContent: 'center' }}>
 				<ActivityIndicator color={colors.brand[600]} />
 			</View>
+		);
+	}
+	// No internet: offer a retry instead of sending an approved shop to the sign-up screen.
+	if (shop.isError) {
+		return (
+			<Screen scroll={false} style={{ justifyContent: 'center' }}>
+				<Notice tone="problem">{errorMessage(t, shop.error)}</Notice>
+				<Button title={t('common.retry')} icon="refresh" onPress={() => void shop.refetch()} />
+			</Screen>
 		);
 	}
 	if (shop.data?.shop?.status !== 'ACTIVE') return <Redirect href="/shop-onboarding" />;

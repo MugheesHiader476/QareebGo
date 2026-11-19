@@ -105,6 +105,13 @@ describe('catalog', () => {
 			expect(slugs).toContain('grocery');
 		});
 
+		it('an unknown district is 404 (random ids cannot fill the cache)', async () => {
+			await request(t.http)
+				.get('/v1/categories?districtId=01a1dd00-0000-7000-8000-00000000dead')
+				.expect(404);
+			expect(await t.redis.client.keys('catalog:tree:*:01a1dd00*')).toEqual([]);
+		});
+
 		it('rejects unknown query fields', async () => {
 			await request(t.http).get('/v1/categories?foo=1').expect(400);
 		});

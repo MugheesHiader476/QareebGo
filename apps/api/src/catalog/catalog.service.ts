@@ -6,6 +6,7 @@ import { createHash } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
 import type { CategoryTreeResponse, CategoryView, MasterProductView } from '@qareebgo/shared';
 import { searchKey } from '@qareebgo/shared';
+import { AppError } from '../common/app-error.js';
 import { StorageService } from '../files/storage.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { RedisService } from '../redis/redis.service.js';
@@ -40,6 +41,12 @@ export class CatalogService {
 	/** The tree as JSON text + its ETag, cached per catalog version and district. */
 	async treeJson(districtId?: string): Promise<{ body: string; etag: string }> {
 		const snapshot = await this.categories.get();
+		// Only real, live districts get their own cached copy (random ids must not fill Redis).
+		if (
+			districtId &&
+			!(await this.prisma.district.count({ where: { id: districtId, isLive: true } }))
+		)
+			throw AppError.notFound('DISTRICT_NOT_FOUND', 'This district is not on QareebGo.');
 		const key = `catalog:tree:${snapshot.version}:${districtId ?? 'all'}`;
 		const cached = await this.redis.client.get(key);
 		const body = cached ?? JSON.stringify(await this.buildTree(snapshot.version, districtId));
@@ -137,12 +144,12 @@ export class CatalogService {
 		const q = searchKey(text);
 		if (!q) return [];
 		const rows = await this.prisma.$queryRaw<{ id: string; score: number }[]>`
-			SELECT id, greatest(similarity(lower(name_en), ${q}), similarity(lower(coalesce(name_roman, '')), ${q}),
+			SELECT id, greatest(similarity(name_en, ${q}), similarity(lower(coalesce(name_roman, '')), ${q}),
 			                    similarity(coalesce(name_ur, ''), ${q})) AS score
 			FROM master_products
 			WHERE is_active
 			  AND (${categoryId ?? null}::uuid IS NULL OR category_id = ${categoryId ?? null}::uuid)
-			  AND (lower(name_en) % ${q} OR lower(coalesce(name_roman, '')) % ${q} OR coalesce(name_ur, '') % ${q}
+			  AND (name_en % ${q} OR lower(coalesce(name_roman, '')) % ${q} OR coalesce(name_ur, '') % ${q}
 			       OR search_tsv @@ plainto_tsquery('simple', ${q}))
 			ORDER BY score DESC, id
 			LIMIT ${limit}`;
@@ -154,10 +161,10 @@ export class CatalogService {
 		const q = searchKey(text);
 		if (!q) return null;
 		const [row] = await this.prisma.$queryRaw<{ id: string; score: number }[]>`
-			SELECT id, greatest(similarity(lower(name_en), ${q}), similarity(lower(coalesce(name_roman, '')), ${q}),
+			SELECT id, greatest(similarity(name_en, ${q}), similarity(lower(coalesce(name_roman, '')), ${q}),
 			                    similarity(coalesce(name_ur, ''), ${q})) AS score
 			FROM master_products
-			WHERE is_active AND (lower(name_en) % ${q} OR lower(coalesce(name_roman, '')) % ${q} OR coalesce(name_ur, '') % ${q})
+			WHERE is_active AND (name_en % ${q} OR lower(coalesce(name_roman, '')) % ${q} OR coalesce(name_ur, '') % ${q})
 			ORDER BY score DESC, id
 			LIMIT 1`;
 		return row ?? null;

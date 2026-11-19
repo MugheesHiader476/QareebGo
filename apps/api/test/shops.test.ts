@@ -244,6 +244,89 @@ describe('shop onboarding and verification', () => {
 		});
 	});
 
+	describe('M2 review fixes', () => {
+		it('a photo the server rejected asks for a new photo (not "still being checked")', async () => {
+			await start().expect(201);
+			const tiny = await sharp({
+				create: { width: 20, height: 20, channels: 3, background: '#888' },
+			})
+				.jpeg()
+				.toBuffer();
+			const fileId = await uploadPhoto(t, owner.auth, 'KYC', tiny);
+			const res = await request(t.http)
+				.put('/v1/shop/onboarding/documents')
+				.set(owner.auth)
+				.send({ docType: 'CNIC_FRONT', fileId })
+				.expect(422);
+			expect(res.body.error.code).toBe('FILE_REJECTED');
+		});
+
+		it('a photo rejected after it was attached shows up as a photo to retake', async () => {
+			await start().expect(201);
+			const fileId = await uploadPhoto(t, owner.auth, 'KYC');
+			await request(t.http)
+				.put('/v1/shop/onboarding/documents')
+				.set(owner.auth)
+				.send({ docType: 'CNIC_BACK', fileId })
+				.expect(200);
+			await t.prisma.file.update({ where: { id: fileId }, data: { status: 'REJECTED' } });
+			const mine = await request(t.http).get('/v1/shop').set(owner.auth).expect(200);
+			expect(mine.body.verification.missing).toContain('photo:CNIC_BACK');
+			expect(mine.body.verification.missing).not.toContain('photoProcessing:CNIC_BACK');
+		});
+
+		it('two "start shop" taps at once: one shop, the other gets SHOP_EXISTS (not a 500)', async () => {
+			const results = await Promise.all([start(), start()]);
+			expect(results.map((r) => r.status).sort()).toEqual([201, 409]);
+			expect(await t.prisma.shop.count()).toBe(1);
+		});
+
+		it('after fixing a needs-info request, the old note is cleared from the application', async () => {
+			const app = await submitted();
+			const id = app.body.verification.id;
+			const ops = await loginAdmin(t, 'ops@qareebgo.test', 'OPS');
+			await request(t.http).post(`/v1/admin/verifications/${id}/claim`).set(ops.auth).expect(200);
+			await request(t.http)
+				.post(`/v1/admin/verifications/${id}/needs-info`)
+				.set(ops.auth)
+				.send({ items: ['Selfie is dark'], note: 'Retake in daylight' })
+				.expect(200);
+			await request(t.http).post('/v1/shop/onboarding/submit').set(owner.auth).expect(200);
+			const detail = await request(t.http)
+				.get(`/v1/admin/verifications/${id}`)
+				.set(ops.auth)
+				.expect(200);
+			expect(detail.body).toMatchObject({
+				status: 'SUBMITTED',
+				decisionReason: null,
+				decisionDetails: null,
+				decidedAt: null,
+			});
+		});
+
+		it('the queue pages through results and ignores a malformed cursor', async () => {
+			const ops = await loginAdmin(t, 'ops@qareebgo.test', 'OPS');
+			await submitted();
+			const second = await loginAs(t, '03001110002');
+			await submitted(second.auth, '37405-7654321-9');
+			const first = await request(t.http)
+				.get('/v1/admin/verifications?limit=1')
+				.set(ops.auth)
+				.expect(200);
+			expect(first.body.items).toHaveLength(1);
+			const next = await request(t.http)
+				.get(`/v1/admin/verifications?limit=1&cursor=${first.body.nextCursor}`)
+				.set(ops.auth)
+				.expect(200);
+			expect(next.body.items).toHaveLength(1);
+			expect(next.body.items[0].id).not.toBe(first.body.items[0].id);
+			await request(t.http)
+				.get('/v1/admin/verifications?cursor=not-a-uuid')
+				.set(ops.auth)
+				.expect(200);
+		});
+	});
+
 	describe('staff: verification queue (2.5)', () => {
 		const queue = (auth: Record<string, string>) =>
 			request(t.http).get('/v1/admin/verifications').set(auth);

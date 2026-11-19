@@ -30,6 +30,7 @@ import type { AuthAdmin } from '../auth/auth-context.js';
 import { AppError } from '../common/app-error.js';
 import { OutboxService } from '../events/outbox.service.js';
 import { StorageService } from '../files/storage.service.js';
+import { Prisma } from '../generated/prisma/client.js';
 import { GeoService } from '../geo/geo.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { ageInYears, CNIC_HOLDING_STATUSES, OnboardingService } from './onboarding.service.js';
@@ -59,25 +60,38 @@ export class VerificationAdminService {
 		admin: AuthAdmin,
 		query: { status?: string; districtId?: string; limit: number; cursor?: string },
 	): Promise<{ items: VerificationQueueItem[]; nextCursor: string | null }> {
+		const cursor = query.cursor && /^[0-9a-f-]{36}$/i.test(query.cursor) ? query.cursor : undefined;
+		// One join for just this page (never load every shop): status + district filters, oldest first.
+		const statuses = query.status ? [query.status] : ['SUBMITTED', 'UNDER_REVIEW'];
+		const districts = [
+			...(admin.districtIds.length ? [admin.districtIds] : []),
+			...(query.districtId ? [[query.districtId]] : []),
+		];
+		const ids = await this.prisma.$queryRaw<{ id: string }[]>`
+			SELECT vr.id FROM verification_requests vr
+			JOIN shops s ON s.id = vr.subject_id
+			WHERE vr.subject_type = 'SHOP'
+			  AND vr.status::text = ANY(${statuses}::text[])
+			  ${
+					districts.length
+						? Prisma.sql`AND ${Prisma.join(
+								districts.map((d) => Prisma.sql`s.district_id = ANY(${d}::uuid[])`),
+								' AND ',
+							)}`
+						: Prisma.empty
+				}
+			  ${cursor ? Prisma.sql`AND vr.id > ${cursor}::uuid` : Prisma.empty}
+			ORDER BY vr.id
+			LIMIT ${query.limit + 1}`;
+		const rows = await this.prisma.verificationRequest.findMany({
+			where: { id: { in: ids.map((r) => r.id) } },
+			orderBy: { id: 'asc' },
+		});
 		const shops = await this.prisma.shop.findMany({
-			where: {
-				...this.districtFilter(admin),
-				...(query.districtId ? { districtId: query.districtId } : {}),
-			},
+			where: { id: { in: rows.map((r) => r.subjectId) } },
 			select: { id: true, name: true, districtId: true, district: { select: { nameEn: true } } },
 		});
 		const shopById = new Map(shops.map((s) => [s.id, s]));
-		const statuses = query.status ? [query.status] : ['SUBMITTED', 'UNDER_REVIEW'];
-		const rows = await this.prisma.verificationRequest.findMany({
-			where: {
-				subjectType: 'SHOP',
-				subjectId: { in: [...shopById.keys()] },
-				status: { in: statuses as never[] },
-				...(query.cursor ? { id: { gt: query.cursor } } : {}),
-			},
-			orderBy: { id: 'asc' },
-			take: query.limit + 1,
-		});
 		const page = rows.slice(0, query.limit);
 		const reviewers = await this.reviewerEmails(page.map((r) => r.reviewerAdminId));
 		return {

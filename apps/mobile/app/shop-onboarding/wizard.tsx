@@ -401,7 +401,10 @@ function PhotoStep({
 		}
 	};
 
-	const done = docTypes.every((d) => docs.some((doc) => doc.docType === d));
+	// A photo the server rejected (blurry, too small) does not count: it must be taken again.
+	const done = docTypes.every((d) =>
+		docs.some((doc) => doc.docType === d && doc.fileStatus !== 'REJECTED'),
+	);
 
 	return (
 		<>

@@ -29,6 +29,7 @@ import { decrypt, encrypt, hmac } from '../common/crypto.js';
 import { InjectEnv } from '../config/config.module.js';
 import type { Env } from '../config/env.js';
 import { OutboxService } from '../events/outbox.service.js';
+import { Prisma } from '../generated/prisma/client.js';
 import { GeoService } from '../geo/geo.service.js';
 import { type Db, PrismaService } from '../prisma/prisma.service.js';
 import { findMyShop } from './shop-access.js';
@@ -95,6 +96,21 @@ export class OnboardingService {
 				'You already have a shop. Continue your application instead.',
 			);
 		const place = await this.requireServiceArea(body.lat, body.lng);
+		try {
+			await this.createDraft(user, body, place);
+		} catch (error) {
+			// Two taps at once: the second hits the one-shop-per-owner rule in the database.
+			if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002')
+				throw AppError.conflict(
+					'SHOP_EXISTS',
+					'You already have a shop. Continue your application instead.',
+				);
+			throw error;
+		}
+		return this.myShop(user);
+	}
+
+	private async createDraft(user: AuthUser, body: z.output<typeof createShopBody>, place: string) {
 		await this.prisma.$transaction(async (tx) => {
 			const shop = await tx.shop.create({
 				data: {
@@ -127,7 +143,6 @@ export class OnboardingService {
 				},
 			});
 		});
-		return this.myShop(user);
 	}
 
 	async update(
@@ -264,6 +279,11 @@ export class OnboardingService {
 					submittedAt: new Date(),
 					reviewerAdminId: null,
 					claimedAt: null,
+					// The earlier "needs info" note is answered now; don't show it next to the next decision.
+					decisionCode: null,
+					decisionReason: null,
+					decisionDetails: Prisma.DbNull,
+					decidedAt: null,
 				},
 			});
 			if (moved.count !== 1)
@@ -455,6 +475,8 @@ export class OnboardingService {
 		for (const type of SHOP_REQUIRED_DOCS) {
 			const doc = docs.find((d) => d.docType === type);
 			if (!doc) missing.push(`photo:${type}`);
+			// A photo the server rejected (blurry, too small) must be taken again, not waited for.
+			else if (doc.file.status === 'REJECTED') missing.push(`photo:${type}`);
 			else if (doc.file.status !== 'READY') missing.push(`photoProcessing:${type}`);
 		}
 		const front = docs.find((d) => d.docType === 'SHOP_FRONT');
