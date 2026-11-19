@@ -35,7 +35,7 @@ export const NAV: NavItem[] = [
 		icon: 'tag',
 		permission: 'catalog.manage',
 	},
-	{ href: '/orders', label: 'Orders', icon: 'store', permission: 'orders.view', milestone: 'M3' },
+	{ href: '/orders', label: 'Orders', icon: 'store', permission: 'orders.view' },
 	{
 		href: '/deliveries',
 		label: 'Riders & delivery',
