@@ -23,7 +23,10 @@
 				"VIBRATE",
 				"POST_NOTIFICATIONS"
 			],
-			"blockedPermissions": ["android.permission.ACCESS_BACKGROUND_LOCATION"]
+			"blockedPermissions": [
+				"android.permission.ACCESS_BACKGROUND_LOCATION",
+				"android.permission.RECORD_AUDIO"
+			]
 		},
 		"plugins": [
 			"expo-router",
@@ -43,10 +46,19 @@
 			[
 				"expo-location",
 				{
-					"locationWhenInUsePermission": "QareebGo uses your location to find shops near you and to deliver to your door."
+					"locationWhenInUsePermission": "QareebGo uses your location to find shops near you and to deliver to your door.",
+					"isAndroidForegroundServiceEnabled": true,
+					"isAndroidBackgroundLocationEnabled": false
 				}
 			],
-			"expo-audio",
+			[
+				"expo-audio",
+				{
+					"microphonePermission": false,
+					"recordAudioAndroid": false,
+					"enableBackgroundPlayback": false
+				}
+			],
 			[
 				"expo-notifications",
 				{
@@ -54,10 +66,17 @@
 					"defaultChannel": "updates",
 					"color": "#188342"
 				}
-			]
+			],
+			"expo-dev-client"
 		],
 		"experiments": {
 			"typedRoutes": true
+		},
+		"owner": "mugheeshiader",
+		"extra": {
+			"eas": {
+				"projectId": "ccf5957e-5a50-49dd-8891-220344a5a76f"
+			}
 		}
 	}
 }
