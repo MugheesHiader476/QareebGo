@@ -36,6 +36,12 @@ export const deliveryMachine = defineMachine<DeliveryStatus>({
 			description: 'Rider dropped the job before pickup (penalty) or admin unassigned',
 		},
 		{
+			from: 'AT_PICKUP',
+			to: 'SEARCHING',
+			actors: ['RIDER', 'ADMIN'],
+			description: 'Rider dropped the job at the shop (penalty) or admin unassigned',
+		},
+		{
 			from: 'ASSIGNED',
 			to: 'AT_PICKUP',
 			actors: ['RIDER'],
@@ -100,6 +106,12 @@ export const deliveryMachine = defineMachine<DeliveryStatus>({
 			to: 'CANCELLED',
 			actors: ['SHOP', 'ADMIN', 'SYSTEM'],
 			description: 'Order cancelled before pickup',
+		},
+		{
+			from: 'AT_PICKUP',
+			to: 'CANCELLED',
+			actors: ['SHOP', 'ADMIN', 'SYSTEM'],
+			description: 'Order cancelled while the rider waited at the shop',
 		},
 	],
 });

@@ -103,6 +103,79 @@ export const NOTIFICATION_TEMPLATES = {
 		title: { ur: 'دکان کی درخواست میں تبدیلی درکار', en: 'Your shop application needs changes' },
 		body: { ur: 'ایپ کھول کر درست کریں۔', en: 'Open the app to fix it.' },
 	},
+	// ── M4 riders & delivery ──
+	riderApproved: {
+		title: { ur: 'مبارک ہو! آپ رائیڈر بن گئے', en: 'You are now a QareebGo rider' },
+		body: { ur: 'آن لائن ہوں اور کام لیں۔', en: 'Go online to get delivery jobs.' },
+	},
+	riderRejected: {
+		title: { ur: 'رائیڈر درخواست منظور نہیں ہوئی', en: 'Rider application not approved' },
+		body: { ur: 'تفصیل ایپ میں دیکھیں۔', en: 'See the reason in the app.' },
+	},
+	riderNeedsInfo: {
+		title: { ur: 'رائیڈر درخواست میں تبدیلی درکار', en: 'Your rider application needs changes' },
+		body: { ur: 'ایپ کھول کر درست کریں۔', en: 'Open the app to fix it.' },
+	},
+	jobOffer: {
+		title: { ur: 'نیا کام! {{fee}}', en: 'New job! {{fee}}' },
+		body: {
+			ur: '{{shop}} سے — {{distance}}۔ جلدی قبول کریں',
+			en: 'From {{shop}} — {{distance}}. Accept quickly',
+		},
+	},
+	riderAssignedShop: {
+		title: { ur: 'رائیڈر مل گیا', en: 'Rider found' },
+		body: {
+			ur: '{{rider}} آرڈر {{orderNo}} لینے آ رہا ہے۔ پک اپ کوڈ دکھائیں۔',
+			en: '{{rider}} is coming for order {{orderNo}}. Show the pickup code.',
+		},
+	},
+	riderAssignedBuyer: {
+		title: { ur: 'رائیڈر مل گیا', en: 'Rider assigned' },
+		body: {
+			ur: '{{rider}} آپ کا آرڈر {{orderNo}} لائے گا۔',
+			en: '{{rider}} will bring your order {{orderNo}}.',
+		},
+	},
+	noRiderFoundShop: {
+		title: { ur: 'کوئی رائیڈر نہیں ملا', en: 'No rider found' },
+		body: {
+			ur: 'آرڈر {{orderNo}}: دوبارہ تلاش کریں، بونس دیں یا خود پہنچائیں۔',
+			en: 'Order {{orderNo}}: search again, add a bonus or deliver yourself.',
+		},
+	},
+	riderDroppedShop: {
+		title: { ur: 'رائیڈر نے کام چھوڑ دیا', en: 'Rider dropped the job' },
+		body: {
+			ur: 'آرڈر {{orderNo}} کے لیے نیا رائیڈر تلاش ہو رہا ہے۔',
+			en: 'Looking for a new rider for order {{orderNo}}.',
+		},
+	},
+	riderArrivedBuyer: {
+		title: { ur: 'رائیڈر پہنچ گیا', en: 'Rider has arrived' },
+		body: {
+			ur: 'آرڈر {{orderNo}} لے لیں اور ڈیلیوری کوڈ بتائیں۔',
+			en: 'Collect order {{orderNo}} and give the delivery code.',
+		},
+	},
+	returnStartedShop: {
+		title: { ur: 'آرڈر واپس آ رہا ہے', en: 'Order coming back' },
+		body: {
+			ur: 'آرڈر {{orderNo}} نہیں پہنچا۔ رائیڈر کو واپسی کوڈ دیں۔',
+			en: 'Order {{orderNo}} was not delivered. Give the rider the return code.',
+		},
+	},
+	jobCancelledRider: {
+		title: { ur: 'کام منسوخ', en: 'Job cancelled' },
+		body: { ur: 'آرڈر {{orderNo}} منسوخ ہو گیا ہے۔', en: 'Order {{orderNo}} was cancelled.' },
+	},
+	riderSuspended: {
+		title: { ur: 'رائیڈر اکاؤنٹ معطل', en: 'Rider account suspended' },
+		body: {
+			ur: 'بار بار کام چھوڑنے کی وجہ سے۔ سپورٹ سے رابطہ کریں۔',
+			en: 'Too many dropped jobs. Please contact support.',
+		},
+	},
 } as const satisfies Record<string, NotificationTemplate>;
 
 export type NotificationKey = keyof typeof NOTIFICATION_TEMPLATES;

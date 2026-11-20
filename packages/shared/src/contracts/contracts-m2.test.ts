@@ -9,6 +9,7 @@ import {
 import { bulkStockBody, createProductBody, updateProductBody } from './products';
 import {
 	APPROVAL_CHECKLIST,
+	checklistFor,
 	approveVerificationBody,
 	attachDocumentBody,
 	createShopBody,
@@ -132,11 +133,12 @@ describe('shop onboarding contracts', () => {
 		expect(attachDocumentBody.safeParse({ docType: 'PASSPORT', fileId: uuid }).success).toBe(false);
 	});
 
-	it('approval needs every checklist item ticked', () => {
+	it('approval checklists: shops and riders each have their own (the server checks all are ticked)', () => {
 		const all = Object.fromEntries(APPROVAL_CHECKLIST.map((k) => [k, true]));
 		expect(approveVerificationBody.safeParse({ checklist: all }).success).toBe(true);
-		const { adult: _skip, ...missing } = all;
-		expect(approveVerificationBody.safeParse({ checklist: missing }).success).toBe(false);
+		expect(approveVerificationBody.safeParse({ checklist: { adult: false } }).success).toBe(false);
+		expect(checklistFor('SHOP')).toEqual(APPROVAL_CHECKLIST);
+		expect(checklistFor('RIDER')).toContain('licenceValid');
 	});
 });
 

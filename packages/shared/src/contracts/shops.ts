@@ -239,6 +239,8 @@ export const REJECT_REASONS = [
 	'OUTSIDE_SERVICE_AREA',
 	'DUPLICATE_OR_BANNED',
 	'PROHIBITED_BUSINESS',
+	'LICENCE_INVALID',
+	'VEHICLE_MISMATCH',
 	'OTHER',
 ] as const;
 export const RejectReason = z.enum(REJECT_REASONS);
@@ -255,10 +257,29 @@ export const APPROVAL_CHECKLIST = [
 ] as const;
 export const ApprovalCheck = z.enum(APPROVAL_CHECKLIST);
 
+/** Rider applications (docs/plan/05 §4.2): a driving licence is required for every vehicle (D-067). */
+export const RIDER_APPROVAL_CHECKLIST = [
+	'cnicClear',
+	'cnicMatchesTyped',
+	'adult',
+	'selfieMatchesCnic',
+	'licenceValid',
+	'vehicleMatchesRegistration',
+	'plateReadable',
+	'emergencyContactCalled',
+	'notDuplicateOrBanned',
+] as const;
+export const RiderApprovalCheck = z.enum(RIDER_APPROVAL_CHECKLIST);
+
+export const VERIFICATION_SUBJECTS = ['SHOP', 'RIDER'] as const;
+export const checklistFor = (subject: (typeof VERIFICATION_SUBJECTS)[number]): readonly string[] =>
+	subject === 'RIDER' ? RIDER_APPROVAL_CHECKLIST : APPROVAL_CHECKLIST;
+
 export const verificationQueueQuery = paginationQuerySchema
 	.extend({
 		status: z.enum(['SUBMITTED', 'UNDER_REVIEW', 'NEEDS_INFO', 'APPROVED', 'REJECTED']).optional(),
 		districtId: z.uuid().optional(),
+		subject: z.enum(VERIFICATION_SUBJECTS).default('SHOP'),
 	})
 	.strict();
 
@@ -266,8 +287,11 @@ export const verificationQueueItem = z.object({
 	id: z.uuid(),
 	status: VerificationStatus.schema,
 	attempt: z.number().int(),
-	shopId: z.uuid(),
-	shopName: z.string(),
+	subjectType: z.enum(VERIFICATION_SUBJECTS),
+	/** Shop id or rider profile id. */
+	subjectId: z.uuid(),
+	/** Shop name, or the rider's name + vehicle. */
+	subjectName: z.string(),
 	districtId: z.uuid(),
 	districtName: z.string(),
 	submittedAt: z.iso.datetime().nullable(),
@@ -283,12 +307,26 @@ export const verificationQueuePage = paginatedSchema(verificationQueueItem);
 export const verificationChecks = z.object({
 	ageYears: z.number().int().nullable(),
 	cnicBanned: z.boolean(),
-	/** Other shops' applications with the same CNIC that are approved or in progress. */
+	/** Other applications of the same kind (shop or rider) with the same CNIC, approved or in progress. */
 	cnicUsedByOtherShops: z.number().int(),
 	shopPhotoDistanceMeters: z.number().int().nullable(),
 	shopPhotoInServiceArea: z.boolean().nullable(),
-	pinInServiceArea: z.boolean(),
+	/** Shops: the map pin is inside a live service area. Riders: null. */
+	pinInServiceArea: z.boolean().nullable(),
 	payoutTitleMatchesCnicName: z.boolean().nullable(),
+});
+
+/** What the reviewer sees about a rider applicant (riders only). */
+export const riderApplicantView = z.object({
+	id: z.uuid(),
+	vehicleClass: z.enum(['BIKE', 'RICKSHAW', 'PICKUP']),
+	vehicleNumber: z.string().nullable(),
+	vehicleCapacityKg: z.number().int().nullable(),
+	emergencyContactName: z.string().nullable(),
+	/** Full number: the reviewer calls this person. */
+	emergencyContactPhone: z.string().nullable(),
+	status: z.string(),
+	trustTier: z.string(),
 });
 
 export const adminVerificationDetail = z.object({
@@ -309,7 +347,11 @@ export const adminVerificationDetail = z.object({
 		phoneMasked: z.string(),
 		fullName: z.string().nullable(),
 	}),
-	shop: shopView,
+	subjectType: z.enum(VERIFICATION_SUBJECTS),
+	/** The items this kind of application must tick before approval. */
+	checklist: z.array(z.string()),
+	shop: shopView.nullable(),
+	rider: riderApplicantView.nullable(),
 	districtName: z.string(),
 	cnicMasked: z.string().nullable(),
 	fullNameOnCnic: z.string().nullable(),
@@ -339,14 +381,11 @@ export type AdminVerificationDetail = z.infer<typeof adminVerificationDetail>;
 
 export const approveVerificationBody = z
 	.object({
-		checklist: z.record(ApprovalCheck, z.literal(true)),
+		/** Every item of the application's checklist (shop or rider) — checked by the server. */
+		checklist: z.record(z.string().max(40), z.literal(true)),
 		note: z.string().trim().max(500).optional(),
 	})
-	.strict()
-	.refine((v) => APPROVAL_CHECKLIST.every((k) => v.checklist[k] === true), {
-		message: 'Tick every checklist item before approving',
-		path: ['checklist'],
-	});
+	.strict();
 export type ApproveVerificationBody = z.input<typeof approveVerificationBody>;
 
 export const rejectVerificationBody = z

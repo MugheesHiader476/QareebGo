@@ -3,8 +3,9 @@
  * Every amount is computed on the server; the app only sends what and how many.
  */
 import { z } from 'zod';
-import { OrderStatus, VehicleClass } from '../enums';
+import { OrderStatus, SizeClass, VehicleClass } from '../enums';
 import { paginatedSchema, paginationQuerySchema } from '../schemas/common';
+import { adminDeliveryView, buyerDeliveryView, shopDeliveryView } from './riders';
 
 export const MAX_ORDER_LINES = 50;
 export const MAX_LINE_QUANTITY = 99;
@@ -140,6 +141,8 @@ export const orderView = z.object({
 	/** What the buyer may do now. */
 	canCancel: z.boolean(),
 	timeline: z.array(orderEventView),
+	/** Rider delivery: rider card once assigned, live position after pickup (null otherwise). */
+	delivery: buyerDeliveryView.nullable(),
 });
 export type OrderView = z.infer<typeof orderView>;
 
@@ -179,7 +182,7 @@ export const shopOrderQuery = paginationQuerySchema
 	.strict();
 
 export const shopOrderView = orderView
-	.omit({ deliveryCode: true, canCancel: true, shop: true })
+	.omit({ deliveryCode: true, canCancel: true, shop: true, delivery: true })
 	.extend({
 		/** Phone only while the order is active (to call about delivery); hidden afterwards. */
 		buyer: z.object({
@@ -191,6 +194,14 @@ export const shopOrderView = orderView
 		vehicleClass: VehicleClass.schema.nullable(),
 		/** Seconds left to accept (PLACED only). */
 		respondWithinSec: z.number().int().nullable(),
+		/** The rider job, once the shop requested one. */
+		delivery: shopDeliveryView.nullable(),
+		/** Suggested parcel details for the "Request rider" sheet. */
+		parcel: z.object({
+			sizeClass: SizeClass.schema,
+			estWeightKg: z.number().nullable(),
+			itemsValuePaisa: z.number().int(),
+		}),
 		/** Buttons the shop may press now. */
 		actions: z.array(
 			z.enum([
@@ -198,6 +209,7 @@ export const shopOrderView = orderView
 				'reject',
 				'ready',
 				'cancel',
+				'request_rider',
 				'self_deliver',
 				'delivered',
 				'failed',
@@ -277,15 +289,18 @@ export const adminOrderItem = orderListItem.extend({
 export const adminOrderPage = paginatedSchema(adminOrderItem);
 export const adminOrderCounts = z.record(z.string(), z.number().int());
 
-export const adminOrderDetail = orderView.omit({ deliveryCode: true, canCancel: true }).extend({
-	buyer: z.object({ id: z.uuid(), name: z.string().nullable(), phoneMasked: z.string() }),
-	districtName: z.string(),
-	commissionPaisa: z.number().int(),
-	vehicleClass: VehicleClass.schema.nullable(),
-	distanceM: z.number().int().nullable(),
-	canCancel: z.boolean(),
-	timeline: z.array(orderEventView.extend({ actorId: z.uuid().nullable() })),
-});
+export const adminOrderDetail = orderView
+	.omit({ deliveryCode: true, canCancel: true, delivery: true })
+	.extend({
+		delivery: adminDeliveryView.nullable(),
+		buyer: z.object({ id: z.uuid(), name: z.string().nullable(), phoneMasked: z.string() }),
+		districtName: z.string(),
+		commissionPaisa: z.number().int(),
+		vehicleClass: VehicleClass.schema.nullable(),
+		distanceM: z.number().int().nullable(),
+		canCancel: z.boolean(),
+		timeline: z.array(orderEventView.extend({ actorId: z.uuid().nullable() })),
+	});
 export type AdminOrderDetail = z.infer<typeof adminOrderDetail>;
 export const adminCancelOrderBody = z
 	.object({ reasonCode: z.string().trim().min(2).max(40), note: z.string().trim().min(3).max(500) })

@@ -37,3 +37,5 @@ export * from './contracts/shops';
 export * from './contracts/products';
 export * from './contracts/browse';
 export * from './contracts/orders';
+export * from './contracts/riders';
+export * from './dispatch/dispatch';

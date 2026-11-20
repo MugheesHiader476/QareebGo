@@ -34,7 +34,7 @@ export const orderMachine = defineMachine<OrderStatus>({
 		{
 			from: 'READY_FOR_PICKUP',
 			to: 'OUT_FOR_DELIVERY',
-			actors: ['SYSTEM', 'SHOP'],
+			actors: ['SYSTEM', 'SHOP', 'RIDER'],
 			description: 'Rider picked up with the pickup code, or shop started its own delivery',
 		},
 		{
@@ -46,19 +46,19 @@ export const orderMachine = defineMachine<OrderStatus>({
 		{
 			from: 'OUT_FOR_DELIVERY',
 			to: 'DELIVERED',
-			actors: ['SYSTEM', 'SHOP'],
+			actors: ['SYSTEM', 'SHOP', 'RIDER'],
 			description: "Buyer's delivery code verified (rider via SYSTEM, or shop self-delivery)",
 		},
 		{
 			from: 'OUT_FOR_DELIVERY',
 			to: 'DELIVERY_FAILED',
-			actors: ['SYSTEM', 'SHOP', 'ADMIN'],
+			actors: ['SYSTEM', 'SHOP', 'ADMIN', 'RIDER'],
 			description: 'Buyer unreachable or refused the parcel',
 		},
 		{
 			from: 'DELIVERY_FAILED',
 			to: 'RETURNED',
-			actors: ['SYSTEM', 'SHOP', 'ADMIN'],
+			actors: ['SYSTEM', 'SHOP', 'ADMIN', 'RIDER'],
 			description: 'Parcel back at the shop (return code confirmed)',
 		},
 		{
