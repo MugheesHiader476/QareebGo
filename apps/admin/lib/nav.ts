@@ -40,8 +40,7 @@ export const NAV: NavItem[] = [
 		href: '/deliveries',
 		label: 'Riders & delivery',
 		icon: 'truck',
-		permission: 'orders.manage',
-		milestone: 'M4',
+		permission: 'orders.view',
 	},
 	{
 		href: '/support',

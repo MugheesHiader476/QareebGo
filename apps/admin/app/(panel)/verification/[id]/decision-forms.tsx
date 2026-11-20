@@ -1,6 +1,6 @@
 'use client';
 /** Claim / approve / needs-info / reject forms and the CNIC reveal button for one application. */
-import { APPROVAL_CHECKLIST, REJECT_REASONS } from '@qareebgo/shared';
+import { checklistFor, REJECT_REASONS } from '@qareebgo/shared';
 import { useActionState } from 'react';
 import { useFormStatus } from 'react-dom';
 import {
@@ -20,14 +20,19 @@ import {
 	revealCnicAction,
 } from './actions';
 
-const CHECK_LABELS: Record<(typeof APPROVAL_CHECKLIST)[number], string> = {
+const CHECK_LABELS: Record<string, string> = {
 	cnicClear: 'CNIC photos are clear and not edited',
 	cnicMatchesTyped: 'Name and number on the CNIC match what was typed',
 	adult: 'Owner is 18 or older',
 	selfieMatchesCnic: 'Selfie face matches the CNIC photo',
 	shopPhotoAtPin: 'Shop photo was taken at the pin, inside the district',
 	signboardMatches: 'Signboard matches the shop name',
-	notDuplicateOrBanned: 'CNIC is not banned and not on another shop',
+	notDuplicateOrBanned: 'CNIC is not banned and not used on another account of this kind',
+	// Riders (D-067: a driving licence is required for every vehicle)
+	licenceValid: 'Driving licence is valid, matches the CNIC name and the vehicle type',
+	vehicleMatchesRegistration: 'Vehicle photo matches the registration book',
+	plateReadable: 'Number plate is readable and matches what was typed',
+	emergencyContactCalled: 'Emergency contact was called and knows the rider',
 };
 
 const REASON_LABELS: Record<(typeof REJECT_REASONS)[number], string> = {
@@ -39,6 +44,8 @@ const REASON_LABELS: Record<(typeof REJECT_REASONS)[number], string> = {
 	OUTSIDE_SERVICE_AREA: 'Outside our service area',
 	DUPLICATE_OR_BANNED: 'Duplicate or banned identity',
 	PROHIBITED_BUSINESS: 'Business not allowed on QareebGo',
+	LICENCE_INVALID: 'Driving licence missing, expired or not matching',
+	VEHICLE_MISMATCH: 'Vehicle does not match the papers',
 	OTHER: 'Other',
 };
 
@@ -68,7 +75,7 @@ export function ClaimForm({ id, label }: { id: string; label: string }) {
 	);
 }
 
-export function DecisionForms({ id }: { id: string }) {
+export function DecisionForms({ id, subject }: { id: string; subject: 'SHOP' | 'RIDER' }) {
 	const [approved, approve] = useActionState(approveAction, {});
 	const [asked, ask] = useActionState(needsInfoAction, {});
 	const [rejected, reject] = useActionState(rejectAction, {});
@@ -76,11 +83,12 @@ export function DecisionForms({ id }: { id: string }) {
 		<div className="space-y-6">
 			<form action={approve} className="space-y-3">
 				<input type="hidden" name="id" value={id} />
+				<input type="hidden" name="subject" value={subject} />
 				<fieldset className="space-y-2">
 					<legend className="mb-2 font-semibold text-ink-strong">
 						Checklist — tick every item to approve
 					</legend>
-					{APPROVAL_CHECKLIST.map((key) => (
+					{checklistFor(subject).map((key) => (
 						<label key={key} className="flex min-h-touch items-center gap-3 text-sm text-ink">
 							<input
 								type="checkbox"
@@ -97,7 +105,7 @@ export function DecisionForms({ id }: { id: string }) {
 					className={inputClass}
 					maxLength={500}
 				/>
-				<Submit label="Approve shop" />
+				<Submit label={subject === 'RIDER' ? 'Approve rider' : 'Approve shop'} />
 				<Result state={approved} />
 			</form>
 

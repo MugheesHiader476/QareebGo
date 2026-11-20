@@ -6,13 +6,21 @@ import { ApiError } from '@/lib/api';
 import { requirePermission, staffApi } from '@/lib/auth';
 import { ClaimForm, DecisionForms, RevealCnic } from './decision-forms';
 
-export const metadata: Metadata = { title: 'Review shop' };
+export const metadata: Metadata = { title: 'Review application' };
 
 const DOC_LABELS: Record<string, string> = {
 	CNIC_FRONT: 'CNIC front',
 	CNIC_BACK: 'CNIC back',
 	SELFIE_WITH_CNIC: 'Selfie holding the CNIC',
 	SHOP_FRONT: 'Shop front with signboard',
+	DRIVING_LICENSE: 'Driving licence',
+	VEHICLE_REGISTRATION: 'Vehicle registration book',
+	VEHICLE_PHOTO: 'Vehicle with number plate',
+};
+const VEHICLES: Record<string, string> = {
+	BIKE: 'Motorbike',
+	RICKSHAW: 'Loader rickshaw',
+	PICKUP: 'Pickup',
 };
 const PAYOUT_LABELS: Record<string, string> = {
 	JAZZCASH: 'JazzCash',
@@ -64,13 +72,24 @@ export default async function VerificationDetailPage({
 	}
 	const canSeeDocs = session.admin.permissions.includes('kyc.documents.view');
 	const c = v.checks;
-	const mapLink = `https://www.openstreetmap.org/?mlat=${v.shop.lat}&mlon=${v.shop.lng}#map=17/${v.shop.lat}/${v.shop.lng}`;
+	const shop = v.shop;
+	const rider = v.rider;
+	const mapLink = shop
+		? `https://www.openstreetmap.org/?mlat=${shop.lat}&mlon=${shop.lng}#map=17/${shop.lat}/${shop.lng}`
+		: '';
+	const title = shop
+		? shop.name
+		: `Rider: ${v.applicant.fullName ?? '—'} · ${VEHICLES[rider?.vehicleClass ?? ''] ?? ''}`;
+	const kind = v.subjectType === 'RIDER' ? 'riders' : 'shops';
 
 	return (
 		<div className="space-y-6">
 			<PageHeader
-				title={v.shop.name}
-				back={{ href: '/verification', label: 'Verification queue' }}
+				title={title}
+				back={{
+					href: `/verification?subject=${v.subjectType}`,
+					label: `Verification queue (${kind})`,
+				}}
 				intro={
 					<>
 						<StatusBadge status={v.status} /> · attempt {v.attempt} · {v.districtName}
@@ -136,42 +155,66 @@ export default async function VerificationDetailPage({
 							</Row>
 							<Row label="Date of birth">{v.dateOfBirth ?? '—'}</Row>
 							<Row label="Account phone">{v.applicant.phoneMasked}</Row>
-							<Row label="Shop">
-								{v.shop.name}
-								{v.shop.nameUr ? (
-									<span dir="rtl" className="ml-2">
-										{v.shop.nameUr}
-									</span>
-								) : null}
-								<span className="block text-xs text-ink-muted">
-									{v.shop.shopType?.replaceAll('_', ' ').toLowerCase()}
-								</span>
-							</Row>
-							<Row label="Landmark">{v.shop.landmarkText ?? '—'}</Row>
-							<Row label="Location">
-								<a
-									href={mapLink}
-									target="_blank"
-									rel="noreferrer"
-									className="text-brand-600 hover:underline">
-									{v.shop.lat.toFixed(5)}, {v.shop.lng.toFixed(5)} (open map)
-								</a>
-							</Row>
-							<Row label="Hours">
-								{v.shop.hours.length
-									? v.shop.hours
-											.map(
-												(h) =>
-													`${DAYS[h.weekday]} ${h.closed ? 'closed' : `${h.opensAt}–${h.closesAt}`}`,
-											)
-											.join(' · ')
-									: '—'}
-							</Row>
-							<Row label="Payout">
-								{v.payout
-									? `${PAYOUT_LABELS[v.payout.method]} · ${v.payout.accountTitle} · ••••${v.payout.accountLast4}${v.payout.bankName ? ` · ${v.payout.bankName}` : ''}`
-									: '—'}
-							</Row>
+							{shop ? (
+								<>
+									<Row label="Shop">
+										{shop.name}
+										{shop.nameUr ? (
+											<span dir="rtl" className="ml-2">
+												{shop.nameUr}
+											</span>
+										) : null}
+										<span className="block text-xs text-ink-muted">
+											{shop.shopType?.replaceAll('_', ' ').toLowerCase()}
+										</span>
+									</Row>
+									<Row label="Landmark">{shop.landmarkText ?? '—'}</Row>
+									<Row label="Location">
+										<a
+											href={mapLink}
+											target="_blank"
+											rel="noreferrer"
+											className="text-brand-600 hover:underline">
+											{shop.lat.toFixed(5)}, {shop.lng.toFixed(5)} (open map)
+										</a>
+									</Row>
+									<Row label="Hours">
+										{shop.hours.length
+											? shop.hours
+													.map(
+														(h) =>
+															`${DAYS[h.weekday]} ${h.closed ? 'closed' : `${h.opensAt}–${h.closesAt}`}`,
+													)
+													.join(' · ')
+											: '—'}
+									</Row>
+									<Row label="Payout">
+										{v.payout
+											? `${PAYOUT_LABELS[v.payout.method]} · ${v.payout.accountTitle} · ••••${v.payout.accountLast4}${v.payout.bankName ? ` · ${v.payout.bankName}` : ''}`
+											: '—'}
+									</Row>
+								</>
+							) : null}
+							{rider ? (
+								<>
+									<Row label="Vehicle">{VEHICLES[rider.vehicleClass] ?? rider.vehicleClass}</Row>
+									<Row label="Number plate">{rider.vehicleNumber ?? '—'}</Row>
+									<Row label="Emergency contact">
+										{rider.emergencyContactName ?? '—'}
+										{rider.emergencyContactPhone ? (
+											<a
+												href={`tel:${rider.emergencyContactPhone}`}
+												className="ml-2 text-brand-600 hover:underline">
+												{rider.emergencyContactPhone}
+											</a>
+										) : null}
+										<span className="block text-xs text-ink-muted">
+											Call them: do they know the rider and confirm the name?
+										</span>
+									</Row>
+									<Row label="District">{v.districtName}</Row>
+								</>
+							) : null}
 						</dl>
 					</Card>
 
@@ -201,28 +244,42 @@ export default async function VerificationDetailPage({
 							<Check ok={!c.cnicBanned} label="CNIC not on the ban list" />
 							<Check
 								ok={c.cnicUsedByOtherShops === 0}
-								label="CNIC not used by another shop"
+								label={`CNIC not used by another ${shop ? 'shop' : 'rider'}`}
 								detail={
 									c.cnicUsedByOtherShops
 										? `${c.cnicUsedByOtherShops} other application(s)`
 										: undefined
 								}
 							/>
-							<Check ok={c.pinInServiceArea} label="Shop pin inside a service area" />
-							<Check ok={c.shopPhotoInServiceArea} label="Shop photo taken inside a service area" />
-							<Check
-								ok={c.shopPhotoDistanceMeters === null ? null : c.shopPhotoDistanceMeters <= 300}
-								label="Shop photo taken near the pin"
-								detail={
-									c.shopPhotoDistanceMeters === null
-										? 'No photo location'
-										: `${c.shopPhotoDistanceMeters} m from the pin`
-								}
-							/>
-							<Check
-								ok={c.payoutTitleMatchesCnicName}
-								label="Payout account name matches CNIC name"
-							/>
+							{shop ? (
+								<>
+									<Check ok={c.pinInServiceArea} label="Shop pin inside a service area" />
+									<Check
+										ok={c.shopPhotoInServiceArea}
+										label="Shop photo taken inside a service area"
+									/>
+									<Check
+										ok={
+											c.shopPhotoDistanceMeters === null ? null : c.shopPhotoDistanceMeters <= 300
+										}
+										label="Shop photo taken near the pin"
+										detail={
+											c.shopPhotoDistanceMeters === null
+												? 'No photo location'
+												: `${c.shopPhotoDistanceMeters} m from the pin`
+										}
+									/>
+									<Check
+										ok={c.payoutTitleMatchesCnicName}
+										label="Payout account name matches CNIC name"
+									/>
+								</>
+							) : (
+								<Check
+									ok={v.documents.some((d) => d.docType === 'DRIVING_LICENSE')}
+									label="Driving licence photo sent"
+								/>
+							)}
 						</ul>
 						<p className="mt-3 text-xs text-ink-muted">These help you; you still decide.</p>
 					</Card>
@@ -231,7 +288,7 @@ export default async function VerificationDetailPage({
 						{v.status === 'SUBMITTED' ? (
 							<ClaimForm id={v.id} label="Claim and start review" />
 						) : v.status === 'UNDER_REVIEW' && v.claimedByMe ? (
-							<DecisionForms id={v.id} />
+							<DecisionForms id={v.id} subject={v.subjectType} />
 						) : v.status === 'UNDER_REVIEW' ? (
 							<div className="space-y-3 text-sm">
 								<p>

@@ -23,12 +23,13 @@ function waiting(minutes: number | null) {
 export default async function VerificationQueuePage({
 	searchParams,
 }: {
-	searchParams: Promise<{ tab?: string; cursor?: string }>;
+	searchParams: Promise<{ tab?: string; cursor?: string; subject?: string }>;
 }) {
 	const session = await requirePermission('kyc.review');
 	const params = await searchParams;
+	const subject = params.subject === 'RIDER' ? 'RIDER' : 'SHOP';
 	const tab = TABS.find((t) => t.key === params.tab) ?? TABS[0];
-	const query = new URLSearchParams({ limit: '25' });
+	const query = new URLSearchParams({ limit: '25', subject });
 	if (tab.status) query.set('status', tab.status);
 	if (params.cursor) query.set('cursor', params.cursor.slice(0, 64));
 	const page = await staffApi<{ items: VerificationQueueItem[]; nextCursor: string | null }>(
@@ -39,15 +40,26 @@ export default async function VerificationQueuePage({
 	return (
 		<div className="space-y-6">
 			<PageHeader
-				title="Shop verification"
-				intro="New shops wait here until a reviewer checks their CNIC, selfie and shop photo. Oldest first. Open one and press “Claim” so no one else works on it at the same time."
+				title={subject === 'RIDER' ? 'Rider verification' : 'Shop verification'}
+				intro={
+					subject === 'RIDER'
+						? 'New riders wait here until you check their CNIC, selfie, driving licence and vehicle papers, and call their emergency contact. Oldest first. Press “Claim” before you start.'
+						: 'New shops wait here until a reviewer checks their CNIC, selfie and shop photo. Oldest first. Open one and press “Claim” so no one else works on it at the same time.'
+				}
+			/>
+			<Tabs
+				active={subject}
+				items={[
+					{ key: 'SHOP', label: 'Shops', href: `/verification?subject=SHOP&tab=${tab.key}` },
+					{ key: 'RIDER', label: 'Riders', href: `/verification?subject=RIDER&tab=${tab.key}` },
+				]}
 			/>
 			<Tabs
 				active={tab.key}
 				items={TABS.map((t) => ({
 					key: t.key,
 					label: t.label,
-					href: `/verification?tab=${t.key}`,
+					href: `/verification?subject=${subject}&tab=${t.key}`,
 				}))}
 			/>
 
@@ -56,7 +68,7 @@ export default async function VerificationQueuePage({
 					<thead className="bg-surface-soft text-left text-xs font-semibold uppercase tracking-wider text-ink-muted">
 						<tr>
 							<th scope="col" className="px-4 py-3">
-								Shop
+								{subject === 'RIDER' ? 'Rider' : 'Shop'}
 							</th>
 							<th scope="col" className="px-4 py-3">
 								District
@@ -89,7 +101,7 @@ export default async function VerificationQueuePage({
 										<Link
 											href={`/verification/${item.id}`}
 											className="font-semibold text-brand-700 hover:underline">
-											{item.shopName}
+											{item.subjectName}
 										</Link>
 										{item.attempt > 1 ? (
 											<span className="ml-2 text-xs text-ink-muted">attempt {item.attempt}</span>
@@ -120,7 +132,7 @@ export default async function VerificationQueuePage({
 			{page.nextCursor ? (
 				<div className="text-right">
 					<Link
-						href={`/verification?${new URLSearchParams({ tab: tab.key, cursor: page.nextCursor })}`}
+						href={`/verification?${new URLSearchParams({ subject, tab: tab.key, cursor: page.nextCursor })}`}
 						className="font-semibold text-brand-600 hover:underline">
 						More →
 					</Link>

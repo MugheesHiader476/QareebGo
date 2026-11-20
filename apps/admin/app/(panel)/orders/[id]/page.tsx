@@ -2,9 +2,11 @@ import type { AdminOrderDetail } from '@qareebgo/shared';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { AutoRefresh } from '@/components/auto-refresh';
+import { OsmMap } from '@/components/osm-map';
 import { Card, formatPaisa, PageHeader, pkTime, StatusBadge } from '@/components/ui';
 import { ApiError } from '@/lib/api';
 import { requirePermission, staffApi } from '@/lib/auth';
+import { AssignForm, RedispatchForm } from '../../deliveries/forms';
 import { CancelOrderForm } from './cancel-form';
 
 export const metadata: Metadata = { title: 'Order' };
@@ -35,6 +37,24 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
 		throw error;
 	}
 	const canManage = session.admin.permissions.includes('orders.manage');
+	const d = o.delivery;
+	// Free riders for manual assign: online, in this district (the API re-checks vehicle and busy).
+	const freeRiders =
+		canManage && d?.canAssign
+			? (
+					await staffApi<{
+						items: {
+							id: string;
+							name: string | null;
+							vehicleClass: string;
+							vehicleNumber: string | null;
+						}[];
+					}>(session, '/admin/riders?availability=ONLINE&limit=100')
+				).items.map((r) => ({
+					id: r.id,
+					label: `${r.name ?? '—'} · ${r.vehicleClass.toLowerCase()} · ${r.vehicleNumber ?? ''}`,
+				}))
+			: [];
 
 	return (
 		<div className="space-y-6">
@@ -75,7 +95,7 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
 								</tr>
 								<tr className="font-bold">
 									<td className="py-2" colSpan={2}>
-										Total (cash on delivery)
+										Total (buyer pays the shop, or the rider when asked)
 									</td>
 									<td className="py-2 text-right">{formatPaisa(o.totalPaisa)}</td>
 								</tr>
@@ -90,6 +110,112 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
 							</tbody>
 						</table>
 					</Card>
+					{d ? (
+						<Card title={`Rider job — ${d.status.replaceAll('_', ' ').toLowerCase()}`}>
+							<dl className="grid gap-3 text-sm sm:grid-cols-3">
+								<div>
+									<dt className="text-ink-muted">Rider</dt>
+									<dd className="font-semibold">
+										{d.rider ? (
+											<a
+												href={`/deliveries/riders/${d.rider.id}`}
+												className="text-brand-700 hover:underline">
+												{`${d.rider.name ?? '—'} · ${d.rider.phoneMasked}`}
+											</a>
+										) : (
+											'—'
+										)}
+									</dd>
+								</div>
+								<div>
+									<dt className="text-ink-muted">Parcel</dt>
+									<dd className="font-semibold">{`${d.vehicleClass.toLowerCase()} · size ${d.sizeClass} · ${formatPaisa(d.declaredValuePaisa)}`}</dd>
+								</div>
+								<div>
+									<dt className="text-ink-muted">Rider fee / QareebGo cut</dt>
+									<dd className="font-semibold">
+										{`${formatPaisa(d.riderFeePaisa)} / ${formatPaisa(d.platformCutPaisa)}`}
+										{d.bumpPaisa ? ` (incl. ${formatPaisa(d.bumpPaisa)} extra)` : ''}
+									</dd>
+								</div>
+								<div>
+									<dt className="text-ink-muted">Cash to collect</dt>
+									<dd className="font-semibold">
+										{d.cashToCollectPaisa
+											? formatPaisa(d.cashToCollectPaisa)
+											: 'none — buyer pays the shop'}
+										{d.cashCollectedPaisa !== null
+											? ` · collected ${formatPaisa(d.cashCollectedPaisa)}`
+											: ''}
+									</dd>
+								</div>
+								<div>
+									<dt className="text-ink-muted">Search</dt>
+									<dd className="font-semibold">
+										{d.searchingSince
+											? `wave ${d.wave + 1} · since ${pkTime.format(new Date(d.searchingSince))}`
+											: '—'}
+									</dd>
+								</div>
+								{d.failureReason ? (
+									<div>
+										<dt className="text-ink-muted">Problem</dt>
+										<dd className="font-semibold">
+											{d.failureReason.replaceAll('_', ' ').toLowerCase()}
+										</dd>
+									</div>
+								) : null}
+							</dl>
+							<div className="mt-4">
+								<OsmMap
+									height={260}
+									markers={[
+										{ ...d.pickup, color: '#2563eb', label: 'Shop (pickup)' },
+										{ ...d.drop, color: '#16a34a', label: 'Buyer (drop)' },
+									]}
+									trail={d.trail}
+								/>
+								<p className="mt-1 text-xs text-ink-muted">
+									Blue = shop, green = buyer, orange line = the rider’s GPS trail on this job.
+								</p>
+							</div>
+							<h3 className="mt-5 font-semibold text-ink-strong">Offers</h3>
+							{d.offers.length ? (
+								<table className="mt-2 min-w-full text-sm">
+									<tbody className="divide-y divide-surface-line">
+										{d.offers.map((f) => (
+											<tr key={f.riderId}>
+												<td className="py-1.5">{f.riderName ?? '—'}</td>
+												<td className="py-1.5 text-ink-muted">{`wave ${f.wave + 1} · ${(f.distanceM / 1000).toFixed(1)} km`}</td>
+												<td className="py-1.5">{f.response.toLowerCase()}</td>
+												<td className="py-1.5 text-right text-ink-muted">
+													{pkTime.format(new Date(f.sentAt))}
+												</td>
+											</tr>
+										))}
+									</tbody>
+								</table>
+							) : (
+								<p className="text-sm text-ink-muted">No rider has been asked yet.</p>
+							)}
+							<h3 className="mt-5 font-semibold text-ink-strong">Proof photos & calls</h3>
+							<ul className="mt-2 space-y-1 text-sm">
+								{d.proofs.map((p) => (
+									<li key={p.fileId}>
+										{`${p.kind.toLowerCase()} photo · ${pkTime.format(new Date(p.at))}${p.lat !== null ? ` · GPS ${p.lat.toFixed(5)}, ${p.lng?.toFixed(5)}` : ''}`}
+									</li>
+								))}
+								{d.calls.map((c, i) => (
+									<li key={`${c.at}-${i}`} className="text-ink-muted">
+										{`${c.from.toLowerCase()} called ${c.to.toLowerCase()} · ${pkTime.format(new Date(c.at))}`}
+									</li>
+								))}
+								{!d.proofs.length && !d.calls.length ? (
+									<li className="text-ink-muted">None yet.</li>
+								) : null}
+							</ul>
+						</Card>
+					) : null}
 					<Card title="History">
 						<ol className="space-y-3">
 							{o.timeline.map((e, i) => (
@@ -135,11 +261,29 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
 							<div>
 								<dt className="text-ink-muted">Delivery</dt>
 								<dd className="text-ink-strong">
-									{o.fulfilment === 'SHOP_DELIVERY' ? 'Shop delivers' : 'QareebGo rider (from M4)'}
+									{o.fulfilment === 'SHOP_DELIVERY'
+										? 'Shop delivers'
+										: d
+											? 'QareebGo rider'
+											: 'QareebGo rider (not requested yet)'}
 								</dd>
 							</div>
 						</dl>
 					</Card>
+					{canManage && d?.canAssign ? (
+						<Card title="Assign a rider">
+							<AssignForm deliveryId={d.id} orderId={o.id} riders={freeRiders} />
+						</Card>
+					) : null}
+					{canManage && d?.canRedispatch ? (
+						<Card title="Search again">
+							<p className="mb-3 text-sm text-ink-muted">
+								Takes the job from the current rider (no strike for them) and asks nearby riders
+								again.
+							</p>
+							<RedispatchForm deliveryId={d.id} orderId={o.id} />
+						</Card>
+					) : null}
 					{canManage && o.canCancel ? (
 						<Card title="Cancel order">
 							<p className="mb-3 text-sm text-ink-muted">

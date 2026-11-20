@@ -1,6 +1,6 @@
 'use server';
 /** Reviewer decisions. The API checks the permission, the claim and the checklist again. */
-import { APPROVAL_CHECKLIST } from '@qareebgo/shared';
+import { checklistFor } from '@qareebgo/shared';
 import { revalidatePath } from 'next/cache';
 import { type ActionResult, staffWrite } from '@/lib/auth';
 
@@ -29,10 +29,12 @@ export async function claimAction(_prev: ActionResult, form: FormData): Promise<
 export async function approveAction(_prev: ActionResult, form: FormData): Promise<ActionResult> {
 	const id = form.get('id');
 	if (!isId(id)) return { error: 'Unknown application.' };
+	const subject = form.get('subject') === 'RIDER' ? 'RIDER' : 'SHOP';
+	const items = checklistFor(subject);
 	const checklist = Object.fromEntries(
-		APPROVAL_CHECKLIST.filter((k) => form.get(k) === 'on').map((k) => [k, true]),
+		items.filter((k) => form.get(k) === 'on').map((k) => [k, true]),
 	);
-	if (Object.keys(checklist).length !== APPROVAL_CHECKLIST.length)
+	if (Object.keys(checklist).length !== items.length)
 		return { error: 'Tick every checklist item before approving.' };
 	const note = String(form.get('note') ?? '').trim();
 	return after(
@@ -41,7 +43,9 @@ export async function approveAction(_prev: ActionResult, form: FormData): Promis
 			checklist,
 			...(note ? { note } : {}),
 		}),
-		'Approved. The shop is now live.',
+		subject === 'RIDER'
+			? 'Approved. The rider can go online now.'
+			: 'Approved. The shop is now live.',
 	);
 }
 
@@ -56,7 +60,7 @@ export async function rejectAction(_prev: ActionResult, form: FormData): Promise
 			reasonCode: form.get('reasonCode'),
 			reason,
 		}),
-		'Rejected. The owner can apply again after 7 days.',
+		'Rejected. They can apply again after 7 days.',
 	);
 }
 
@@ -77,7 +81,7 @@ export async function needsInfoAction(_prev: ActionResult, form: FormData): Prom
 			items,
 			...(note ? { note } : {}),
 		}),
-		'Sent back to the owner to fix.',
+		'Sent back to the applicant to fix.',
 	);
 }
 
