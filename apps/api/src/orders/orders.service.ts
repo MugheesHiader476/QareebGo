@@ -20,6 +20,10 @@ import {
 	type QuoteBody,
 	type QuoteResponse,
 	type ShopOrderView,
+	type AdminDeliveryView,
+	type BuyerDeliveryView,
+	type ShopDeliveryView,
+	type SizeClass,
 	maskPhone,
 } from '@qareebgo/shared';
 import { createHash } from 'node:crypto';
@@ -85,9 +89,36 @@ type OrderRow = Prisma.OrderGetPayload<{
 
 export type ShopAction = ShopOrderView['actions'][number];
 
+/**
+ * The delivery module plugs its views in here (it depends on orders, not the other way round),
+ * like TimersService handlers: `orders.useDeliveryViews(this)` in its onModuleInit.
+ */
+export interface DeliveryViewProvider {
+	forBuyer(orderId: string): Promise<BuyerDeliveryView | null>;
+	forShop(orderId: string): Promise<ShopDeliveryView | null>;
+	forAdmin(orderId: string): Promise<AdminDeliveryView | null>;
+	/** Called inside the self-delivery transaction: ends a failed search, or refuses while a rider is busy. */
+	beforeSelfDelivery(tx: Db, orderId: string): Promise<void>;
+}
+/** A delivery in one of these states still has (or is looking for) a rider. */
+const DELIVERY_LIVE = [
+	'SEARCHING',
+	'ASSIGNED',
+	'AT_PICKUP',
+	'PICKED_UP',
+	'AT_DROP',
+	'FAILED',
+	'RETURNING',
+];
+
 @Injectable()
 export class OrdersService implements OnModuleInit {
 	private readonly logger = new Logger('Orders');
+	private deliveryViews: DeliveryViewProvider | null = null;
+
+	useDeliveryViews(provider: DeliveryViewProvider): void {
+		this.deliveryViews = provider;
+	}
 
 	constructor(
 		@InjectEnv() private readonly env: Env,
@@ -529,9 +560,15 @@ export class OrdersService implements OnModuleInit {
 
 	async buyerView(user: AuthUser, orderId: string): Promise<OrderView> {
 		const o = await this.loadOrder({ id: orderId, buyerUserId: user.id });
-		const showCode = o.status === 'READY_FOR_PICKUP' || o.status === 'OUT_FOR_DELIVERY';
+		// Shop self-delivery: the code shows once packed. Rider delivery: only after pickup (08 §6),
+		// so it is not shared with a rider early.
+		const showCode =
+			o.status === 'OUT_FOR_DELIVERY' ||
+			(o.status === 'READY_FOR_PICKUP' && o.fulfilment === 'SHOP_DELIVERY');
 		return {
 			...this.baseView(o),
+			delivery:
+				o.fulfilment === 'PLATFORM_DELIVERY' ? await this.deliveryOf('forBuyer', o.id) : null,
 			deliveryCode:
 				showCode && o.deliveryCodeEnc
 					? decrypt(this.env.DATA_ENCRYPTION_KEY, o.deliveryCodeEnc)
@@ -551,7 +588,17 @@ export class OrdersService implements OnModuleInit {
 		return this.buyerView(user, orderId);
 	}
 
-	private baseView(o: OrderRow): Omit<OrderView, 'deliveryCode' | 'canCancel'> {
+	private async deliveryOf<K extends 'forBuyer' | 'forShop' | 'forAdmin'>(
+		kind: K,
+		orderId: string,
+	): Promise<Awaited<ReturnType<DeliveryViewProvider[K]>> | null> {
+		if (!this.deliveryViews) return null;
+		return (await this.deliveryViews[kind](orderId)) as Awaited<
+			ReturnType<DeliveryViewProvider[K]>
+		>;
+	}
+
+	private baseView(o: OrderRow): Omit<OrderView, 'deliveryCode' | 'canCancel' | 'delivery'> {
 		const address = o.addressSnapshot as { landmarkText?: string; areaName?: string | null };
 		return {
 			id: o.id,
@@ -602,12 +649,20 @@ export class OrdersService implements OnModuleInit {
 		return { shop, order };
 	}
 
-	private shopActions(o: OrderRow): ShopAction[] {
+	private shopActions(o: OrderRow, delivery: ShopDeliveryView | null): ShopAction[] {
 		const can = (to: OrderStatus) => orderMachine.can(o.status, to, 'SHOP');
+		const riderBusy = delivery !== null && DELIVERY_LIVE.includes(delivery.status);
 		const actions: ShopAction[] = [];
 		if (o.status === 'PLACED') actions.push('accept', 'reject');
 		if (o.status === 'CONFIRMED') actions.push('ready', 'cancel');
-		if (o.status === 'READY_FOR_PICKUP' && can('OUT_FOR_DELIVERY')) actions.push('self_deliver');
+		// A rider can be requested while packing or once packed (pickup needs "Packed" first).
+		if (
+			(o.status === 'CONFIRMED' || o.status === 'READY_FOR_PICKUP') &&
+			(delivery === null || delivery.status === 'CANCELLED')
+		)
+			actions.push('request_rider');
+		if (o.status === 'READY_FOR_PICKUP' && can('OUT_FOR_DELIVERY') && !riderBusy)
+			actions.push('self_deliver');
 		if (o.status === 'OUT_FOR_DELIVERY' && o.fulfilment === 'SHOP_DELIVERY')
 			actions.push('delivered', 'failed');
 		if (o.status === 'DELIVERY_FAILED' && o.fulfilment === 'SHOP_DELIVERY')
@@ -615,13 +670,26 @@ export class OrdersService implements OnModuleInit {
 		return actions;
 	}
 
+	/** Suggested parcel for the "Request rider" sheet, from the vehicle the order needs. */
+	private parcel(o: OrderRow) {
+		const size: Record<string, SizeClass> = { BIKE: 'M', RICKSHAW: 'L', PICKUP: 'XL' };
+		return {
+			sizeClass: size[o.vehicleClass ?? 'BIKE'] ?? 'M',
+			estWeightKg: null,
+			itemsValuePaisa: Number(o.itemsSubtotalPaisa),
+		};
+	}
+
 	async shopView(o: OrderRow): Promise<ShopOrderView> {
 		const cfg = await this.settings.get('order.timers');
 		const address = o.addressSnapshot as { areaName?: string | null; contactPhone?: string | null };
 		const respondBy = o.placedAt.getTime() + cfg.shopResponseMinutes * 60_000;
 		const { shop: _shop, ...base } = this.baseView(o);
+		const delivery = await this.deliveryOf('forShop', o.id);
 		return {
 			...base,
+			delivery,
+			parcel: this.parcel(o),
 			buyer: {
 				firstName: (o.buyer.fullName ?? '').split(' ')[0] || '—',
 				phone: ACTIVE.includes(o.status) ? (address.contactPhone ?? o.buyer.phoneE164) : null,
@@ -631,7 +699,7 @@ export class OrdersService implements OnModuleInit {
 			vehicleClass: o.vehicleClass,
 			respondWithinSec:
 				o.status === 'PLACED' ? Math.max(0, Math.round((respondBy - Date.now()) / 1000)) : null,
-			actions: this.shopActions(o),
+			actions: this.shopActions(o, delivery),
 		};
 	}
 
@@ -703,7 +771,8 @@ export class OrdersService implements OnModuleInit {
 						},
 					});
 				case 'self_deliver':
-					// Owner decision Q-07: shops may deliver themselves (riders arrive in M4).
+					// Owner decision Q-07: shops may deliver themselves — also after "no rider found".
+					await this.deliveryViews?.beforeSelfDelivery(tx, order.id);
 					return this.move(tx, order, 'OUT_FOR_DELIVERY', 'SHOP', user.id, {
 						data: { fulfilment: 'SHOP_DELIVERY' },
 						meta: { selfDelivery: true },
@@ -735,31 +804,7 @@ export class OrdersService implements OnModuleInit {
 				'ORDER_NOT_ALLOWED',
 				'This order is not out for delivery by your shop.',
 			);
-		if (order.deliveryCodeTries >= MAX_CODE_TRIES)
-			throw AppError.tooManyRequests(
-				0,
-				'CODE_LOCKED',
-				'Too many wrong codes. Please contact QareebGo support.',
-			);
-		const expected = order.deliveryCodeEnc
-			? decrypt(this.env.DATA_ENCRYPTION_KEY, order.deliveryCodeEnc)
-			: '';
-		const ok =
-			expected.length === 4 &&
-			safeEqual(Buffer.from(expected), Buffer.from(code.padEnd(4, ' ').slice(0, 4)));
-		if (!ok) {
-			await this.prisma.order.update({
-				where: { id: order.id },
-				data: { deliveryCodeTries: { increment: 1 } },
-			});
-			throw AppError.unprocessable(
-				'CODE_INVALID',
-				'Wrong delivery code. Ask the buyer to check the app.',
-				{
-					triesLeft: Math.max(0, MAX_CODE_TRIES - order.deliveryCodeTries - 1),
-				},
-			);
-		}
+		await this.verifyDeliveryCode(order, code);
 		await this.prisma.$transaction(async (tx) => {
 			await this.move(tx, order, 'DELIVERED', 'SHOP', user.id, {
 				data: { paymentStatus: 'COLLECTED' },
@@ -779,6 +824,56 @@ export class OrdersService implements OnModuleInit {
 	}
 
 	// ───────────────────────────── helpers for other modules ─────────────────────────────
+
+	/**
+	 * The buyer's 4-digit code proves the handover — shop self-delivery and riders alike (D-057).
+	 * Constant-time compare; 5 wrong codes lock it (support must help). Never logged.
+	 */
+	async verifyDeliveryCode(
+		order: { id: string; deliveryCodeEnc: Uint8Array | null; deliveryCodeTries: number },
+		code: string,
+	): Promise<void> {
+		if (order.deliveryCodeTries >= MAX_CODE_TRIES)
+			throw AppError.tooManyRequests(
+				0,
+				'CODE_LOCKED',
+				'Too many wrong codes. Please contact QareebGo support.',
+			);
+		const expected = order.deliveryCodeEnc
+			? decrypt(this.env.DATA_ENCRYPTION_KEY, order.deliveryCodeEnc)
+			: '';
+		const ok =
+			expected.length === 4 &&
+			safeEqual(Buffer.from(expected), Buffer.from(code.padEnd(4, ' ').slice(0, 4)));
+		if (ok) return;
+		await this.prisma.order.update({
+			where: { id: order.id },
+			data: { deliveryCodeTries: { increment: 1 } },
+		});
+		throw AppError.unprocessable(
+			'CODE_INVALID',
+			'Wrong delivery code. Ask the buyer to check the app.',
+			{ triesLeft: Math.max(0, MAX_CODE_TRIES - order.deliveryCodeTries - 1) },
+		);
+	}
+
+	/** Products sold counter after a delivery (inside the delivery transaction). */
+	async countSold(tx: Db, orderId: string): Promise<void> {
+		const items = await tx.orderItem.findMany({ where: { orderId } });
+		for (const item of items)
+			await tx.product.update({
+				where: { id: item.productId },
+				data: { soldCount: { increment: item.quantity } },
+			});
+	}
+
+	/** Closes the dispute window 24 h after delivery. */
+	scheduleCompletion(orderId: string) {
+		return this.timers.schedule(
+			{ timer: 'order.complete', entityId: orderId, version: 1 },
+			new Date(Date.now() + 24 * 3_600_000),
+		);
+	}
 
 	/** Decrypted delivery code for the notification SMS (worker only). */
 	async deliveryCodeFor(orderId: string): Promise<string | null> {
@@ -804,5 +899,9 @@ export class OrdersService implements OnModuleInit {
 
 	baseViewFor(o: OrderRow) {
 		return this.baseView(o);
+	}
+
+	adminDeliveryFor(orderId: string) {
+		return this.deliveryOf('forAdmin', orderId);
 	}
 }

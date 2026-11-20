@@ -1,0 +1,79 @@
+/**
+ * The ONLY way a delivery (rider job) changes status: shared state machine check, conditional
+ * update (a parallel change → 409) and an outbox event in the same transaction (CLAUDE.md rule 3).
+ * Order status changes that go with it are made by OrdersService.move in the same transaction.
+ */
+import {
+	type Actor,
+	DELIVERY_STATUSES_RIDER_BUSY,
+	type DeliveryStatus,
+	deliveryMachine,
+} from '@qareebgo/shared';
+import { AppError } from '../common/app-error.js';
+import type { OutboxService } from '../events/outbox.service.js';
+import type { Prisma } from '../generated/prisma/client.js';
+import type { Db } from '../prisma/prisma.service.js';
+
+export const RIDER_BUSY: readonly DeliveryStatus[] = DELIVERY_STATUSES_RIDER_BUSY;
+/** States in which the shop / buyer see the rider (card, phone, position). */
+export const RIDER_VISIBLE: readonly DeliveryStatus[] = [
+	'ASSIGNED',
+	'AT_PICKUP',
+	'PICKED_UP',
+	'AT_DROP',
+	'FAILED',
+	'RETURNING',
+];
+
+export type DeliveryRef = {
+	id: string;
+	status: DeliveryStatus;
+	orderId: string;
+	riderId: string | null;
+};
+export type OrderRef = { id: string; orderNo: string; shopId: string; buyerUserId: string };
+
+export async function moveDelivery(
+	tx: Db,
+	outbox: OutboxService,
+	d: DeliveryRef,
+	order: OrderRef,
+	to: DeliveryStatus,
+	actor: Actor,
+	opts: {
+		data?: Prisma.DeliveryUpdateManyMutationInput & { riderId?: string | null };
+		reason?: string | null;
+		extra?: Record<string, unknown>;
+	} = {},
+): Promise<void> {
+	if (!deliveryMachine.can(d.status, to, actor))
+		throw AppError.conflict('DELIVERY_NOT_ALLOWED', 'This step is not possible for this job now.', {
+			status: d.status,
+		});
+	const moved = await tx.delivery.updateMany({
+		where: { id: d.id, status: d.status },
+		data: { ...opts.data, status: to },
+	});
+	if (moved.count !== 1)
+		throw AppError.conflict('DELIVERY_CHANGED', 'This job just changed. Please refresh.');
+	const riderId = opts.data && 'riderId' in opts.data ? opts.data.riderId : d.riderId;
+	await outbox.add(tx, {
+		aggregateType: 'delivery',
+		aggregateId: d.id,
+		eventType: `delivery.${to.toLowerCase()}`,
+		payload: {
+			deliveryId: d.id,
+			orderId: order.id,
+			orderNo: order.orderNo,
+			shopId: order.shopId,
+			buyerUserId: order.buyerUserId,
+			riderId: riderId ?? null,
+			previousRiderId: d.riderId,
+			from: d.status,
+			status: to,
+			actor,
+			reason: opts.reason ?? null,
+			...opts.extra,
+		},
+	});
+}

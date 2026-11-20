@@ -341,7 +341,8 @@ describe('shop onboarding and verification', () => {
 			expect(res.body.items).toHaveLength(1);
 			expect(res.body.items[0]).toMatchObject({
 				status: 'SUBMITTED',
-				shopName: 'Ali Kiryana Store',
+				subjectType: 'SHOP',
+				subjectName: 'Ali Kiryana Store',
 				reviewer: null,
 			});
 		});
@@ -404,7 +405,7 @@ describe('shop onboarding and verification', () => {
 				.post(`/v1/admin/verifications/${id}/approve`)
 				.set(a.auth)
 				.send({ checklist: { ...CHECKLIST, adult: undefined } })
-				.expect(400);
+				.expect(422); // CHECKLIST_INCOMPLETE — each kind of application has its own list
 
 			// A lapsed claim (30 minutes) can be taken over.
 			await t.prisma.verificationRequest.update({

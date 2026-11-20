@@ -264,12 +264,16 @@ describe('orders', () => {
 				prepMinutes: 20,
 				canCancel: false,
 			});
-			expect(mine.body.deliveryCode).toMatch(/^\d{4}$/);
+			// Rider delivery is still possible: the code stays hidden until the parcel leaves the shop.
+			expect(mine.body.deliveryCode).toBeNull();
 
 			await request(t.http)
 				.post(`/v1/shop/orders/${o.id}/self-deliver`)
 				.set(m.owner.auth)
 				.expect(200);
+			const out = await request(t.http).get(`/v1/orders/${o.id}`).set(m.buyer.auth).expect(200);
+			expect(out.body.deliveryCode).toMatch(/^\d{4}$/);
+			mine.body.deliveryCode = out.body.deliveryCode;
 			const wrong = await request(t.http)
 				.post(`/v1/shop/orders/${o.id}/delivered`)
 				.set(m.owner.auth)

@@ -349,6 +349,7 @@ export class OnboardingService {
 		db: Db,
 		fingerprint: Uint8Array<ArrayBuffer>,
 		shopId: string,
+		subjectType: 'SHOP' | 'RIDER' = 'SHOP',
 	): Promise<void> {
 		const banned = await db.bannedIdentity.findFirst({ where: { cnicHmac: fingerprint } });
 		if (banned)
@@ -358,7 +359,7 @@ export class OnboardingService {
 			);
 		const other = await db.verificationRequest.count({
 			where: {
-				subjectType: 'SHOP',
+				subjectType,
 				cnicHmac: fingerprint,
 				subjectId: { not: shopId },
 				status: { in: [...CNIC_HOLDING_STATUSES] },
@@ -367,7 +368,9 @@ export class OnboardingService {
 		if (other)
 			throw AppError.conflict(
 				'CNIC_IN_USE',
-				'This CNIC is already used by another shop. One person can have one shop.',
+				subjectType === 'RIDER'
+					? 'This CNIC is already used by another rider. One person can have one rider account.'
+					: 'This CNIC is already used by another shop. One person can have one shop.',
 			);
 	}
 

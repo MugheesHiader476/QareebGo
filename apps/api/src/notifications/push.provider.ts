@@ -9,7 +9,7 @@ import { InjectEnv } from '../config/config.module.js';
 import type { Env } from '../config/env.js';
 
 /** Android notification channels the app creates (docs/plan/10 §5). */
-export type PushChannel = 'orders' | 'updates';
+export type PushChannel = 'orders' | 'updates' | 'jobs';
 export type PushMessage = {
 	title: string;
 	body: string;
@@ -57,8 +57,8 @@ export class FcmPushProvider extends PushProvider {
 			notification: { title: message.title, body: message.body },
 			data: message.data,
 			android: {
-				// New orders must wake the phone and ring (MAX importance channel on the app side).
-				priority: message.channel === 'orders' ? 'high' : 'normal',
+				// New orders and rider job offers must wake the phone and ring (MAX importance channels).
+				priority: message.channel === 'orders' || message.channel === 'jobs' ? 'high' : 'normal',
 				notification: { channelId: message.channel },
 			},
 		});

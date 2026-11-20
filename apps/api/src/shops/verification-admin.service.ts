@@ -11,6 +11,8 @@
 import { Injectable } from '@nestjs/common';
 import {
 	type AdminVerificationDetail,
+	checklistFor,
+	DEFAULT_TIER_LIMITS,
 	REVIEW_CLAIM_MINUTES,
 	type VerificationQueueItem,
 	type approveVerificationBody,
@@ -32,10 +34,14 @@ import { OutboxService } from '../events/outbox.service.js';
 import { StorageService } from '../files/storage.service.js';
 import { Prisma } from '../generated/prisma/client.js';
 import { GeoService } from '../geo/geo.service.js';
-import { PrismaService } from '../prisma/prisma.service.js';
+import { type Db, PrismaService } from '../prisma/prisma.service.js';
+import { SettingsService } from '../settings/settings.service.js';
 import { ageInYears, CNIC_HOLDING_STATUSES, OnboardingService } from './onboarding.service.js';
 
 type Meta = { ip?: string; requestId?: string };
+type Subject = 'SHOP' | 'RIDER';
+/** Outbox event prefix per kind of application: shop.verification.* / rider.verification.* */
+const prefix = (s: Subject) => (s === 'RIDER' ? 'rider' : 'shop');
 
 const claimLapsed = (claimedAt: Date | null) =>
 	!claimedAt || Date.now() - claimedAt.getTime() > REVIEW_CLAIM_MINUTES * 60_000;
@@ -49,6 +55,7 @@ export class VerificationAdminService {
 		private readonly storage: StorageService,
 		private readonly outbox: OutboxService,
 		private readonly audit: AuditService,
+		private readonly settings: SettingsService,
 	) {}
 
 	/** Staff with district limits only see shops in those districts. */
@@ -58,19 +65,30 @@ export class VerificationAdminService {
 
 	async queue(
 		admin: AuthAdmin,
-		query: { status?: string; districtId?: string; limit: number; cursor?: string },
+		query: {
+			status?: string;
+			districtId?: string;
+			subject?: Subject;
+			limit: number;
+			cursor?: string;
+		},
 	): Promise<{ items: VerificationQueueItem[]; nextCursor: string | null }> {
+		const subject: Subject = query.subject ?? 'SHOP';
 		const cursor = query.cursor && /^[0-9a-f-]{36}$/i.test(query.cursor) ? query.cursor : undefined;
-		// One join for just this page (never load every shop): status + district filters, oldest first.
+		// One join for just this page (never load every shop/rider): status + district filters, oldest first.
 		const statuses = query.status ? [query.status] : ['SUBMITTED', 'UNDER_REVIEW'];
 		const districts = [
 			...(admin.districtIds.length ? [admin.districtIds] : []),
 			...(query.districtId ? [[query.districtId]] : []),
 		];
+		const join =
+			subject === 'RIDER'
+				? Prisma.sql`JOIN rider_profiles s ON s.id = vr.subject_id`
+				: Prisma.sql`JOIN shops s ON s.id = vr.subject_id`;
 		const ids = await this.prisma.$queryRaw<{ id: string }[]>`
 			SELECT vr.id FROM verification_requests vr
-			JOIN shops s ON s.id = vr.subject_id
-			WHERE vr.subject_type = 'SHOP'
+			${join}
+			WHERE vr.subject_type = ${subject}::"VerificationSubject"
 			  AND vr.status::text = ANY(${statuses}::text[])
 			  ${
 					districts.length
@@ -87,24 +105,24 @@ export class VerificationAdminService {
 			where: { id: { in: ids.map((r) => r.id) } },
 			orderBy: { id: 'asc' },
 		});
-		const shops = await this.prisma.shop.findMany({
-			where: { id: { in: rows.map((r) => r.subjectId) } },
-			select: { id: true, name: true, districtId: true, district: { select: { nameEn: true } } },
-		});
-		const shopById = new Map(shops.map((s) => [s.id, s]));
+		const subjects = await this.subjectSummaries(
+			subject,
+			rows.map((r) => r.subjectId),
+		);
 		const page = rows.slice(0, query.limit);
 		const reviewers = await this.reviewerEmails(page.map((r) => r.reviewerAdminId));
 		return {
 			items: page.map((r) => {
-				const shop = shopById.get(r.subjectId);
+				const info = subjects.get(r.subjectId);
 				return {
 					id: r.id,
 					status: r.status,
 					attempt: r.version,
-					shopId: r.subjectId,
-					shopName: shop?.name ?? '',
-					districtId: shop?.districtId ?? '',
-					districtName: shop?.district.nameEn ?? '',
+					subjectType: subject,
+					subjectId: r.subjectId,
+					subjectName: info?.name ?? '',
+					districtId: info?.districtId ?? '',
+					districtName: info?.districtName ?? '',
 					submittedAt: r.submittedAt?.toISOString() ?? null,
 					waitingMinutes: r.submittedAt
 						? Math.floor((Date.now() - r.submittedAt.getTime()) / 60_000)
@@ -119,30 +137,77 @@ export class VerificationAdminService {
 		};
 	}
 
-	/** Loads a shop application the staff member may see (404 otherwise, never 403). */
-	private async load(admin: AuthAdmin, id: string) {
-		const request = await this.prisma.verificationRequest.findFirst({
-			where: { id, subjectType: 'SHOP' },
+	private async subjectSummaries(subject: Subject, ids: string[]) {
+		const out = new Map<string, { name: string; districtId: string; districtName: string }>();
+		if (subject === 'RIDER') {
+			const riders = await this.prisma.riderProfile.findMany({
+				where: { id: { in: ids } },
+				include: { user: { select: { fullName: true } }, district: { select: { nameEn: true } } },
+			});
+			for (const r of riders)
+				out.set(r.id, {
+					name: `${r.user.fullName ?? '—'} · ${r.vehicleClass}`,
+					districtId: r.districtId,
+					districtName: r.district.nameEn,
+				});
+			return out;
+		}
+		const shops = await this.prisma.shop.findMany({
+			where: { id: { in: ids } },
+			select: { id: true, name: true, districtId: true, district: { select: { nameEn: true } } },
 		});
+		for (const s of shops)
+			out.set(s.id, { name: s.name, districtId: s.districtId, districtName: s.district.nameEn });
+		return out;
+	}
+
+	/** Loads an application (shop or rider) the staff member may see (404 otherwise, never 403). */
+	private async load(admin: AuthAdmin, id: string) {
+		const request = await this.prisma.verificationRequest.findFirst({ where: { id } });
 		if (!request) throw AppError.notFound('VERIFICATION_NOT_FOUND');
+		if (request.subjectType === 'RIDER') {
+			const rider = await this.prisma.riderProfile.findFirst({
+				where: { id: request.subjectId, ...this.districtFilter(admin) },
+				include: { district: { select: { nameEn: true } }, user: true },
+			});
+			if (!rider) throw AppError.notFound('VERIFICATION_NOT_FOUND');
+			return {
+				request,
+				subject: 'RIDER' as const,
+				shop: null,
+				rider,
+				owner: rider.user,
+				subjectId: rider.id,
+				districtName: rider.district.nameEn,
+			};
+		}
 		const shop = await this.prisma.shop.findFirst({
 			where: { id: request.subjectId, ...this.districtFilter(admin) },
 			include: { district: { select: { nameEn: true } }, owner: true },
 		});
 		if (!shop) throw AppError.notFound('VERIFICATION_NOT_FOUND');
-		return { request, shop };
+		return {
+			request,
+			subject: 'SHOP' as const,
+			shop,
+			rider: null,
+			owner: shop.owner,
+			subjectId: shop.id,
+			districtName: shop.district.nameEn,
+		};
 	}
 
 	async detail(admin: AuthAdmin, id: string): Promise<AdminVerificationDetail> {
-		const { request, shop } = await this.load(admin, id);
+		const loaded = await this.load(admin, id);
+		const { request, shop, rider } = loaded;
 		const docs = await this.prisma.verificationDocument.findMany({
 			where: { requestId: request.id },
 			include: { file: true },
 			orderBy: { createdAt: 'asc' },
 		});
-		const payout = await this.onboarding.activePayout(shop.id);
+		const payout = shop ? await this.onboarding.activePayout(shop.id) : null;
 		const cnic = this.onboarding.decryptCnic(request.cnicEnc);
-		const front = docs.find((d) => d.docType === 'SHOP_FRONT');
+		const front = shop ? docs.find((d) => d.docType === 'SHOP_FRONT') : undefined;
 		const photoLat = front ? (front.file.capturedLat ?? front.capturedLat) : null;
 		const photoLng = front ? (front.file.capturedLng ?? front.capturedLng) : null;
 		const fingerprint = request.cnicHmac as Uint8Array<ArrayBuffer> | null;
@@ -151,22 +216,25 @@ export class VerificationAdminService {
 			fingerprint
 				? this.prisma.verificationRequest.count({
 						where: {
-							subjectType: 'SHOP',
+							subjectType: loaded.subject,
 							cnicHmac: fingerprint,
-							subjectId: { not: shop.id },
+							subjectId: { not: loaded.subjectId },
 							status: { in: [...CNIC_HOLDING_STATUSES] },
 						},
 					})
 				: 0,
-			this.geo.resolve(shop.lat, shop.lng),
+			shop ? this.geo.resolve(shop.lat, shop.lng) : null,
 			photoLat !== null && photoLng !== null ? this.geo.resolve(photoLat, photoLng) : null,
 			this.prisma.verificationRequest.findMany({
-				where: { subjectType: 'SHOP', subjectId: shop.id, id: { not: request.id } },
+				where: {
+					subjectType: loaded.subject,
+					subjectId: loaded.subjectId,
+					id: { not: request.id },
+				},
 				orderBy: { version: 'desc' },
 			}),
 			this.reviewerEmails([request.reviewerAdminId]),
 		]);
-		const shopView = await this.onboarding.shopView(shop);
 		return {
 			id: request.id,
 			status: request.status,
@@ -182,12 +250,26 @@ export class VerificationAdminService {
 			claimedAt: request.claimedAt?.toISOString() ?? null,
 			claimedByMe: request.status === 'UNDER_REVIEW' && request.reviewerAdminId === admin.id,
 			applicant: {
-				userId: shop.ownerUserId,
-				phoneMasked: maskPhone(shop.owner.phoneE164),
-				fullName: shop.owner.fullName,
+				userId: loaded.owner.id,
+				phoneMasked: maskPhone(loaded.owner.phoneE164),
+				fullName: loaded.owner.fullName,
 			},
-			shop: shopView,
-			districtName: shop.district.nameEn,
+			subjectType: loaded.subject,
+			checklist: [...checklistFor(loaded.subject)],
+			shop: shop ? await this.onboarding.shopView(shop) : null,
+			rider: rider
+				? {
+						id: rider.id,
+						vehicleClass: rider.vehicleClass,
+						vehicleNumber: rider.vehicleNumber,
+						vehicleCapacityKg: rider.vehicleCapacityKg,
+						emergencyContactName: rider.emergencyContactName,
+						emergencyContactPhone: rider.emergencyContact,
+						status: rider.status,
+						trustTier: rider.trustTier,
+					}
+				: null,
+			districtName: loaded.districtName,
 			cnicMasked: cnic ? maskCnic(cnic) : null,
 			fullNameOnCnic: request.fullNameOnCnic,
 			dateOfBirth: request.dateOfBirth?.toISOString().slice(0, 10) ?? null,
@@ -214,13 +296,13 @@ export class VerificationAdminService {
 				cnicBanned: banned > 0,
 				cnicUsedByOtherShops: usedElsewhere,
 				shopPhotoDistanceMeters:
-					photoLat !== null && photoLng !== null
+					shop && photoLat !== null && photoLng !== null
 						? Math.round(
 								haversineMeters({ lat: photoLat, lng: photoLng }, { lat: shop.lat, lng: shop.lng }),
 							)
 						: null,
 				shopPhotoInServiceArea: photoPlace ? photoPlace.inServiceArea : null,
-				pinInServiceArea: pin.inServiceArea,
+				pinInServiceArea: pin ? pin.inServiceArea : null,
 				payoutTitleMatchesCnicName:
 					payout && request.fullNameOnCnic
 						? searchKey(payout.accountTitle) === searchKey(request.fullNameOnCnic)
@@ -275,69 +357,98 @@ export class VerificationAdminService {
 	}
 
 	async approve(admin: AuthAdmin, id: string, body: z.output<typeof approveVerificationBody>) {
-		const { request, shop } = await this.requireMyClaim(admin, id);
+		const loaded = await this.requireMyClaim(admin, id);
+		const { request, subject } = loaded;
+		const missing = checklistFor(subject).filter((k) => body.checklist[k] !== true);
+		if (missing.length)
+			throw AppError.unprocessable(
+				'CHECKLIST_INCOMPLETE',
+				'Tick every checklist item before approving.',
+				{ missing },
+			);
 		verificationMachine.assert('UNDER_REVIEW', 'APPROVED', 'ADMIN');
+		const tiers = subject === 'RIDER' ? await this.settings.get('rider.tiers') : null;
 		await this.prisma.$transaction(async (tx) => {
 			const fingerprint = request.cnicHmac as Uint8Array<ArrayBuffer>;
 			await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(encode(${fingerprint}::bytea, 'hex')))`;
-			await this.onboarding.assertCnicFree(tx, fingerprint, shop.id);
+			await this.onboarding.assertCnicFree(tx, fingerprint, loaded.subjectId, subject);
 			await this.decide(tx, request.id, admin.id, {
 				status: 'APPROVED',
 				decisionDetails: { checklist: body.checklist, note: body.note ?? null },
 			});
-			// Approved shops take orders straight away, by the hours the owner sets (D-056).
-			await tx.shop.update({ where: { id: shop.id }, data: { status: 'ACTIVE', isOpen: true } });
-			await this.outbox.add(tx, {
-				aggregateType: 'shop',
-				aggregateId: shop.id,
-				eventType: 'shop.verification.approved',
-				payload: { shopId: shop.id, verificationId: request.id, userId: shop.ownerUserId },
-			});
+			if (loaded.shop) {
+				// Approved shops take orders straight away, by the hours the owner sets (D-056).
+				await tx.shop.update({
+					where: { id: loaded.shop.id },
+					data: { status: 'ACTIVE', isOpen: true },
+				});
+			} else {
+				// Riders start on the NEW tier (owner confirmed the plan limits, D-067); they go online themselves.
+				const limits = (tiers ?? DEFAULT_TIER_LIMITS).NEW;
+				await tx.riderProfile.update({
+					where: { id: loaded.subjectId },
+					data: {
+						status: 'ACTIVE',
+						trustTier: 'NEW',
+						maxParcelValuePaisa: BigInt(limits.maxParcelValuePaisa),
+						cashLimitPaisa: BigInt(limits.cashLimitPaisa),
+					},
+				});
+			}
+			await this.announce(tx, loaded, 'approved');
 		});
 		return this.detail(admin, id);
 	}
 
 	async reject(admin: AuthAdmin, id: string, body: z.output<typeof rejectVerificationBody>) {
-		const { request, shop } = await this.requireMyClaim(admin, id);
+		const loaded = await this.requireMyClaim(admin, id);
 		verificationMachine.assert('UNDER_REVIEW', 'REJECTED', 'ADMIN');
 		await this.prisma.$transaction(async (tx) => {
-			await this.decide(tx, request.id, admin.id, {
+			await this.decide(tx, loaded.request.id, admin.id, {
 				status: 'REJECTED',
 				decisionCode: body.reasonCode,
 				decisionReason: body.reason,
 			});
-			await this.outbox.add(tx, {
-				aggregateType: 'shop',
-				aggregateId: shop.id,
-				eventType: 'shop.verification.rejected',
-				payload: {
-					shopId: shop.id,
-					verificationId: request.id,
-					userId: shop.ownerUserId,
-					reasonCode: body.reasonCode,
-				},
-			});
+			await this.announce(tx, loaded, 'rejected', { reasonCode: body.reasonCode });
 		});
 		return this.detail(admin, id);
 	}
 
 	async needsInfo(admin: AuthAdmin, id: string, body: z.output<typeof needsInfoBody>) {
-		const { request, shop } = await this.requireMyClaim(admin, id);
+		const loaded = await this.requireMyClaim(admin, id);
 		verificationMachine.assert('UNDER_REVIEW', 'NEEDS_INFO', 'ADMIN');
 		await this.prisma.$transaction(async (tx) => {
-			await this.decide(tx, request.id, admin.id, {
+			await this.decide(tx, loaded.request.id, admin.id, {
 				status: 'NEEDS_INFO',
 				decisionReason: body.note ?? null,
 				decisionDetails: { items: body.items },
 			});
-			await this.outbox.add(tx, {
-				aggregateType: 'shop',
-				aggregateId: shop.id,
-				eventType: 'shop.verification.needs_info',
-				payload: { shopId: shop.id, verificationId: request.id, userId: shop.ownerUserId },
-			});
+			await this.announce(tx, loaded, 'needs_info');
 		});
 		return this.detail(admin, id);
+	}
+
+	/** shop.verification.* or rider.verification.* — the worker notifies the applicant. */
+	private async announce(
+		tx: Db,
+		loaded: Awaited<ReturnType<VerificationAdminService['load']>>,
+		outcome: 'approved' | 'rejected' | 'needs_info',
+		extra: Record<string, unknown> = {},
+	) {
+		const kind = prefix(loaded.subject);
+		await this.outbox.add(tx, {
+			aggregateType: kind,
+			aggregateId: loaded.subjectId,
+			eventType: `${kind}.verification.${outcome}`,
+			payload: {
+				...(loaded.subject === 'RIDER'
+					? { riderId: loaded.subjectId }
+					: { shopId: loaded.subjectId }),
+				verificationId: loaded.request.id,
+				userId: loaded.owner.id,
+				...extra,
+			},
+		});
 	}
 
 	private async decide(

@@ -39,7 +39,7 @@ export async function photo(
 export async function uploadPhoto(
 	t: TestApp,
 	auth: Record<string, string>,
-	purpose: 'KYC' | 'PRODUCT_IMAGE',
+	purpose: 'KYC' | 'PRODUCT_IMAGE' | 'PROOF',
 	body?: Buffer,
 ): Promise<string> {
 	const bytes = body ?? (await photo());

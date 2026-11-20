@@ -1047,6 +1047,10 @@ model RiderProfile {
   lastLocation        Unsupported("geography(Point, 4326)")? @default(dbgenerated()) @map("last_location")
   lastSeenAt          DateTime?                              @map("last_seen_at") @db.Timestamptz(6)
   emergencyContact    String?                                @map("emergency_contact")
+  /// Name of the emergency contact (the phone is in emergency_contact).
+  emergencyContactName String?                               @map("emergency_contact_name")
+  /// When the rider last finished or was offered a job — fairness in dispatch ranking.
+  lastJobAt           DateTime?                              @map("last_job_at") @db.Timestamptz(6)
   createdAt           DateTime                               @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt           DateTime                               @updatedAt @map("updated_at") @db.Timestamptz(6)
 
@@ -1055,6 +1059,7 @@ model RiderProfile {
   deliveries Delivery[]
   offers     DeliveryOffer[]
   deposits   CashDeposit[]
+  strikes    RiderStrike[]
 
   @@index([districtId, status, availability])
   @@index([lastLocation], type: Gist)
@@ -1086,6 +1091,18 @@ model Delivery {
   deliveryOtpHash          Bytes?                                 @map("delivery_otp_hash")
   codeSalt                 Bytes?                                 @map("code_salt")
   otpAttempts              Int                                    @default(0) @map("otp_attempts") @db.SmallInt
+  /// Cash the rider must collect from the buyer — set by the shop per job, 0 when the buyer pays the shop directly (D-067).
+  cashToCollectPaisa       BigInt                                 @default(0) @map("cash_to_collect_paisa")
+  cashCollectedPaisa       BigInt?                                @map("cash_collected_paisa")
+  /// Pickup / return codes the SHOP shows to the rider: AES-GCM so the shop app can display them (D-068).
+  pickupCodeEnc            Bytes?                                 @map("pickup_code_enc")
+  returnCodeEnc            Bytes?                                 @map("return_code_enc")
+  pickupCodeTries          Int                                    @default(0) @map("pickup_code_tries") @db.SmallInt
+  returnCodeTries          Int                                    @default(0) @map("return_code_tries") @db.SmallInt
+  waveStartedAt            DateTime?                              @map("wave_started_at") @db.Timestamptz(6)
+  arrivedPickupAt          DateTime?                              @map("arrived_pickup_at") @db.Timestamptz(6)
+  arrivedDropAt            DateTime?                              @map("arrived_drop_at") @db.Timestamptz(6)
+  returnedAt               DateTime?                              @map("returned_at") @db.Timestamptz(6)
   currentWave              Int                                    @default(0) @map("current_wave") @db.SmallInt
   searchingSince           DateTime?                              @map("searching_since") @db.Timestamptz(6)
   assignedAt               DateTime?                              @map("assigned_at") @db.Timestamptz(6)
@@ -1141,6 +1158,20 @@ model LocationPing {
   @@index([riderId, createdAt])
   @@index([deliveryId, createdAt])
   @@map("location_pings")
+}
+
+/// Penalty points (accept-then-drop, no-show at pickup). 3 inside 7 days suspends the rider (D-069).
+model RiderStrike {
+  id         String   @id @default(uuid(7)) @db.Uuid
+  riderId    String   @map("rider_id") @db.Uuid
+  deliveryId String?  @map("delivery_id") @db.Uuid
+  reason     String
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  rider RiderProfile @relation(fields: [riderId], references: [id])
+
+  @@index([riderId, createdAt])
+  @@map("rider_strikes")
 }
 
 model ProofPhoto {

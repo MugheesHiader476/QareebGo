@@ -6,6 +6,7 @@ import { AdminModule } from './admin/admin.module.js';
 import { AuthModule } from './auth/auth.module.js';
 import { BrowseModule } from './browse/browse.module.js';
 import { CatalogModule } from './catalog/catalog.module.js';
+import { DeliveryModule } from './delivery/delivery.module.js';
 import { FilesModule } from './files/files.module.js';
 import { GeoModule } from './geo/geo.module.js';
 import { HealthModule } from './health/health.controller.js';
@@ -28,4 +29,5 @@ export const FEATURE_MODULES = [
 	BrowseModule,
 	OrdersModule,
 	NotificationsModule,
+	DeliveryModule,
 ];

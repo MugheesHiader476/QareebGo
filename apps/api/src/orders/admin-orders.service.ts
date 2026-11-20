@@ -170,6 +170,7 @@ export class AdminOrdersService {
 		});
 		return {
 			...this.orders.baseViewFor(o),
+			delivery: await this.orders.adminDeliveryFor(o.id),
 			buyer: {
 				id: o.buyerUserId,
 				name: o.buyer.fullName,

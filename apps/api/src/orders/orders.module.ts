@@ -326,6 +326,6 @@ export class AdminOrdersController {
 	imports: [CatalogModule],
 	controllers: [OrdersController, ShopOrdersController, AdminOrdersController],
 	providers: [OrdersService, PricingService, AdminOrdersService],
-	exports: [OrdersService],
+	exports: [OrdersService, PricingService],
 })
 export class OrdersModule {}

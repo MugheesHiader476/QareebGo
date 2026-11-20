@@ -230,7 +230,7 @@ export class PricingService {
 		return path.length ? path : [leafId];
 	}
 
-	private async feeRule(
+	async feeRule(
 		db: Db,
 		districtId: string,
 		vehicle: VehicleClass,
