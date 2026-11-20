@@ -70,7 +70,7 @@ Base URL: `https://api.<domain>/v1`. JSON, UTF-8. OpenAPI is generated from code
 | POST | `/files/:id/complete` | server verifies upload |
 | POST | `/shop/onboarding/submit` | 422 `VERIFICATION_INCOMPLETE` (`details.missing`), `UNDERAGE`, `SHOP_PHOTO_LOCATION`; 403 `CNIC_BLOCKED`; 409 `CNIC_IN_USE` |
 | GET | `/shop` | my shop + verification status |
-| PATCH | `/shop` | open/closed, hours, auto-accept, delivery mode — **not built yet and not in any roadmap task** (owner to decide when; hours are also not collected in the wizard) |
+| PATCH | `/shop` | `{isOpen?, hours?, deliveryMode?, minOrderPaisa?, maxDeliveryKm?}` — pause switch + working hours decide when the shop takes orders (D-056). Auto-accept is not built |
 | GET | `/shop/products?status&q&cursor` | |
 | POST | `/shop/products` | create (status ACTIVE or PENDING_REVIEW) |
 | PATCH | `/shop/products/:id` | price, stock, hide |
@@ -78,7 +78,7 @@ Base URL: `https://api.<domain>/v1`. JSON, UTF-8. OpenAPI is generated from code
 | DELETE | `/shop/products/:id` | archive |
 | POST | `/catalog/suggest-category` | `{text, description?, barcode?}` → `{suggestionId, source, masterProduct, suggestions[≤3]}` (approved shops; D-051) |
 | GET | `/catalog/master-products?q&barcode&categoryId` | pick a template |
-| GET | `/shop/orders?status&cursor` | |
+| GET | `/shop/orders?tab&cursor` | tabs `new, preparing, ready, out, done`; each order lists the `actions` allowed now |
 | POST | `/shop/orders/:id/accept` | `{prepMinutes}` |
 | POST | `/shop/orders/:id/reject` | `{reasonCode}` |
 | POST | `/shop/orders/:id/ready` | marks packed |

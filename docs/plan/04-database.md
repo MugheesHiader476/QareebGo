@@ -229,27 +229,29 @@ Indexes: `(shop_id, status)`, `(district_id, category_id, status)`, GIN(`search_
 
 **orders**
 
-| column                                                                      | type                                                         | notes                                              |
-| --------------------------------------------------------------------------- | ------------------------------------------------------------ | -------------------------------------------------- |
-| id                                                                          | uuid pk                                                      |                                                    |
-| order_no                                                                    | text unique                                                  | `QG-` + yearly sequence                            |
-| buyer_user_id, shop_id, district_id                                         | uuid                                                         |                                                    |
-| status                                                                      | enum — see [08](08-orders-and-delivery.md)                   |                                                    |
-| address_snapshot                                                            | jsonb                                                        | landmark, lat/lng, phone at time of order          |
-| delivery_location                                                           | geography(Point)                                             |                                                    |
-| fulfilment                                                                  | enum `PLATFORM_DELIVERY`,`SHOP_DELIVERY`,`PICKUP_BY_BUYER`   |                                                    |
-| items_subtotal_paisa                                                        | bigint                                                       |                                                    |
-| delivery_fee_paisa                                                          | bigint                                                       |                                                    |
-| service_fee_paisa                                                           | bigint default 0                                             | optional small buyer fee                           |
-| discount_paisa                                                              | bigint default 0                                             |                                                    |
-| total_paisa                                                                 | bigint                                                       | = subtotal + delivery + service − discount (CHECK) |
-| commission_paisa                                                            | bigint                                                       | sum of item commissions                            |
-| payment_method                                                              | enum `COD`,`JAZZCASH`,`EASYPAISA`                            |                                                    |
-| payment_status                                                              | enum `PENDING`,`COLLECTED`,`PAID_ONLINE`,`REFUNDED`,`FAILED` |                                                    |
-| buyer_note                                                                  | text                                                         |                                                    |
-| cancel_reason_code, cancelled_by                                            |                                                              |                                                    |
-| idempotency_key                                                             | text                                                         | unique per buyer                                   |
-| placed_at, confirmed_at, ready_at, delivered_at, completed_at, cancelled_at | timestamptz                                                  |                                                    |
+| column                                                                      | type                                                         | notes                                                   |
+| --------------------------------------------------------------------------- | ------------------------------------------------------------ | ------------------------------------------------------- |
+| id                                                                          | uuid pk                                                      |                                                         |
+| order_no                                                                    | text unique                                                  | `QG-` + yearly sequence                                 |
+| buyer_user_id, shop_id, district_id                                         | uuid                                                         |                                                         |
+| status                                                                      | enum — see [08](08-orders-and-delivery.md)                   |                                                         |
+| address_snapshot                                                            | jsonb                                                        | landmark, lat/lng, phone at time of order               |
+| delivery_location                                                           | geography(Point)                                             |                                                         |
+| fulfilment                                                                  | enum `PLATFORM_DELIVERY`,`SHOP_DELIVERY`,`PICKUP_BY_BUYER`   |                                                         |
+| items_subtotal_paisa                                                        | bigint                                                       |                                                         |
+| delivery_fee_paisa                                                          | bigint                                                       |                                                         |
+| service_fee_paisa                                                           | bigint default 0                                             | optional small buyer fee                                |
+| discount_paisa                                                              | bigint default 0                                             |                                                         |
+| total_paisa                                                                 | bigint                                                       | = subtotal + delivery + service − discount (CHECK)      |
+| prep_minutes, vehicle_class, distance_m, cancel_note                        | smallint, enum, int, text                                    | set at accept / quote / cancel (D-065)                  |
+| delivery_code_enc, delivery_code_tries                                      | bytea, smallint default 0                                    | buyer's 4-digit handover code, AES-GCM; 5 tries (D-057) |
+| commission_paisa                                                            | bigint                                                       | sum of item commissions                                 |
+| payment_method                                                              | enum `COD`,`JAZZCASH`,`EASYPAISA`                            |                                                         |
+| payment_status                                                              | enum `PENDING`,`COLLECTED`,`PAID_ONLINE`,`REFUNDED`,`FAILED` |                                                         |
+| buyer_note                                                                  | text                                                         |                                                         |
+| cancel_reason_code, cancelled_by                                            |                                                              |                                                         |
+| idempotency_key                                                             | text                                                         | unique per buyer                                        |
+| placed_at, confirmed_at, ready_at, delivered_at, completed_at, cancelled_at | timestamptz                                                  |                                                         |
 
 Indexes: `(shop_id, status, placed_at desc)`, `(buyer_user_id, placed_at desc)`, `(district_id, status)`.
 
@@ -348,7 +350,7 @@ Balances: materialised `account_balances (account_id, balance_paisa, updated_at)
 **tickets** — `id`, `order_id null`, `opened_by_user_id`, `category` (`MISSING_ITEM`,`DAMAGED`,`WRONG_ITEM`,`NOT_DELIVERED`,`RIDER_BEHAVIOUR`,`PAYMENT`,`OTHER`), `status` (`OPEN`,`IN_PROGRESS`,`RESOLVED`,`REJECTED`), `assigned_admin_id`, `resolution`, `resolution_amount_paisa`.
 **ticket_messages** — `id`, `ticket_id`, `author_type`, `author_id`, `body`, `attachment_file_id`.
 
-**notifications** — `id`, `user_id`, `type`, `title`, `body`, `data jsonb`, `read_at`, `created_at`. Index `(user_id, created_at desc)`. Retention 90 days.
+**notifications** — `id`, `user_id`, `type`, `title`, `body`, `data jsonb`, `dedupe_key text unique` (event id + recipient — a retried event never notifies twice, D-065), `read_at`, `created_at`. Index `(user_id, created_at desc)`. Retention 90 days.
 
 ### 3.10 Platform
 

@@ -60,15 +60,15 @@ Legend: **Docs** = what to read first. **AC** = acceptance criteria.
 
 ## M3 — Browsing & ordering
 
-- [ ] **3.1 Browse & search API.** `/home`, `/shops`, `/products`, `/search/suggest` with PostGIS distance & ranking (07 §4), Redis caching.
-- [ ] **3.2 Mobile buyer browsing.** Home, categories, product list/detail, shop page, search, offline cache.
-- [ ] **3.3 Checkout quote + order placement.** Quote, idempotent order creation, stock locking, commission snapshot, outbox events (02 §4.1).
+- [x] **3.1 Browse & search API.** `/home`, `/shops`, `/products`, `/search/suggest` with PostGIS distance & ranking (07 §4), Redis caching.
+- [x] **3.2 Mobile buyer browsing.** Home, categories, product list/detail, shop page, search, offline cache.
+- [x] **3.3 Checkout quote + order placement.** Quote, idempotent order creation, stock locking, commission snapshot, outbox events (02 §4.1).
       AC: concurrency tests (double submit, stock race) pass.
-- [ ] **3.4 Shop order handling API + timers.** Accept/reject/ready, shop timeout auto-cancel, reminders (08 §1).
-- [ ] **3.5 Notifications module.** FCM provider, templates ur/en, inbox, ack + SMS fallback, Android channels (12).
-- [ ] **3.6 Mobile: basket, checkout, order tracking (status only), shop Orders tab with ringing new-order screen.**
-- [ ] **3.7 Socket.IO gateway** with Redis adapter, rooms & auth (06 §3).
-- [ ] **3.8 Admin: live orders board + order detail + cancel.**
+- [x] **3.4 Shop order handling API + timers.** Accept/reject/ready, shop timeout auto-cancel, reminders (08 §1).
+- [x] **3.5 Notifications module.** FCM provider, templates ur/en, inbox, ack + SMS fallback, Android channels (12).
+- [x] **3.6 Mobile: basket, checkout, order tracking (status only), shop Orders tab with ringing new-order screen.** _Built (plus Shop settings: pause + working hours, D-056); **owner's real-phone check pending**. Pushes when the app is closed need Firebase + the development build (D-062)._
+- [x] **3.7 Socket.IO gateway** with Redis adapter, rooms & auth (06 §3).
+- [x] **3.8 Admin: live orders board + order detail + cancel.**
 
 ## M4 — Delivery
 

@@ -20,8 +20,11 @@ which tells you which plan docs to read for the task and the rules to follow.
 
 ## Current state (update this section as milestones land)
 
-- **M0, M1 done; M2 Catalog & shop onboarding built** (tasks 2.1–2.9; 2.10 starter set), waiting for the owner's
-  check (Urdu category names, real-phone test of the shop wizard and Add product). Launch district: Jhang (D-046).
+- **M0, M1, M2 done; M3 Browsing & ordering built** (tasks 3.1–3.8), waiting for the owner's real-phone check
+  (buyer: browse → basket → checkout → tracking; shop: ringing new order → accept → packed → deliver with the buyer's
+  code; Shop settings: pause + working hours). Launch district: Jhang (D-046). Commission 5 %, plan delivery prices
+  (D-059); shops may deliver themselves (D-060). Pushes when the app is closed need Firebase keys + a development
+  build (D-062) — until then the in-app ring, live socket and inbox carry everything.
   - `apps/api`: NestJS 12 (ESM) + Prisma 7 + PostGIS. Phone OTP login, rotating tokens, AuthGuard (@Public,
     @RequireCap, @AdminOnly), photo uploads, staff login (password + TOTP), audit log, districts/addresses,
     outbox + BullMQ worker. Full schema (~45 tables) in `apps/api/prisma`. Tests run against the TEST database.
@@ -29,11 +32,18 @@ which tells you which plan docs to read for the task and the rules to follow.
     master products, category suggester (keyword scorer in `packages/shared`, optional Claude fallback —
     `LLM_PROVIDER=anthropic`), shop onboarding & KYC (CNIC encrypted + HMAC), staff verification with
     watermarked photo views, shop products with moderation (restricted categories, prohibited words, price flags).
+  - Orders (M3): public browse/search (`/home`, `/shops`, `/products`, `/search/suggest`, PostGIS + ranking), checkout
+    quote (Redis, 10 min) → idempotent `POST /orders` (stock reserved, commission snapshot), shop actions + timers
+    (2-min reminder, 5-min auto-cancel, 24-h complete), delivery code, notifications (inbox, push provider
+    `console|fcm`, SMS fallback after 60 s without ack), Socket.IO `/rt` live hints (worker emits via Redis).
   - `apps/admin`: staff panel — login + 2-step code, dashboard, audit log, Verification (queue/claim/decide),
-    Catalog (categories, suggested words, master products + CSV import, product review).
+    Catalog (categories, suggested words, master products + CSV import, product review), Orders (live board with
+    "stuck" orders, detail, cancel).
   - `apps/mobile`: Expo SDK 58 app — onboarding (language → phone → code → name → location), Buyer/Shop/Rider
-    tabs, "Open your shop" wizard + status screen, shop Products tab + Add product; runs in Expo Go
-    (development build arrives in M3). Styling = StyleSheet + design tokens (D-031). Photo uploads need the API
+    tabs, "Open your shop" wizard + status screen, shop Products tab + Add product; M3: buyer home/categories/search/
+    shop/product pages, basket (one shop), checkout, order tracking with delivery code, orders list, inbox; shop
+    Orders tabs + full-screen ringing new order + order actions, Shop settings. Offline cache for browsing only
+    (D-063). Runs in Expo Go (no pushes there). Styling = StyleSheet + design tokens (D-031). Photo uploads need the API
     worker running (it checks and cleans each photo).
   - `packages/shared` (rules + Zod contracts), `packages/api-client` (typed client on the contracts),
     `packages/design-tokens`, `packages/brand`, `packages/config`.
