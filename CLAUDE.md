@@ -20,11 +20,12 @@ which tells you which plan docs to read for the task and the rules to follow.
 
 ## Current state (update this section as milestones land)
 
-- **M0, M1, M2 done; M3 Browsing & ordering built** (tasks 3.1–3.8), waiting for the owner's real-phone check
-  (buyer: browse → basket → checkout → tracking; shop: ringing new order → accept → packed → deliver with the buyer's
-  code; Shop settings: pause + working hours). Launch district: Jhang (D-046). Commission 5 %, plan delivery prices
-  (D-059); shops may deliver themselves (D-060). Pushes when the app is closed need Firebase keys + a development
-  build (D-062) — until then the in-app ring, live socket and inbox carry everything.
+- **M0–M3 done; M4 Delivery built** (tasks 4.1–4.8), waiting for the owner's real-phone check (rider: apply → owner
+  approves in admin → go online → job rings → pickup code + photo → buyer code + photo at the pin; shop: request rider →
+  pickup code → map; buyer: rider card + map after pickup). Launch district: Jhang (D-046). Commission 5 %, plan delivery
+  prices (D-059); shops may deliver themselves (D-060). **Payment (D-067): the buyer pays the shop directly; a rider
+  collects cash only when the shop asks.** Rider pay and commission collection are open (Q-10, Q-11) → M5.
+  M4 added native modules (expo-task-manager, react-native-webview): **a new development build is needed** (D-071).
   - `apps/api`: NestJS 12 (ESM) + Prisma 7 + PostGIS. Phone OTP login, rotating tokens, AuthGuard (@Public,
     @RequireCap, @AdminOnly), photo uploads, staff login (password + TOTP), audit log, districts/addresses,
     outbox + BullMQ worker. Full schema (~45 tables) in `apps/api/prisma`. Tests run against the TEST database.
@@ -36,13 +37,20 @@ which tells you which plan docs to read for the task and the rules to follow.
     quote (Redis, 10 min) → idempotent `POST /orders` (stock reserved, commission snapshot), shop actions + timers
     (2-min reminder, 5-min auto-cancel, 24-h complete), delivery code, notifications (inbox, push provider
     `console|fcm`, SMS fallback after 60 s without ack), Socket.IO `/rt` live hints (worker emits via Redis).
+  - Delivery (M4, `src/delivery`): rider onboarding & KYC (same verification queue, rider checklist), online + location
+    batches (PostGIS, trail pings), dispatch waves 3/6/10 km/district with first-accept-wins, strikes, pickup/delivery/
+    return codes + proof photos + 200 m drop check, buyer-not-available flow, staff riders board/assign/redispatch,
+    delivery fee rules with preview.
   - `apps/admin`: staff panel — login + 2-step code, dashboard, audit log, Verification (queue/claim/decide),
     Catalog (categories, suggested words, master products + CSV import, product review), Orders (live board with
-    "stuck" orders, detail, cancel).
+    "stuck" orders, detail, cancel), Riders & delivery (live OSM map, riders, assign/redispatch, delivery prices),
+    rider applications in Verification → Riders.
   - `apps/mobile`: Expo SDK 58 app — onboarding (language → phone → code → name → location), Buyer/Shop/Rider
     tabs, "Open your shop" wizard + status screen, shop Products tab + Add product; M3: buyer home/categories/search/
     shop/product pages, basket (one shop), checkout, order tracking with delivery code, orders list, inbox; shop
-    Orders tabs + full-screen ringing new order + order actions, Shop settings. Offline cache for browsing only
+    Orders tabs + full-screen ringing new order + order actions, Shop settings; M4: "Become a rider", rider Jobs (online
+    switch, ringing offers), Active job steps, Earnings, shop "Request rider" + pickup code, OSM live maps (WebView +
+    Leaflet), foreground-service location. Offline cache for browsing only
     (D-063). Runs in Expo Go (no pushes there). Styling = StyleSheet + design tokens (D-031). Photo uploads need the API
     worker running (it checks and cleans each photo).
   - `packages/shared` (rules + Zod contracts), `packages/api-client` (typed client on the contracts),

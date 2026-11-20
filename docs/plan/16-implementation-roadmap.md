@@ -72,15 +72,15 @@ Legend: **Docs** = what to read first. **AC** = acceptance criteria.
 
 ## M4 — Delivery
 
-- [ ] **4.1 Rider onboarding & KYC** (API + mobile wizard + admin queue reuse).
-- [ ] **4.2 Rider availability & location ingest** (Redis GEO, pings partition table, cash-limit gate).
-- [ ] **4.3 Dispatch engine.** Request rider, waves, offers, atomic accept, revoke, NO_RIDER_FOUND & retry/bump, self-delivery (08 §3).
+- [x] **4.1 Rider onboarding & KYC** (API + mobile wizard + admin queue reuse).
+- [x] **4.2 Rider availability & location ingest** (Redis GEO, pings partition table, cash-limit gate).
+- [x] **4.3 Dispatch engine.** Request rider, waves, offers, atomic accept, revoke, NO_RIDER_FOUND & retry/bump, self-delivery (08 §3).
       AC: 20-parallel-accept test → exactly one winner; wave expansion tested with fake clock.
-- [ ] **4.4 Delivery fee calculator** wired into quote & dispatch (08 §4), admin fee rules UI with preview.
-- [ ] **4.5 Pickup/drop proofs.** Pickup code, delivery OTP (hash, attempts, lock), photos, GPS-distance check, fail/return flow.
-- [ ] **4.6 Mobile rider mode.** Online toggle, job offer full-screen, active job steps, navigation deep links, foreground-service location, buyer-not-available flow.
-- [ ] **4.7 Live tracking.** Buyer map after pickup, shop view, throttled socket events.
-- [ ] **4.8 Admin: manual assign/redispatch, rider live map, job GPS trail, offers log.**
+- [x] **4.4 Delivery fee calculator** wired into quote & dispatch (08 §4), admin fee rules UI with preview.
+- [x] **4.5 Pickup/drop proofs.** Pickup code, delivery OTP (hash, attempts, lock), photos, GPS-distance check, fail/return flow.
+- [x] **4.6 Mobile rider mode.** Online toggle, job offer full-screen, active job steps, navigation deep links, foreground-service location, buyer-not-available flow.
+- [x] **4.7 Live tracking.** Buyer map after pickup, shop view, throttled socket events.
+- [x] **4.8 Admin: manual assign/redispatch, rider live map, job GPS trail, offers log.**
 
 ## M5 — Money
 

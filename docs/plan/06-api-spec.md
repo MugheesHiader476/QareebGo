@@ -82,31 +82,34 @@ Base URL: `https://api.<domain>/v1`. JSON, UTF-8. OpenAPI is generated from code
 | POST | `/shop/orders/:id/accept` | `{prepMinutes}` |
 | POST | `/shop/orders/:id/reject` | `{reasonCode}` |
 | POST | `/shop/orders/:id/ready` | marks packed |
-| POST | `/shop/orders/:id/request-rider` | `{packagesCount, estWeightKg, sizeClass, isFragile, declaredValuePaisa, bumpPaisa}` → creates delivery & starts dispatch |
+| POST | `/shop/orders/:id/request-rider` | `{packagesCount, estWeightKg, sizeClass, isFragile, vehicleClass?, declaredValuePaisa?, bumpPaisa, cashToCollectPaisa}` → creates delivery & starts dispatch (once accepted: CONFIRMED or READY). `cashToCollectPaisa` 0 = buyer pays the shop directly (D-067); 422 `CASH_TOO_HIGH` |
 | POST | `/shop/orders/:id/self-deliver` | shop delivers; same OTP handover |
 | POST | `/shop/orders/:id/dispatch/retry` | after `NO_RIDER_FOUND`, optionally with higher bump |
+| POST | `/shop/orders/:id/dispatch/cancel` | stop searching (then deliver yourself or ask again) |
 | GET | `/shop/earnings?from&to` | totals, commission, payouts |
 | GET | `/shop/statements/:payoutId` | |
 
 ### Rider
 
-| POST | `/rider/onboarding` / PATCH / `/submit` | like shop |
+| POST | `/rider/onboarding` / PATCH / PUT `/documents` / `/submit` / `/reapply` | like shop; documents CNIC front/back, selfie with CNIC, **driving licence (all vehicles)**, registration book, vehicle photo; emergency contact |
 | GET | `/rider` | profile, tier, cash-in-hand, limits |
 | POST | `/rider/availability` | `{online: true}` → 422 `CASH_LIMIT_EXCEEDED` / `NOT_APPROVED` |
-| POST | `/rider/location` | `{points:[{lat,lng,accuracy,speed,ts}]}` batched; only accepted while ONLINE |
+| POST | `/rider/location` | `{points:[{lat,lng,accuracyM,speedMps,at}]}` batched (≤ 500); only while ONLINE / ON_JOB → 409 `NOT_ONLINE` |
 | GET | `/rider/offers` | currently open offers (fallback when socket is down) |
 | POST | `/deliveries/:id/accept` | Idempotency-Key; 409 `OFFER_TAKEN` if lost |
-| POST | `/deliveries/:id/decline` | `{reasonCode?}` |
+| POST | `/deliveries/:id/decline` | `{reasonCode?}` — free |
+| POST | `/deliveries/:id/drop` | `{reasonCode}` give an accepted job back before pickup → strike, search restarts |
 | POST | `/deliveries/:id/arrived-pickup` | |
-| POST | `/deliveries/:id/pickup` | `{pickupCode, photoFileId}` |
+| POST | `/deliveries/:id/pickup` | `{code, photoFileId, lat, lng}` → order OUT_FOR_DELIVERY; 409 `NOT_PACKED`, 422 `CODE_INVALID`, 429 `CODE_LOCKED` |
 | POST | `/deliveries/:id/arrived-drop` | starts wait timer |
-| POST | `/deliveries/:id/deliver` | `{otp, photoFileId, cashCollectedPaisa}` |
-| POST | `/deliveries/:id/fail` | `{reasonCode, note}` → return-to-shop flow |
-| POST | `/deliveries/:id/returned` | `{returnCode}` shown by shop |
+| POST | `/deliveries/:id/deliver` | `{code, photoFileId, cashCollectedPaisa, lat, lng}` — buyer's code (D-057/D-068), within 200 m of the pin (422 `TOO_FAR_FROM_DROP`), cash exactly as asked (422 `CASH_MISMATCH`) |
+| POST | `/deliveries/:id/fail` | `{reasonCode, note?, photoFileId?}` → return-to-shop flow; "buyer unreachable" only after 10 min at the drop and 2 logged calls (422 `WAIT_FOR_BUYER`) |
+| POST | `/deliveries/:id/returned` | `{code, lat, lng}` — shop's return code → order RETURNED (stock back) |
 | POST | `/deliveries/:id/call-log` | log call button tap |
-| GET | `/rider/jobs?status&cursor` | history |
+| GET | `/rider/jobs/active` · `/rider/jobs/:id` | current job (buyer phone/pin only while active) |
+| GET | `/rider/jobs?cursor` | history |
 | GET | `/rider/earnings` | |
-| POST | `/rider/cash-deposits` | `{amountPaisa, method, referenceNo, proofFileId}` |
+| POST | `/rider/cash-deposits` | `{amountPaisa, method, referenceNo, proofFileId}` — M5, depends on Q-10 |
 
 ### Notifications
 
@@ -116,17 +119,17 @@ Base URL: `https://api.<domain>/v1`. JSON, UTF-8. OpenAPI is generated from code
 
 ### Admin (`/admin/*`, admin token, permission-checked, audited)
 
-| Area           | Endpoints                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Verification   | `GET /admin/verifications?status&districtId`, `GET /admin/verifications/:id`, `POST .../:id/claim`, `POST .../:id/approve`, `.../reject`, `.../needs-info`, `POST .../:id/reveal-cnic` (audited), `GET .../:id/documents/:documentId/image` (watermarked JPEG, audited — replaces view-url, D-048)                                                                                                                                                                                                            |
-| Users          | `GET /admin/users?q`, `POST /admin/users/:id/suspend` / `ban` / `reinstate`                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| Shops / riders | list, detail, suspend, set commission override, set tier/limits                                                                                                                                                                                                                                                                                                                                                                                                                                               |
-| Catalog        | `GET/POST /admin/categories`, `PATCH /admin/categories/:id` (switch off instead of delete), `GET /admin/categories/:id/keywords`, `POST/DELETE /admin/category-keywords`, `GET /admin/keyword-candidates`, `POST .../:id/approve` · `reject`, `GET/POST /admin/master-products`, `PATCH /admin/master-products/:id`, `POST /admin/master-products/import` (≤ 200 CSV rows per call), `GET /admin/products/review-queue?kind=pending\|flagged`, `POST /admin/products/:id/approve` · `reject` · `recategorise` |
-| Orders         | `GET /admin/orders?status&stuck=true`, `GET /admin/orders/:id`, `POST .../cancel`, `POST /admin/deliveries/:id/assign {riderId}`, `POST .../redispatch`                                                                                                                                                                                                                                                                                                                                                       |
-| Tickets        | list, detail, reply, resolve (with optional adjustment)                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
-| Finance        | `GET /admin/cash-deposits?status`, `POST .../:id/verify                                                                                                                                                                                                                                                                                                                                                                                                                                                       | reject`, `POST /admin/payouts/generate {period}`, `POST /admin/payouts/:id/approve | mark-paid`, `GET /admin/reports/commission?from&to&districtId`, `GET /admin/reports/reconciliation` |
-| Config         | `GET/PUT /admin/settings`, CRUD commission & fee rules, districts & service areas                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| Audit          | `GET /admin/audit-logs?entity&actor`                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| Area           | Endpoints                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Verification   | `GET /admin/verifications?status&districtId`, `GET /admin/verifications/:id`, `POST .../:id/claim`, `POST .../:id/approve`, `.../reject`, `.../needs-info`, `POST .../:id/reveal-cnic` (audited), `GET .../:id/documents/:documentId/image` (watermarked JPEG, audited — replaces view-url, D-048)                                                                                                                                                                                                                                               |
+| Users          | `GET /admin/users?q`, `POST /admin/users/:id/suspend` / `ban` / `reinstate`                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| Shops / riders | list, detail, suspend, set commission override, set tier/limits                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| Catalog        | `GET/POST /admin/categories`, `PATCH /admin/categories/:id` (switch off instead of delete), `GET /admin/categories/:id/keywords`, `POST/DELETE /admin/category-keywords`, `GET /admin/keyword-candidates`, `POST .../:id/approve` · `reject`, `GET/POST /admin/master-products`, `PATCH /admin/master-products/:id`, `POST /admin/master-products/import` (≤ 200 CSV rows per call), `GET /admin/products/review-queue?kind=pending\|flagged`, `POST /admin/products/:id/approve` · `reject` · `recategorise`                                    |
+| Orders         | `GET /admin/orders?status&stuck=true`, `GET /admin/orders/:id` (incl. delivery: offers log, proofs, calls, GPS trail), `POST .../cancel`, `POST /admin/deliveries/:id/assign {riderId, reason}`, `POST .../redispatch {reason, bumpPaisa}`; riders: `GET /admin/riders`, `/admin/riders/map`, `/admin/riders/:id`, `PATCH /admin/riders/:id {status?, trustTier?, reason}`, `POST /admin/riders/:id/strikes`; prices: `GET/POST /admin/fee-rules`, `POST /admin/fee-rules/preview`; rider applications: `GET /admin/verifications?subject=RIDER` |
+| Tickets        | list, detail, reply, resolve (with optional adjustment)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| Finance        | `GET /admin/cash-deposits?status`, `POST .../:id/verify                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          | reject`, `POST /admin/payouts/generate {period}`, `POST /admin/payouts/:id/approve | mark-paid`, `GET /admin/reports/commission?from&to&districtId`, `GET /admin/reports/reconciliation` |
+| Config         | `GET/PUT /admin/settings`, CRUD commission & fee rules, districts & service areas                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| Audit          | `GET /admin/audit-logs?entity&actor`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 
 ### Health
 
@@ -138,15 +141,16 @@ Connect with `auth: { token }`. Server joins the socket to rooms automatically:
 `user:{userId}`, `shop:{shopId}` (if shop active), `rider:{riderId}` (if rider active), and
 `order:{orderId}` on `subscribe:order` after an access check.
 
-| Event (server → client)  | Payload                                                                                                                           | Who           |
-| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------- | ------------- |
-| `order.updated`          | `{orderId, status, at}`                                                                                                           | buyer, shop   |
-| `order.new`              | `{orderId, orderNo, total, itemsCount}`                                                                                           | shop          |
-| `delivery.offer`         | `{deliveryId, pickup{name, distanceM}, drop{area, distanceM}, sizeClass, weightKg, riderFeePaisa, cashToCollectPaisa, expiresAt}` | rider         |
-| `delivery.offer.revoked` | `{deliveryId, reason:"TAKEN"                                                                                                      | "CANCELLED"}` | rider |
-| `delivery.assigned`      | `{orderId, rider{name, photoUrl, vehicleNo, vehicleClass, phone}}`                                                                | buyer, shop   |
-| `rider.location`         | `{orderId, lat, lng, at}` (throttled to 1 / 5 s)                                                                                  | buyer, shop   |
-| `notification`           | `{id, title, body, data}`                                                                                                         | all           |
+| Event (server → client)  | Payload                                                                                                             | Who           |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------- | ------------- |
+| `order.updated`          | `{orderId, status, at}`                                                                                             | buyer, shop   |
+| `order.new`              | `{orderId, orderNo, total, itemsCount}`                                                                             | shop          |
+| `delivery.offer`         | `{deliveryId, riderFeePaisa, cashToCollectPaisa}` — hint; the app reads `GET /rider/offers` (to `user:{id}`, D-072) | rider         |
+| `job.updated`            | `{orderId, deliveryId, status}` — the rider's job changed                                                           | rider         |
+| `delivery.offer.revoked` | `{deliveryId, reason:"TAKEN"                                                                                        | "CANCELLED"}` | rider |
+| `delivery.assigned`      | `{orderId, rider{name, photoUrl, vehicleNo, vehicleClass, phone}}`                                                  | buyer, shop   |
+| `rider.location`         | `{orderId, lat, lng, at}` (throttled to 1 / 5 s)                                                                    | buyer, shop   |
+| `notification`           | `{id, title, body, data}`                                                                                           | all           |
 
 Client → server: `subscribe:order {orderId}`, `unsubscribe:order`, `rider:location {lat,lng,...}` (alternative to REST batch).
 

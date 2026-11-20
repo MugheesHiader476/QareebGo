@@ -266,6 +266,8 @@ Indexes: `(shop_id, status, placed_at desc)`, `(buyer_user_id, placed_at desc)`,
 
 ### 3.7 Delivery
 
+**rider_strikes** (M4, D-069): id, rider_id, delivery_id null, reason, created_at — 3 within 7 days suspend.
+
 **rider_profiles**
 
 | column                                                   | type                                                      | notes                                                                     |
@@ -286,7 +288,7 @@ Indexes: `(shop_id, status, placed_at desc)`, `(buyer_user_id, placed_at desc)`,
 | last_location                                            | geography(Point)                                          | updated at most every 60 s (fresh value lives in Redis)                   |
 | last_seen_at                                             | timestamptz                                               |                                                                           |
 
-**deliveries**
+**deliveries** — M4 added `cash_to_collect_paisa` (0 = buyer pays the shop, D-067), `cash_collected_paisa`, `pickup_code_enc` / `return_code_enc` + tries (D-068), `wave_started_at`, `arrived_pickup_at`, `arrived_drop_at`, `returned_at`; `delivery_otp_hash` is unused (the order's delivery code is used). `rider_profiles` gained `emergency_contact_name`, `last_job_at`.
 
 | column                                                   | type                                       | notes                                 |
 | -------------------------------------------------------- | ------------------------------------------ | ------------------------------------- |
