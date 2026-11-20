@@ -5,7 +5,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { Redirect, router, Tabs } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { api, APP_VERSION } from '@/api';
+import { api, APP_VERSION, clearLocalData } from '@/api';
 import { useLang } from '@/i18n';
 import { useSession, type Mode } from '@/state/session';
 import { colors, radius, space, touch, typeStyle } from '@/theme';
@@ -127,7 +127,7 @@ export function AccountScreen({ mode }: { mode: Mode }) {
 	const logout = async () => {
 		setBusy(true);
 		await api.auth.logout();
-		queryClient.clear();
+		await clearLocalData();
 		await signedOut();
 		router.replace('/');
 	};

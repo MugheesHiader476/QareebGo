@@ -28,7 +28,7 @@ export default function BuyerHome() {
 	const user = useSession((s) => s.user);
 	const { address, isPending: addressPending } = useDeliveryAddress();
 	const home = useQuery({
-		queryKey: ['home', address?.lat, address?.lng],
+		queryKey: ['home', address?.id],
 		queryFn: () => api.browse.home(address!.lat, address!.lng),
 		enabled: Boolean(address),
 	});

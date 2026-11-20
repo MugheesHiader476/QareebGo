@@ -32,7 +32,7 @@ export default function SearchScreen() {
 	const [submitted, setSubmitted] = useState<string | null>(null);
 	const q = useDebounced(text.trim(), 300);
 	const suggest = useQuery({
-		queryKey: ['browse', 'suggest', q, address?.lat, address?.lng],
+		queryKey: ['browse', 'suggest', q, address?.id],
 		queryFn: () => api.browse.suggest(q, address!.lat, address!.lng),
 		enabled: Boolean(address) && q.length >= 2 && submitted === null,
 	});
@@ -69,7 +69,7 @@ export default function SearchScreen() {
 				</View>
 
 				{submitted && address ? (
-					<ProductList lat={address.lat} lng={address.lng} q={submitted} />
+					<ProductList addressId={address.id} lat={address.lat} lng={address.lng} q={submitted} />
 				) : (
 					<>
 						{q.length < 2 ? (

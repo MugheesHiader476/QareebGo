@@ -15,7 +15,9 @@ export default function CategoryScreen() {
 		<View style={{ flex: 1 }}>
 			<Screen>
 				<Header title={title ?? t('tabs.categories')} onBack={() => router.back()} />
-				{address ? <ProductList lat={address.lat} lng={address.lng} categoryId={id} /> : null}
+				{address ? (
+					<ProductList addressId={address.id} lat={address.lat} lng={address.lng} categoryId={id} />
+				) : null}
 			</Screen>
 			<BasketBar />
 		</View>

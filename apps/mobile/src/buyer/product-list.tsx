@@ -12,12 +12,15 @@ import { colors, space } from '@/theme';
 type Sort = (typeof PRODUCT_SORTS)[number];
 
 export function ProductList({
+	addressId,
 	lat,
 	lng,
 	categoryId,
 	shopId,
 	q,
 }: {
+	/** Cache key part — the saved address, never the raw location (D-063). */
+	addressId: string;
 	lat: number;
 	lng: number;
 	categoryId?: string;
@@ -27,7 +30,7 @@ export function ProductList({
 	const { t } = useLang();
 	const [sort, setSort] = useState<Sort>(q ? 'relevance' : 'nearest');
 	const list = useInfiniteQuery({
-		queryKey: ['browse', 'products', { lat, lng, categoryId, shopId, q, sort }],
+		queryKey: ['browse', 'products', { addressId, categoryId, shopId, q, sort }],
 		initialPageParam: undefined as string | undefined,
 		queryFn: ({ pageParam }) =>
 			api.browse.products({

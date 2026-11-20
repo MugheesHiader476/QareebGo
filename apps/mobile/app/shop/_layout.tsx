@@ -9,6 +9,7 @@ import { api } from '@/api';
 import { ModeTabs } from '@/components/mode';
 import { Button, Notice, Screen } from '@/components/ui';
 import { errorMessage, useLang } from '@/i18n';
+import { useRingForWaitingOrders } from '@/shop/new-orders';
 import { SHOP_QUERY } from '@/shop/queries';
 import { colors } from '@/theme';
 
@@ -32,6 +33,11 @@ export default function ShopLayout() {
 		);
 	}
 	if (shop.data?.shop?.status !== 'ACTIVE') return <Redirect href="/shop-onboarding" />;
+	return <ActiveShopTabs />;
+}
+
+function ActiveShopTabs() {
+	useRingForWaitingOrders();
 	return (
 		<ModeTabs
 			mode="shop"

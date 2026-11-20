@@ -7,16 +7,14 @@ import {
 	NotoNaskhArabic_600SemiBold,
 	NotoNaskhArabic_700Bold,
 } from '@expo-google-fonts/noto-naskh-arabic';
-import { createAsyncStoragePersister } from '@tanstack/query-async-storage-persister';
 import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { APP_VERSION, queryClient } from '@/api';
+import { APP_VERSION, queryClient, queryPersister } from '@/api';
 import { ShopSwitchSheet } from '@/components/market';
 import '@/i18n';
 import { usePush } from '@/push';
@@ -29,13 +27,13 @@ void SplashScreen.preventAutoHideAsync();
 
 /**
  * Offline cache (docs/plan/10 §6): browsing data and the buyer's order list survive a restart so
- * the app opens with something on screen on a weak connection. Never personal details such as
- * addresses, phone numbers or the shop's incoming orders.
+ * the app opens with something on screen on a weak connection (D-063). Keys use the saved
+ * address id, never the location; never phone numbers or the shop's incoming orders. Cleared on
+ * logout (clearLocalData).
  */
 const CACHED_QUERIES = new Set(['home', 'categories', 'browse', 'orders']);
-const persister = createAsyncStoragePersister({ storage: AsyncStorage, key: 'qg.query-cache' });
 const persistOptions = {
-	persister,
+	persister: queryPersister,
 	maxAge: 24 * 60 * 60 * 1000,
 	buster: APP_VERSION,
 	dehydrateOptions: {

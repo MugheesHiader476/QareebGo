@@ -5,6 +5,8 @@ export type Ringing = { orderId: string; orderNo: string };
 
 type RingState = {
 	ringing: Ringing[];
+	/** Orders that already rang (socket, push or poll) — each order rings once, so "Silence" sticks. */
+	rung: Set<string>;
 	ring: (order: Ringing) => void;
 	/** Stop ringing for one order (opened / answered) or all (dismissed). */
 	stop: (orderId?: string) => void;
@@ -12,9 +14,11 @@ type RingState = {
 
 export const useRing = create<RingState>((set, get) => ({
 	ringing: [],
+	rung: new Set(),
 	ring(order) {
-		if (get().ringing.some((r) => r.orderId === order.orderId)) return;
-		set({ ringing: [...get().ringing, order] });
+		const { rung, ringing } = get();
+		if (rung.has(order.orderId)) return;
+		set({ rung: new Set(rung).add(order.orderId), ringing: [...ringing, order] });
 	},
 	stop(orderId) {
 		set({ ringing: orderId ? get().ringing.filter((r) => r.orderId !== orderId) : [] });

@@ -19,7 +19,7 @@ export default function ProductScreen() {
 	const { id } = useLocalSearchParams<{ id: string }>();
 	const { address } = useDeliveryAddress();
 	const product = useQuery({
-		queryKey: ['browse', 'product', id, address?.lat, address?.lng],
+		queryKey: ['browse', 'product', id, address?.id],
 		queryFn: () => api.browse.product(id, address!.lat, address!.lng),
 		enabled: Boolean(address && id),
 	});

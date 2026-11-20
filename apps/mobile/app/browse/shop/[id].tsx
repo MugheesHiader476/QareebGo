@@ -20,7 +20,7 @@ export default function ShopScreen() {
 	const { address } = useDeliveryAddress();
 	const [categoryId, setCategoryId] = useState<string | undefined>(undefined);
 	const shop = useQuery({
-		queryKey: ['browse', 'shop', id, address?.lat, address?.lng],
+		queryKey: ['browse', 'shop', id, address?.id],
 		queryFn: () => api.browse.shop(id, address!.lat, address!.lng),
 		enabled: Boolean(address && id),
 	});
@@ -78,6 +78,7 @@ export default function ShopScreen() {
 						) : null}
 						{address ? (
 							<ProductList
+								addressId={address.id}
 								lat={address.lat}
 								lng={address.lng}
 								shopId={s.id}
