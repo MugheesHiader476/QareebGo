@@ -19,6 +19,9 @@ import { ShopSwitchSheet } from '@/components/market';
 import '@/i18n';
 import { usePush } from '@/push';
 import { useRealtime } from '@/realtime';
+// Defines the rider location task when the app starts (the foreground service calls it).
+import '@/rider/location';
+import { OfferAlarm } from '@/rider/offer-alarm';
 import { RingOverlay } from '@/shop/ring';
 import { useSession } from '@/state/session';
 import { colors } from '@/theme';
@@ -79,6 +82,7 @@ export default function RootLayout() {
 				/>
 				<ShopSwitchSheet />
 				<RingOverlay />
+				<OfferAlarm />
 			</PersistQueryClientProvider>
 		</SafeAreaProvider>
 	);

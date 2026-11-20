@@ -1,14 +1,16 @@
 /**
  * Buyer order tracking (docs/plan/10 §3.2): status, delivery code (only once the parcel can be
  * handed over), items and total, step history, cancel while the shop has not started, call shop.
- * Updates live (socket hint → refetch) and every 30 s as a fallback.
+ * Rider delivery (M4): rider card once assigned; live map with the rider only after pickup.
+ * Updates live (socket hint → refetch) and every 15–30 s as a fallback.
  */
 import { BUYER_CANCEL_REASONS, formatPKR } from '@qareebgo/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Linking, StyleSheet, View } from 'react-native';
 import { api } from '@/api';
+import { LiveMap } from '@/components/map';
 import { CallButton, MoneyRow, StatusPill, Timeline, useLocalName } from '@/components/market';
 import { AppText, BottomSheet, Button, Card, Header, Notice, Screen } from '@/components/ui';
 import { errorMessage, useLang } from '@/i18n';
@@ -26,7 +28,13 @@ export default function OrderScreen() {
 	const order = useQuery({
 		queryKey: ORDER_KEYS.order(id),
 		queryFn: () => api.orders.get(id),
-		refetchInterval: (q) => (q.state.data && ACTIVE.has(q.state.data.status) ? 30_000 : false),
+		// Rider on the way: every 15 s (the live hint moves the marker in between); else 30 s.
+		refetchInterval: (q) =>
+			q.state.data?.delivery?.riderLocation
+				? 15_000
+				: q.state.data && ACTIVE.has(q.state.data.status)
+					? 30_000
+					: false,
 	});
 	const cancel = useMutation({
 		mutationFn: (reason: (typeof BUYER_CANCEL_REASONS)[number]) => api.orders.cancel(id, reason),
@@ -81,9 +89,47 @@ export default function OrderScreen() {
 						</Card>
 					) : null}
 
-					<AppText color={colors.ink.muted}>
-						{o.fulfilment === 'SHOP_DELIVERY' ? t('orders.shopDelivers') : t('orders.riderLater')}
-					</AppText>
+					{o.delivery ? (
+						<Card style={styles.gap}>
+							<AppText variant="label">{t(`deliveryStatus.${o.delivery.status}`)}</AppText>
+							{o.delivery.rider ? (
+								<>
+									<AppText weight="semibold">
+										{`${o.delivery.rider.name} · ${t(`vehicle.${o.delivery.rider.vehicleClass}`)} · ${o.delivery.rider.vehicleNumber ?? ''}`}
+									</AppText>
+									<AppText variant="small" color={colors.status.done.fg}>
+										{`✓ ${t('riderCard.verified')} · ${
+											o.delivery.rider.ratingCount
+												? t('riderCard.rating', {
+														rating: o.delivery.rider.ratingAvg.toFixed(1),
+														count: o.delivery.rider.ratingCount,
+													})
+												: t('riderCard.newRider')
+										}`}
+									</AppText>
+									{o.delivery.rider.phone ? (
+										<Button
+											kind="secondary"
+											icon="call"
+											title={t('riderCard.call')}
+											onPress={() => void Linking.openURL(`tel:${o.delivery?.rider?.phone}`)}
+										/>
+									) : null}
+								</>
+							) : null}
+							{o.delivery.shopPoint && o.delivery.dropPoint ? (
+								<LiveMap
+									shop={o.delivery.shopPoint}
+									drop={o.delivery.dropPoint}
+									rider={o.delivery.riderLocation}
+								/>
+							) : null}
+						</Card>
+					) : (
+						<AppText color={colors.ink.muted}>
+							{o.fulfilment === 'SHOP_DELIVERY' ? t('orders.shopDelivers') : t('orders.riderLater')}
+						</AppText>
+					)}
 
 					<Card style={styles.gap}>
 						<AppText weight="semibold">{name(o.shop)}</AppText>
@@ -100,6 +146,9 @@ export default function OrderScreen() {
 							<MoneyRow label={t('checkout.service')} paisa={o.serviceFeePaisa} />
 						) : null}
 						<MoneyRow label={t('orders.total')} paisa={o.totalPaisa} strong />
+						<AppText variant="small" color={colors.ink.muted}>
+							{t('orders.payNote')}
+						</AppText>
 					</Card>
 
 					{o.note ? (

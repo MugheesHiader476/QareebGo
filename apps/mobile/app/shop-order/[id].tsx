@@ -1,7 +1,8 @@
 /**
  * Shop order detail (docs/plan/10 §3.3): items to pack, buyer first name + area, note, and only
  * the buttons the server allows now (accept with packing time, reject with reason, packed,
- * deliver myself, delivered with the buyer's 4-digit code, could not deliver, returned, cancel).
+ * request a rider or deliver myself, delivered with the buyer's 4-digit code, could not deliver,
+ * returned, cancel). The rider part (search, pickup code, map) is in DeliveryPanel (M4).
  */
 import {
 	formatPKR,
@@ -29,6 +30,7 @@ import {
 import { errorMessage, useLang } from '@/i18n';
 import { ORDER_KEYS, invalidateOrder } from '@/realtime';
 import { mmss, useCountdown } from '@/shop/countdown';
+import { DeliveryPanel } from '@/shop/delivery-panel';
 import { useRing } from '@/state/ring';
 import { colors, space } from '@/theme';
 
@@ -75,6 +77,12 @@ export default function ShopOrderScreen() {
 	const order = useQuery({
 		queryKey: ORDER_KEYS.shopOrder(id),
 		queryFn: () => api.shopOrders.get(id),
+		// While a rider is being found or is on the way, keep the card fresh (live hints come too).
+		refetchInterval: (q) =>
+			q.state.data?.delivery &&
+			!['DELIVERED', 'RETURNED', 'CANCELLED'].includes(q.state.data.delivery.status)
+				? 15_000
+				: false,
 	});
 	const act = useMutation({
 		mutationFn: (a: Action) => run(id, a),
@@ -187,6 +195,13 @@ export default function ShopOrderScreen() {
 							onPress={() => act.mutate({ kind: 'ready' })}
 						/>
 					) : null}
+					<DeliveryPanel
+						order={o}
+						onChange={(next) => {
+							queryClient.setQueryData(ORDER_KEYS.shopOrder(id), next);
+							invalidateOrder(id);
+						}}
+					/>
 					{can('self_deliver') ? (
 						<Button
 							testID="self-deliver"

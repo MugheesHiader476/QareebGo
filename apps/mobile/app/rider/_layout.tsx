@@ -1,6 +1,11 @@
 import { ModeTabs } from '@/components/mode';
+import { useRider, useRiderTracking } from '@/rider/use-rider';
 
 export default function RiderLayout() {
+	const rider = useRider();
+	useRiderTracking(
+		rider.data?.rider?.status === 'ACTIVE' ? rider.data.rider.availability : undefined,
+	);
 	return (
 		<ModeTabs
 			mode="rider"

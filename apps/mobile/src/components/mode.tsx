@@ -221,16 +221,14 @@ export function AccountScreen({ mode }: { mode: Mode }) {
 						}}
 					/>
 				) : null}
-				{__DEV__ && sheet === 'rider' ? (
-					// Development builds only: look at the empty shop/rider screens before those milestones exist.
+				{sheet === 'rider' ? (
 					<Button
-						kind="secondary"
-						icon="eye"
-						title={`Preview ${t(`modes.${sheet}`)}`}
+						testID="become-rider"
+						icon="bicycle"
+						title={t('account.becomeRider')}
 						onPress={() => {
-							const target = sheet;
 							setSheet(null);
-							void switchTo(target);
+							router.push('/rider-onboarding');
 						}}
 					/>
 				) : null}

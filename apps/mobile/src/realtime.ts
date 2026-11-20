@@ -6,7 +6,9 @@ import { useEffect } from 'react';
 import { AppState } from 'react-native';
 import { io, type Socket } from 'socket.io-client';
 import { api, API_URL, queryClient } from '@/api';
+import { RIDER_KEYS } from '@/rider/queries';
 import { useRing } from '@/state/ring';
+import type { OrderView, ShopOrderView } from '@qareebgo/shared';
 import { tokenStore, useSession } from '@/state/session';
 
 /** Query keys that order events make stale. */
@@ -19,6 +21,25 @@ export const ORDER_KEYS = {
 };
 
 type Hint = { orderId?: string };
+type RiderPosition = { orderId: string; lat: number; lng: number; at: string };
+
+/** Move the rider marker at once (no refetch) on the buyer's and the shop's order screens. */
+function moveRider(p: RiderPosition) {
+	const at = { lat: p.lat, lng: p.lng, at: p.at };
+	queryClient.setQueryData<OrderView>(ORDER_KEYS.order(p.orderId), (o) =>
+		o?.delivery ? { ...o, delivery: { ...o.delivery, riderLocation: at } } : o,
+	);
+	queryClient.setQueryData<ShopOrderView>(ORDER_KEYS.shopOrder(p.orderId), (o) =>
+		o?.delivery ? { ...o, delivery: { ...o.delivery, riderLocation: at } } : o,
+	);
+}
+
+/** Rider mode: offers and the active job changed. */
+function invalidateRider() {
+	void queryClient.invalidateQueries({ queryKey: RIDER_KEYS.offers });
+	void queryClient.invalidateQueries({ queryKey: RIDER_KEYS.active });
+	void queryClient.invalidateQueries({ queryKey: RIDER_KEYS.me });
+}
 
 export function invalidateOrder(orderId?: string) {
 	void queryClient.invalidateQueries({ queryKey: ORDER_KEYS.buyerList });
@@ -53,6 +74,17 @@ export function useRealtime() {
 				reconnectionDelayMax: 30_000,
 			});
 			socket.on('order.updated', (p: Hint) => invalidateOrder(p.orderId));
+			// M4: rider offers, job changes and the live rider position.
+			socket.on(
+				'delivery.offer',
+				() => void queryClient.invalidateQueries({ queryKey: RIDER_KEYS.offers }),
+			);
+			socket.on(
+				'delivery.offer.revoked',
+				() => void queryClient.invalidateQueries({ queryKey: RIDER_KEYS.offers }),
+			);
+			socket.on('job.updated', () => invalidateRider());
+			socket.on('rider.location', (p: RiderPosition) => moveRider(p));
 			socket.on('order.new', (p: Hint & { orderNo?: string }) => {
 				invalidateOrder(p.orderId);
 				if (p.orderId) useRing.getState().ring({ orderId: p.orderId, orderNo: p.orderNo ?? '' });
@@ -61,6 +93,7 @@ export function useRealtime() {
 			socket.on('connect', () => {
 				retry = 0;
 				invalidateOrder();
+				invalidateRider();
 			});
 			// The server refuses an expired login token and socket.io then stops retrying by itself.
 			// One authenticated API call refreshes the token; then reconnect with growing pauses.
