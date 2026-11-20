@@ -8,6 +8,36 @@
  *    if refresh fails, `onSessionEnded` is called so the app shows the login screen.
  */
 import {
+	activeJobResponse,
+	arrivedBody,
+	attachRiderDocumentBody,
+	availabilityBody,
+	callLogBody,
+	createRiderBody,
+	declineBody,
+	deliverBody,
+	dropJobBody,
+	locationBody,
+	locationResponse,
+	myRiderResponse,
+	pickupBody,
+	requestRiderBody,
+	retryDispatchBody,
+	returnedBody,
+	riderEarningsView,
+	riderFailBody,
+	riderJobHistoryPage,
+	riderJobView,
+	riderOffersResponse,
+	updateRiderOnboardingBody,
+	type AttachRiderDocumentBody,
+	type CreateRiderBody,
+	type DeliverBody,
+	type LocationBody,
+	type MyRiderResponse,
+	type RequestRiderBody,
+	type RiderJobView,
+	type UpdateRiderOnboardingBody,
 	ackBody,
 	acceptOrderBody,
 	buyerCancelBody,
@@ -530,6 +560,137 @@ export function createApiClient(options: ApiClientOptions) {
 				}),
 			settings: (body: ShopSettingsBody): Promise<MyShopResponse> =>
 				request('PATCH', '/shop', { body: shopSettingsBody.parse(body), response: myShopResponse }),
+			/** M4: find a rider for this order (parcel details; cash only if the rider must collect). */
+			requestRider: (id: string, body: RequestRiderBody): Promise<ShopOrderView> =>
+				request('POST', `/shop/orders/${encodeURIComponent(id)}/request-rider`, {
+					body: requestRiderBody.parse(body),
+					response: shopOrderView,
+				}),
+			retryDispatch: (id: string, bumpPaisa = 0): Promise<ShopOrderView> =>
+				request('POST', `/shop/orders/${encodeURIComponent(id)}/dispatch/retry`, {
+					body: retryDispatchBody.parse({ bumpPaisa }),
+					response: shopOrderView,
+				}),
+			cancelDispatch: (id: string): Promise<ShopOrderView> =>
+				request('POST', `/shop/orders/${encodeURIComponent(id)}/dispatch/cancel`, {
+					response: shopOrderView,
+				}),
+		},
+
+		/** Rider mode (M4): application, going online, location, offers, jobs, earnings. */
+		rider: {
+			me: (): Promise<MyRiderResponse> => request('GET', '/rider', { response: myRiderResponse }),
+			apply: (body: CreateRiderBody): Promise<MyRiderResponse> =>
+				request('POST', '/rider/onboarding', {
+					body: createRiderBody.parse(body),
+					response: myRiderResponse,
+				}),
+			update: (body: UpdateRiderOnboardingBody): Promise<MyRiderResponse> =>
+				request('PATCH', '/rider/onboarding', {
+					body: updateRiderOnboardingBody.parse(body),
+					response: myRiderResponse,
+				}),
+			attachDocument: (body: AttachRiderDocumentBody): Promise<MyRiderResponse> =>
+				request('PUT', '/rider/onboarding/documents', {
+					body: attachRiderDocumentBody.parse(body),
+					response: myRiderResponse,
+				}),
+			submit: (): Promise<MyRiderResponse> =>
+				request('POST', '/rider/onboarding/submit', { response: myRiderResponse }),
+			reapply: (): Promise<MyRiderResponse> =>
+				request('POST', '/rider/onboarding/reapply', { response: myRiderResponse }),
+			setOnline: (online: boolean): Promise<void> =>
+				request('POST', '/rider/availability', { body: availabilityBody.parse({ online }) }),
+			location: (body: LocationBody) =>
+				request('POST', '/rider/location', {
+					body: locationBody.parse(body),
+					response: locationResponse,
+				}),
+			offers: () => request('GET', '/rider/offers', { response: riderOffersResponse }),
+			activeJob: () => request('GET', '/rider/jobs/active', { response: activeJobResponse }),
+			job: (id: string): Promise<RiderJobView> =>
+				request('GET', `/rider/jobs/${encodeURIComponent(id)}`, { response: riderJobView }),
+			history: (cursor?: string) =>
+				request('GET', '/rider/jobs', { query: { cursor }, response: riderJobHistoryPage }),
+			earnings: () => request('GET', '/rider/earnings', { response: riderEarningsView }),
+		},
+
+		/** Steps of a rider job. `accept` needs a fresh Idempotency-Key per offer tap. */
+		deliveries: {
+			accept: (id: string, idempotencyKey: string): Promise<RiderJobView> =>
+				request('POST', `/deliveries/${encodeURIComponent(id)}/accept`, {
+					headers: { [IDEMPOTENCY_HEADER]: idempotencyKeySchema.parse(idempotencyKey) },
+					response: riderJobView,
+				}),
+			decline: (
+				id: string,
+				reasonCode?: 'TOO_FAR' | 'TOO_HEAVY' | 'BUSY' | 'LOW_FEE' | 'OTHER',
+			): Promise<void> =>
+				request('POST', `/deliveries/${encodeURIComponent(id)}/decline`, {
+					body: declineBody.parse(reasonCode ? { reasonCode } : {}),
+				}),
+			drop: (
+				id: string,
+				reasonCode: 'VEHICLE_PROBLEM' | 'EMERGENCY' | 'SHOP_NOT_READY' | 'OTHER',
+			): Promise<void> =>
+				request('POST', `/deliveries/${encodeURIComponent(id)}/drop`, {
+					body: dropJobBody.parse({ reasonCode }),
+				}),
+			arrivedPickup: (id: string, at: { lat: number; lng: number }): Promise<RiderJobView> =>
+				request('POST', `/deliveries/${encodeURIComponent(id)}/arrived-pickup`, {
+					body: arrivedBody.parse(at),
+					response: riderJobView,
+				}),
+			pickup: (
+				id: string,
+				body: { code: string; photoFileId: string; lat: number; lng: number },
+			): Promise<RiderJobView> =>
+				request('POST', `/deliveries/${encodeURIComponent(id)}/pickup`, {
+					body: pickupBody.parse(body),
+					response: riderJobView,
+				}),
+			arrivedDrop: (id: string, at: { lat: number; lng: number }): Promise<RiderJobView> =>
+				request('POST', `/deliveries/${encodeURIComponent(id)}/arrived-drop`, {
+					body: arrivedBody.parse(at),
+					response: riderJobView,
+				}),
+			deliver: (id: string, body: DeliverBody): Promise<RiderJobView> =>
+				request('POST', `/deliveries/${encodeURIComponent(id)}/deliver`, {
+					body: deliverBody.parse(body),
+					response: riderJobView,
+				}),
+			fail: (
+				id: string,
+				body: {
+					reasonCode:
+						| 'BUYER_UNREACHABLE'
+						| 'BUYER_REFUSED'
+						| 'WRONG_ADDRESS'
+						| 'ACCIDENT'
+						| 'PARCEL_DAMAGED'
+						| 'OTHER';
+					note?: string;
+					photoFileId?: string;
+					lat?: number;
+					lng?: number;
+				},
+			): Promise<RiderJobView> =>
+				request('POST', `/deliveries/${encodeURIComponent(id)}/fail`, {
+					body: riderFailBody.parse(body),
+					response: riderJobView,
+				}),
+			returned: (
+				id: string,
+				body: { code: string; lat: number; lng: number },
+			): Promise<RiderJobView> =>
+				request('POST', `/deliveries/${encodeURIComponent(id)}/returned`, {
+					body: returnedBody.parse(body),
+					response: riderJobView,
+				}),
+			callLog: (id: string, callee: 'BUYER' | 'SHOP'): Promise<void> =>
+				request('POST', `/deliveries/${encodeURIComponent(id)}/call-log`, {
+					body: callLogBody.parse({ callee }),
+				}),
 		},
 
 		notifications: {

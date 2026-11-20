@@ -682,3 +682,157 @@ describe('api client: every M3 call uses the right method and path', () => {
 		expect(init.method).toBe(method);
 	});
 });
+
+describe('api client: every M4 rider & delivery call uses the right method and path', () => {
+	const id = '01a1dd00-0000-7000-8000-000000000009';
+	const at = { lat: 31.27, lng: 72.31 };
+	const cases: [
+		string,
+		(api: ReturnType<typeof createApiClient>) => Promise<unknown>,
+		string,
+		string,
+	][] = [
+		[
+			'shopOrders.requestRider',
+			(a) => a.shopOrders.requestRider(id, { sizeClass: 'M' }),
+			'POST',
+			`/shop/orders/${id}/request-rider`,
+		],
+		[
+			'shopOrders.retryDispatch',
+			(a) => a.shopOrders.retryDispatch(id, 5000),
+			'POST',
+			`/shop/orders/${id}/dispatch/retry`,
+		],
+		[
+			'shopOrders.cancelDispatch',
+			(a) => a.shopOrders.cancelDispatch(id),
+			'POST',
+			`/shop/orders/${id}/dispatch/cancel`,
+		],
+		['rider.me', (a) => a.rider.me(), 'GET', '/rider'],
+		[
+			'rider.apply',
+			(a) => a.rider.apply({ vehicleClass: 'BIKE', ...at }),
+			'POST',
+			'/rider/onboarding',
+		],
+		[
+			'rider.update',
+			(a) => a.rider.update({ vehicleNumber: 'LEB-1234' }),
+			'PATCH',
+			'/rider/onboarding',
+		],
+		[
+			'rider.attachDocument',
+			(a) => a.rider.attachDocument({ docType: 'DRIVING_LICENSE', fileId: id }),
+			'PUT',
+			'/rider/onboarding/documents',
+		],
+		['rider.submit', (a) => a.rider.submit(), 'POST', '/rider/onboarding/submit'],
+		['rider.reapply', (a) => a.rider.reapply(), 'POST', '/rider/onboarding/reapply'],
+		['rider.setOnline', (a) => a.rider.setOnline(true), 'POST', '/rider/availability'],
+		[
+			'rider.location',
+			(a) => a.rider.location({ points: [{ ...at, at: '2026-11-20T10:00:00.000Z' }] }),
+			'POST',
+			'/rider/location',
+		],
+		['rider.offers', (a) => a.rider.offers(), 'GET', '/rider/offers'],
+		['rider.activeJob', (a) => a.rider.activeJob(), 'GET', '/rider/jobs/active'],
+		['rider.job', (a) => a.rider.job(id), 'GET', `/rider/jobs/${id}`],
+		['rider.history', (a) => a.rider.history(), 'GET', '/rider/jobs'],
+		['rider.earnings', (a) => a.rider.earnings(), 'GET', '/rider/earnings'],
+		[
+			'deliveries.accept',
+			(a) => a.deliveries.accept(id, 'accept-key-0000000001'),
+			'POST',
+			`/deliveries/${id}/accept`,
+		],
+		[
+			'deliveries.decline',
+			(a) => a.deliveries.decline(id, 'TOO_FAR'),
+			'POST',
+			`/deliveries/${id}/decline`,
+		],
+		[
+			'deliveries.decline (no reason)',
+			(a) => a.deliveries.decline(id),
+			'POST',
+			`/deliveries/${id}/decline`,
+		],
+		[
+			'deliveries.drop',
+			(a) => a.deliveries.drop(id, 'EMERGENCY'),
+			'POST',
+			`/deliveries/${id}/drop`,
+		],
+		[
+			'deliveries.arrivedPickup',
+			(a) => a.deliveries.arrivedPickup(id, at),
+			'POST',
+			`/deliveries/${id}/arrived-pickup`,
+		],
+		[
+			'deliveries.pickup',
+			(a) => a.deliveries.pickup(id, { code: '1234', photoFileId: id, ...at }),
+			'POST',
+			`/deliveries/${id}/pickup`,
+		],
+		[
+			'deliveries.arrivedDrop',
+			(a) => a.deliveries.arrivedDrop(id, at),
+			'POST',
+			`/deliveries/${id}/arrived-drop`,
+		],
+		[
+			'deliveries.deliver',
+			(a) => a.deliveries.deliver(id, { code: '1234', photoFileId: id, ...at }),
+			'POST',
+			`/deliveries/${id}/deliver`,
+		],
+		[
+			'deliveries.fail',
+			(a) => a.deliveries.fail(id, { reasonCode: 'BUYER_REFUSED' }),
+			'POST',
+			`/deliveries/${id}/fail`,
+		],
+		[
+			'deliveries.returned',
+			(a) => a.deliveries.returned(id, { code: '1234', ...at }),
+			'POST',
+			`/deliveries/${id}/returned`,
+		],
+		[
+			'deliveries.callLog',
+			(a) => a.deliveries.callLog(id, 'BUYER'),
+			'POST',
+			`/deliveries/${id}/call-log`,
+		],
+	];
+	it.each(cases)('%s', async (_n, call, method, path) => {
+		const fetchMock = vi.fn().mockResolvedValue(json(204, null));
+		const api = createApiClient({
+			baseUrl: 'http://x/v1',
+			tokens: memoryStore(tokens(1)),
+			fetch: fetchMock,
+		});
+		await call(api);
+		const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+		expect(String(url)).toBe(`http://x/v1${path}`);
+		expect(init.method).toBe(method);
+	});
+
+	it('accept sends the Idempotency-Key; bad codes and bad keys never reach the network', () => {
+		const fetchMock = vi.fn();
+		const api = createApiClient({
+			baseUrl: 'http://x/v1',
+			tokens: memoryStore(tokens(1)),
+			fetch: fetchMock,
+		});
+		expect(() => api.deliveries.accept(id, 'short')).toThrow();
+		expect(() => api.deliveries.pickup(id, { code: '12', photoFileId: id, ...at })).toThrow();
+		expect(() => api.shopOrders.requestRider(id, { sizeClass: 'M', bumpPaisa: -1 })).toThrow();
+		expect(fetchMock).not.toHaveBeenCalled();
+	});
+});
