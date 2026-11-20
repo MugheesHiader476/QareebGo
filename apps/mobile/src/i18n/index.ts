@@ -24,8 +24,11 @@ export function useLang() {
 
 /** Friendly message for an API error code, in the current language. */
 export function errorMessage(t: TFunction, error: unknown): string {
-	const e = error as { code?: string; details?: { attemptsLeft?: number } };
+	const e = error as { code?: string; details?: { attemptsLeft?: number; triesLeft?: number } };
 	const key = `errors.${e?.code ?? 'generic'}`;
-	const text = t(key, { attemptsLeft: e?.details?.attemptsLeft ?? 0 });
+	const text = t(key, {
+		attemptsLeft: e?.details?.attemptsLeft ?? 0,
+		triesLeft: e?.details?.triesLeft ?? 0,
+	});
 	return text === key ? t('errors.generic') : text;
 }

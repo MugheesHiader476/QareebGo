@@ -3,3 +3,9 @@ declare module '*.png' {
 	const assetId: number;
 	export default assetId;
 }
+
+/** Bundled sounds (the new-order ring). */
+declare module '*.wav' {
+	const assetId: number;
+	export default assetId;
+}

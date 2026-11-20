@@ -70,8 +70,10 @@ export function AppText({
 	center,
 	style,
 	numberOfLines,
+	testID,
 }: {
 	children: ReactNode;
+	testID?: string;
 	variant?: TextVariant;
 	weight?: 'regular' | 'semibold' | 'bold';
 	color?: string;
@@ -82,6 +84,7 @@ export function AppText({
 	const { lang, rtl } = useLang();
 	return (
 		<RNText
+			testID={testID}
 			numberOfLines={numberOfLines}
 			style={[
 				typeStyle(variant, lang, weight),

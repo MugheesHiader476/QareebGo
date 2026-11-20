@@ -179,6 +179,13 @@ export function AccountScreen({ mode }: { mode: Mode }) {
 			</Card>
 
 			<Button
+				testID="open-inbox"
+				kind="secondary"
+				icon="notifications"
+				title={t('account.notifications')}
+				onPress={() => router.push('/inbox')}
+			/>
+			<Button
 				kind="secondary"
 				icon="color-palette"
 				title={t('account.designKit')}
