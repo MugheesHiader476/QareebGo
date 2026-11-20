@@ -27,7 +27,7 @@ export class ConsolePushProvider extends PushProvider {
 	private readonly logger = new Logger('Push');
 	readonly sent: { tokens: string[]; message: PushMessage }[] = [];
 
-	async send(tokens: string[], message: PushMessage) {
+	async send(tokens: string[], message: PushMessage): Promise<{ invalid: string[] }> {
 		this.sent.push({ tokens, message });
 		// Never log tokens or the text (it can contain a delivery code).
 		this.logger.log(
