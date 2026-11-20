@@ -13,3 +13,6 @@ allowBuilds:
   protobufjs: false
 minimumReleaseAgeExclude:
   - i18next@27.1.2
+overrides:
+  # GHSA-7589-6fvf-x4pw (ReDoS) — reached through prisma > @prisma/config; drop once Prisma ships it.
+  effect@<=3.22.0: 3.22.4
