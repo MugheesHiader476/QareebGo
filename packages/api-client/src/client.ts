@@ -8,6 +8,41 @@
  *    if refresh fails, `onSessionEnded` is called so the app shows the login screen.
  */
 import {
+	ackBody,
+	acceptOrderBody,
+	buyerCancelBody,
+	deliveredBody,
+	failedBody,
+	homeResponse,
+	IDEMPOTENCY_HEADER,
+	idempotencyKeySchema,
+	notificationPage,
+	orderListPage,
+	orderView,
+	placeOrderBody,
+	productDetail,
+	productListPage,
+	quoteBody,
+	quoteResponse,
+	rejectOrderBody,
+	searchSuggestResponse,
+	shopCancelBody,
+	shopDetail,
+	shopListPage,
+	shopOrderPage,
+	shopOrderView,
+	shopSettingsBody,
+	type HomeResponse,
+	type OrderView,
+	type PlaceOrderBody,
+	type ProductDetail,
+	type ProductListQuery,
+	type QuoteBody,
+	type QuoteResponse,
+	type SearchSuggestResponse,
+	type ShopDetail,
+	type ShopOrderView,
+	type ShopSettingsBody,
 	attachDocumentBody,
 	bulkStockBody,
 	bulkStockResponse,
@@ -109,6 +144,8 @@ type RequestOptions<R extends z.ZodType | undefined> = {
 	body?: unknown;
 	query?: Record<string, string | number | undefined>;
 	response?: R;
+	/** Extra request headers, e.g. Idempotency-Key. */
+	headers?: Record<string, string>;
 };
 
 export function createApiClient(options: ApiClientOptions) {
@@ -122,6 +159,7 @@ export function createApiClient(options: ApiClientOptions) {
 		body: unknown,
 		token?: string,
 		query?: RequestOptions<undefined>['query'],
+		extraHeaders?: Record<string, string>,
 	) {
 		const url = new URL(`${base}${path}`);
 		for (const [k, v] of Object.entries(query ?? {}))
@@ -136,6 +174,7 @@ export function createApiClient(options: ApiClientOptions) {
 					...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
 					...(token ? { Authorization: `Bearer ${token}` } : {}),
 					...(options.appVersion ? { 'X-App-Version': options.appVersion } : {}),
+					...extraHeaders,
 				},
 				body: body !== undefined ? JSON.stringify(body) : undefined,
 				signal: controller.signal,
@@ -195,12 +234,12 @@ export function createApiClient(options: ApiClientOptions) {
 			options.onSessionEnded?.('NO_SESSION');
 			throw new ApiError(401, 'UNAUTHORIZED', 'Please log in.');
 		}
-		let res = await raw(method, path, opts.body, token, opts.query);
+		let res = await raw(method, path, opts.body, token, opts.query, opts.headers);
 		if (auth && res.status === 401) {
 			const next = await refreshTokens();
 			if (!next) throw new ApiError(401, 'UNAUTHORIZED', 'Please log in again.');
 			token = next.accessToken;
-			res = await raw(method, path, opts.body, token, opts.query);
+			res = await raw(method, path, opts.body, token, opts.query, opts.headers);
 		}
 		if (!res.ok) {
 			const error = await toError(res);
@@ -369,6 +408,138 @@ export function createApiClient(options: ApiClientOptions) {
 				}),
 			archive: (id: string): Promise<void> =>
 				request('DELETE', `/shop/products/${encodeURIComponent(id)}`),
+		},
+
+		/** Buyer browsing (public; needs the buyer's GPS point). */
+		browse: {
+			home: (lat: number, lng: number): Promise<HomeResponse> =>
+				request('GET', '/home', { auth: false, query: { lat, lng }, response: homeResponse }),
+			shops: (q: { lat: number; lng: number; categoryId?: string; cursor?: string }) =>
+				request('GET', '/shops', { auth: false, query: q, response: shopListPage }),
+			shop: (id: string, lat: number, lng: number): Promise<ShopDetail> =>
+				request('GET', `/shops/${encodeURIComponent(id)}`, {
+					auth: false,
+					query: { lat, lng },
+					response: shopDetail,
+				}),
+			products: (
+				q: Omit<ProductListQuery, 'sort'> & {
+					sort?: ProductListQuery['sort'];
+					cursor?: string;
+					limit?: number;
+				},
+			) =>
+				request('GET', '/products', {
+					auth: false,
+					query: q as Record<string, string | number | undefined>,
+					response: productListPage,
+				}),
+			product: (id: string, lat: number, lng: number): Promise<ProductDetail> =>
+				request('GET', `/products/${encodeURIComponent(id)}`, {
+					auth: false,
+					query: { lat, lng },
+					response: productDetail,
+				}),
+			suggest: (q: string, lat: number, lng: number): Promise<SearchSuggestResponse> =>
+				request('GET', '/search/suggest', {
+					auth: false,
+					query: { q, lat, lng },
+					response: searchSuggestResponse,
+				}),
+		},
+
+		/** Buyer checkout and orders. */
+		orders: {
+			quote: (body: QuoteBody): Promise<QuoteResponse> =>
+				request('POST', '/checkout/quote', {
+					body: quoteBody.parse(body),
+					response: quoteResponse,
+				}),
+			/** `idempotencyKey`: make one per checkout screen and reuse it on retries. */
+			place: (body: PlaceOrderBody, idempotencyKey: string): Promise<OrderView> =>
+				request('POST', '/orders', {
+					body: placeOrderBody.parse(body),
+					headers: { [IDEMPOTENCY_HEADER]: idempotencyKeySchema.parse(idempotencyKey) },
+					response: orderView,
+				}),
+			list: (cursor?: string) =>
+				request('GET', '/orders', { query: { cursor }, response: orderListPage }),
+			get: (id: string): Promise<OrderView> =>
+				request('GET', `/orders/${encodeURIComponent(id)}`, { response: orderView }),
+			cancel: (
+				id: string,
+				reasonCode: 'CHANGED_MIND' | 'ORDERED_BY_MISTAKE' | 'TOO_SLOW' | 'OTHER',
+			): Promise<OrderView> =>
+				request('POST', `/orders/${encodeURIComponent(id)}/cancel`, {
+					body: buyerCancelBody.parse({ reasonCode }),
+					response: orderView,
+				}),
+		},
+
+		/** Shop owner: incoming orders and settings. */
+		shopOrders: {
+			list: (tab: 'new' | 'preparing' | 'ready' | 'out' | 'done', cursor?: string) =>
+				request('GET', '/shop/orders', { query: { tab, cursor }, response: shopOrderPage }),
+			get: (id: string): Promise<ShopOrderView> =>
+				request('GET', `/shop/orders/${encodeURIComponent(id)}`, { response: shopOrderView }),
+			accept: (id: string, prepMinutes: number): Promise<ShopOrderView> =>
+				request('POST', `/shop/orders/${encodeURIComponent(id)}/accept`, {
+					body: acceptOrderBody.parse({ prepMinutes }),
+					response: shopOrderView,
+				}),
+			reject: (
+				id: string,
+				reasonCode: 'OUT_OF_STOCK' | 'SHOP_CLOSING' | 'TOO_FAR' | 'PRICE_CHANGED' | 'OTHER',
+			): Promise<ShopOrderView> =>
+				request('POST', `/shop/orders/${encodeURIComponent(id)}/reject`, {
+					body: rejectOrderBody.parse({ reasonCode }),
+					response: shopOrderView,
+				}),
+			ready: (id: string): Promise<ShopOrderView> =>
+				request('POST', `/shop/orders/${encodeURIComponent(id)}/ready`, {
+					response: shopOrderView,
+				}),
+			cancel: (
+				id: string,
+				reasonCode: 'OUT_OF_STOCK' | 'SHOP_CLOSING' | 'TOO_FAR' | 'PRICE_CHANGED' | 'OTHER',
+			): Promise<ShopOrderView> =>
+				request('POST', `/shop/orders/${encodeURIComponent(id)}/cancel`, {
+					body: shopCancelBody.parse({ reasonCode }),
+					response: shopOrderView,
+				}),
+			selfDeliver: (id: string): Promise<ShopOrderView> =>
+				request('POST', `/shop/orders/${encodeURIComponent(id)}/self-deliver`, {
+					response: shopOrderView,
+				}),
+			delivered: (id: string, code: string): Promise<ShopOrderView> =>
+				request('POST', `/shop/orders/${encodeURIComponent(id)}/delivered`, {
+					body: deliveredBody.parse({ code }),
+					response: shopOrderView,
+				}),
+			failed: (
+				id: string,
+				reasonCode: 'BUYER_UNREACHABLE' | 'BUYER_REFUSED' | 'WRONG_ADDRESS' | 'OTHER',
+			): Promise<ShopOrderView> =>
+				request('POST', `/shop/orders/${encodeURIComponent(id)}/failed`, {
+					body: failedBody.parse({ reasonCode }),
+					response: shopOrderView,
+				}),
+			returned: (id: string): Promise<ShopOrderView> =>
+				request('POST', `/shop/orders/${encodeURIComponent(id)}/returned`, {
+					response: shopOrderView,
+				}),
+			settings: (body: ShopSettingsBody): Promise<MyShopResponse> =>
+				request('PATCH', '/shop', { body: shopSettingsBody.parse(body), response: myShopResponse }),
+		},
+
+		notifications: {
+			list: (cursor?: string) =>
+				request('GET', '/notifications', { query: { cursor }, response: notificationPage }),
+			ack: (notificationId: string): Promise<void> =>
+				request('POST', '/notifications/ack', { body: ackBody.parse({ notificationId }) }),
+			read: (id: string): Promise<void> =>
+				request('POST', `/notifications/${encodeURIComponent(id)}/read`),
+			readAll: (): Promise<void> => request('POST', '/notifications/read-all'),
 		},
 	};
 }

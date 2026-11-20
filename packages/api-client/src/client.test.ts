@@ -500,3 +500,185 @@ describe('api client: every M2 call hits the right endpoint', () => {
 		expect(() => api.products.update(id, {})).toThrow();
 	});
 });
+
+describe('api client: M3 calls', () => {
+	const id = '01a1dd00-0000-7000-8000-000000000009';
+	const any = (body: unknown) => vi.fn().mockResolvedValue(json(200, body));
+
+	it('placing an order sends the Idempotency-Key header and refuses a malformed key', async () => {
+		const fetchMock = vi.fn().mockResolvedValue(json(500, { error: { code: 'X', message: 'x' } }));
+		const api = createApiClient({
+			baseUrl: 'http://x/v1',
+			tokens: memoryStore(tokens(1)),
+			fetch: fetchMock,
+		});
+		expect(() => api.orders.place({ quoteId: id, paymentMethod: 'COD' }, 'short')).toThrow();
+		await api.orders
+			.place({ quoteId: id, paymentMethod: 'COD' }, 'checkout-key-0000001')
+			.catch(() => undefined);
+		const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+		expect((init.headers as Record<string, string>)['Idempotency-Key']).toBe(
+			'checkout-key-0000001',
+		);
+	});
+
+	const shopReply = { shop: null, verification: null };
+	const page = { items: [], nextCursor: null };
+	const cases: [
+		string,
+		(api: ReturnType<typeof createApiClient>) => Promise<unknown>,
+		string,
+		string,
+		unknown,
+	][] = [
+		[
+			'browse.shops',
+			(a) => a.browse.shops({ lat: 31, lng: 72 }),
+			'GET',
+			'/shops?lat=31&lng=72',
+			page,
+		],
+		[
+			'browse.products',
+			(a) => a.browse.products({ lat: 31, lng: 72, q: 'cheeni' }),
+			'GET',
+			'/products?lat=31&lng=72&q=cheeni',
+			page,
+		],
+		[
+			'browse.suggest',
+			(a) => a.browse.suggest('atta', 31, 72),
+			'GET',
+			'/search/suggest?q=atta&lat=31&lng=72',
+			{ products: [], categories: [], shops: [] },
+		],
+		['orders.list', (a) => a.orders.list(), 'GET', '/orders', page],
+		['shopOrders.list', (a) => a.shopOrders.list('new'), 'GET', '/shop/orders?tab=new', page],
+		[
+			'shopOrders.settings',
+			(a) => a.shopOrders.settings({ isOpen: false }),
+			'PATCH',
+			'/shop',
+			shopReply,
+		],
+		[
+			'notifications.list',
+			(a) => a.notifications.list(),
+			'GET',
+			'/notifications',
+			{ ...page, unread: 0 },
+		],
+		['notifications.ack', (a) => a.notifications.ack(id), 'POST', '/notifications/ack', null],
+		[
+			'notifications.read',
+			(a) => a.notifications.read(id),
+			'POST',
+			`/notifications/${id}/read`,
+			null,
+		],
+		[
+			'notifications.readAll',
+			(a) => a.notifications.readAll(),
+			'POST',
+			'/notifications/read-all',
+			null,
+		],
+	];
+
+	it.each(cases)('%s', async (_n, call, method, path, reply) => {
+		const fetchMock = reply === null ? vi.fn().mockResolvedValue(json(204, null)) : any(reply);
+		const api = createApiClient({
+			baseUrl: 'http://x/v1',
+			tokens: memoryStore(tokens(1)),
+			fetch: fetchMock,
+		});
+		await call(api);
+		const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+		expect(String(url)).toBe(`http://x/v1${path}`);
+		expect(init.method).toBe(method);
+	});
+
+	it('shop order actions validate their input before sending', () => {
+		const api = createApiClient({
+			baseUrl: 'http://x/v1',
+			tokens: memoryStore(tokens(1)),
+			fetch: vi.fn(),
+		});
+		expect(() => api.shopOrders.accept(id, 2)).toThrow();
+		expect(() => api.shopOrders.delivered(id, '12')).toThrow();
+		expect(() => api.orders.quote({ shopId: id, addressId: id, items: [] })).toThrow();
+	});
+});
+
+describe('api client: every M3 call uses the right method and path', () => {
+	const id = '01a1dd00-0000-7000-8000-000000000009';
+	const cases: [
+		string,
+		(api: ReturnType<typeof createApiClient>) => Promise<unknown>,
+		string,
+		string,
+	][] = [
+		['browse.home', (a) => a.browse.home(31, 72), 'GET', '/home?lat=31&lng=72'],
+		['browse.shop', (a) => a.browse.shop(id, 31, 72), 'GET', `/shops/${id}?lat=31&lng=72`],
+		['browse.product', (a) => a.browse.product(id, 31, 72), 'GET', `/products/${id}?lat=31&lng=72`],
+		[
+			'orders.quote',
+			(a) => a.orders.quote({ shopId: id, addressId: id, items: [{ productId: id, quantity: 1 }] }),
+			'POST',
+			'/checkout/quote',
+		],
+		['orders.get', (a) => a.orders.get(id), 'GET', `/orders/${id}`],
+		['orders.cancel', (a) => a.orders.cancel(id, 'CHANGED_MIND'), 'POST', `/orders/${id}/cancel`],
+		['shopOrders.get', (a) => a.shopOrders.get(id), 'GET', `/shop/orders/${id}`],
+		['shopOrders.accept', (a) => a.shopOrders.accept(id, 15), 'POST', `/shop/orders/${id}/accept`],
+		[
+			'shopOrders.reject',
+			(a) => a.shopOrders.reject(id, 'OUT_OF_STOCK'),
+			'POST',
+			`/shop/orders/${id}/reject`,
+		],
+		['shopOrders.ready', (a) => a.shopOrders.ready(id), 'POST', `/shop/orders/${id}/ready`],
+		[
+			'shopOrders.cancel',
+			(a) => a.shopOrders.cancel(id, 'OTHER'),
+			'POST',
+			`/shop/orders/${id}/cancel`,
+		],
+		[
+			'shopOrders.selfDeliver',
+			(a) => a.shopOrders.selfDeliver(id),
+			'POST',
+			`/shop/orders/${id}/self-deliver`,
+		],
+		[
+			'shopOrders.delivered',
+			(a) => a.shopOrders.delivered(id, '1234'),
+			'POST',
+			`/shop/orders/${id}/delivered`,
+		],
+		[
+			'shopOrders.failed',
+			(a) => a.shopOrders.failed(id, 'BUYER_REFUSED'),
+			'POST',
+			`/shop/orders/${id}/failed`,
+		],
+		[
+			'shopOrders.returned',
+			(a) => a.shopOrders.returned(id),
+			'POST',
+			`/shop/orders/${id}/returned`,
+		],
+	];
+	it.each(cases)('%s', async (_n, call, method, path) => {
+		const fetchMock = vi.fn().mockResolvedValue(json(204, null));
+		const api = createApiClient({
+			baseUrl: 'http://x/v1',
+			tokens: memoryStore(tokens(1)),
+			fetch: fetchMock,
+		});
+		await call(api);
+		const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+		expect(String(url)).toBe(`http://x/v1${path}`);
+		expect(init.method).toBe(method);
+	});
+});
