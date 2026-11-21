@@ -833,7 +833,13 @@ export class OrdersService implements OnModuleInit {
 		order: { id: string; deliveryCodeEnc: Uint8Array | null; deliveryCodeTries: number },
 		code: string,
 	): Promise<void> {
-		if (order.deliveryCodeTries >= MAX_CODE_TRIES)
+		// Reserve this try BEFORE comparing: one atomic UPDATE per guess, so parallel guesses can
+		// never compare more than MAX_CODE_TRIES times (no brute force of the 4-digit code).
+		const reserved = await this.prisma.order.updateMany({
+			where: { id: order.id, deliveryCodeTries: { lt: MAX_CODE_TRIES } },
+			data: { deliveryCodeTries: { increment: 1 } },
+		});
+		if (reserved.count !== 1)
 			throw AppError.tooManyRequests(
 				0,
 				'CODE_LOCKED',
@@ -846,14 +852,14 @@ export class OrdersService implements OnModuleInit {
 			expected.length === 4 &&
 			safeEqual(Buffer.from(expected), Buffer.from(code.padEnd(4, ' ').slice(0, 4)));
 		if (ok) return;
-		await this.prisma.order.update({
+		const { deliveryCodeTries: used } = await this.prisma.order.findUniqueOrThrow({
 			where: { id: order.id },
-			data: { deliveryCodeTries: { increment: 1 } },
+			select: { deliveryCodeTries: true },
 		});
 		throw AppError.unprocessable(
 			'CODE_INVALID',
 			'Wrong delivery code. Ask the buyer to check the app.',
-			{ triesLeft: Math.max(0, MAX_CODE_TRIES - order.deliveryCodeTries - 1) },
+			{ triesLeft: Math.max(0, MAX_CODE_TRIES - used) },
 		);
 	}
 

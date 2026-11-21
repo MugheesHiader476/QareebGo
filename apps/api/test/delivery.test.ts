@@ -1122,4 +1122,78 @@ describe('delivery (M4)', () => {
 			expect(q.body.deliveryFeePaisa).toBeGreaterThanOrEqual(12_000);
 		});
 	});
+	describe('review fixes (white-box: races and brute force)', () => {
+		it('20 parallel pickup-code guesses: at most 5 are ever compared (no brute force)', async () => {
+			const r = await rider(NEAR);
+			const o = await order();
+			await requestRider(o.id).expect(200);
+			const d = await delivery(o.id);
+			await accept(r, d.id).expect(200);
+			const real = (await request(t.http).get(`/v1/shop/orders/${o.id}`).set(m.owner.auth)).body
+				.delivery.pickupCode as string;
+			const proof = await uploadPhoto(t, r.auth, 'PROOF');
+			const guesses = Array.from({ length: 20 }, (_, i) =>
+				String((Number(real) + 1 + i) % 10_000).padStart(4, '0'),
+			);
+			const res = await Promise.all(
+				guesses.map((code) =>
+					request(t.http)
+						.post(`/v1/deliveries/${d.id}/pickup`)
+						.set(r.auth)
+						.send({ code, photoFileId: proof, ...SHOP_POINT }),
+				),
+			);
+			expect(res.filter((x) => x.status === 422)).toHaveLength(5);
+			expect(res.filter((x) => x.status === 429)).toHaveLength(15);
+			expect((await delivery(o.id)).pickupCodeTries).toBe(5);
+			// Locked now — even the right code is refused.
+			await request(t.http)
+				.post(`/v1/deliveries/${d.id}/pickup`)
+				.set(r.auth)
+				.send({ code: real, photoFileId: proof, ...SHOP_POINT })
+				.expect(429);
+		});
+
+		it('two "request rider" taps at once: one search, the other 409', async () => {
+			await rider(NEAR);
+			const o = await order();
+			const both = await Promise.all([requestRider(o.id), requestRider(o.id)]);
+			expect(both.map((x) => x.status).sort()).toEqual([200, 409]);
+			expect(await t.prisma.delivery.count({ where: { orderId: o.id } })).toBe(1);
+		});
+
+		it('a cancelled order cannot start a rider search', async () => {
+			const o = await order(false);
+			await request(t.http)
+				.post(`/v1/shop/orders/${o.id}/cancel`)
+				.set(m.owner.auth)
+				.send({ reasonCode: 'OTHER' })
+				.expect(200);
+			await requestRider(o.id).expect(409);
+		});
+
+		it('going offline cannot overwrite "on a job"', async () => {
+			const r = await rider(NEAR);
+			const o = await order();
+			await requestRider(o.id).expect(200);
+			const d = await delivery(o.id);
+			await accept(r, d.id).expect(200);
+			await request(t.http)
+				.post('/v1/rider/availability')
+				.set(r.auth)
+				.send({ online: false })
+				.expect(409);
+			expect(
+				(await t.prisma.riderProfile.findUniqueOrThrow({ where: { id: r.riderId } })).availability,
+			).toBe('ON_JOB');
+		});
+
+		it('a rider is never offered a delivery of their own order', async () => {
+			// The buyer is also an approved rider standing next to the shop.
+			const buyerAsRider = await rider(NEAR, {}, '03001110002');
+			const o = await order();
+			await requestRider(o.id).expect(200);
+			expect(await offers(buyerAsRider)).toHaveLength(0);
+		});
+	});
 });

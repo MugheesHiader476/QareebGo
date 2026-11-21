@@ -103,6 +103,8 @@ export class DeliveryViewsService implements DeliveryViewProvider, OnModuleInit 
 			riderFeePaisa: Number(d.riderFeePaisa),
 			bumpPaisa: Number(d.bumpPaisa),
 			cashToCollectPaisa: Number(d.cashToCollectPaisa),
+			cashToReturn:
+				d.status === 'DELIVERED' && Number(d.cashCollectedPaisa ?? 0n) > 0 && !d.cashHandedOverAt,
 			searchingSince: d.searchingSince?.toISOString() ?? null,
 			wave: d.currentWave,
 			rider: this.card(d),

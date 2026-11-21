@@ -25,6 +25,7 @@ import {
 import type { z } from 'zod';
 import type { AuthUser } from '../auth/auth-context.js';
 import { AppError } from '../common/app-error.js';
+import { RateLimitService } from '../common/rate-limit.service.js';
 import { decrypt, safeEqual } from '../common/crypto.js';
 import { InjectEnv } from '../config/config.module.js';
 import type { Env } from '../config/env.js';
@@ -64,6 +65,7 @@ export class JobsService {
 		private readonly settings: SettingsService,
 		private readonly redis: RedisService,
 		private readonly realtime: RealtimeService,
+		private readonly rateLimit: RateLimitService,
 	) {}
 
 	// ───────────────────────────── online / location ─────────────────────────────
@@ -75,10 +77,13 @@ export class JobsService {
 			throw AppError.conflict('ON_JOB', 'Finish your current job before going offline.');
 		}
 		if (!online) {
-			await this.prisma.riderProfile.update({
-				where: { id: rider.id },
+			// Conditional: a job accepted at this very moment keeps the rider ON_JOB.
+			const off = await this.prisma.riderProfile.updateMany({
+				where: { id: rider.id, availability: { in: ['ONLINE', 'OFFLINE'] } },
 				data: { availability: 'OFFLINE' },
 			});
+			if (off.count !== 1)
+				throw AppError.conflict('ON_JOB', 'Finish your current job before going offline.');
 			return;
 		}
 		if (rider.status !== 'ACTIVE')
@@ -88,14 +93,17 @@ export class JobsService {
 				'CASH_LIMIT_EXCEEDED',
 				'You are carrying more cash than your limit. Hand it over first.',
 			);
-		await this.prisma.riderProfile.update({
-			where: { id: rider.id },
+		// Conditional: never turns ON_JOB back to ONLINE, nor a just-suspended rider online.
+		await this.prisma.riderProfile.updateMany({
+			where: { id: rider.id, status: 'ACTIVE', availability: { in: ['ONLINE', 'OFFLINE'] } },
 			data: { availability: 'ONLINE' },
 		});
 	}
 
 	/** Batched points from the app; only while online or on a job. */
 	async ingest(user: AuthUser, body: LocationBody): Promise<{ accepted: number }> {
+		// The app sends a batch every 10–30 s; 60 a minute is plenty and stops floods.
+		await this.rateLimit.consume(`rider-loc:${user.id}`, 60, 60);
 		const rider = await this.dispatch.myRider(user);
 		if (rider.availability === 'OFFLINE' || rider.status !== 'ACTIVE')
 			throw AppError.conflict('NOT_ONLINE', 'Go online to share your location.');
@@ -594,7 +602,12 @@ export class JobsService {
 		field: 'pickupCodeTries' | 'returnCodeTries',
 		kind: 'PICKUP' | 'RETURN',
 	): Promise<void> {
-		if (tries >= MAX_PICKUP_CODE_TRIES)
+		// Reserve the try atomically before comparing (parallel guesses cannot exceed the limit).
+		const reserved = await this.prisma.delivery.updateMany({
+			where: { id: deliveryId, [field]: { lt: MAX_PICKUP_CODE_TRIES } },
+			data: { [field]: { increment: 1 } },
+		});
+		if (reserved.count !== 1)
 			throw AppError.tooManyRequests(
 				0,
 				'CODE_LOCKED',
@@ -605,16 +618,16 @@ export class JobsService {
 			expected.length === 4 &&
 			safeEqual(Buffer.from(expected), Buffer.from(code.padEnd(4, ' ').slice(0, 4)));
 		if (ok) return;
-		await this.prisma.delivery.update({
+		const row = await this.prisma.delivery.findUniqueOrThrow({
 			where: { id: deliveryId },
-			data: { [field]: { increment: 1 } },
+			select: { pickupCodeTries: true, returnCodeTries: true },
 		});
 		throw AppError.unprocessable(
 			'CODE_INVALID',
 			kind === 'PICKUP'
 				? 'Wrong pickup code. Ask the shop to check the app.'
 				: 'Wrong return code. Ask the shop to check the app.',
-			{ triesLeft: Math.max(0, MAX_PICKUP_CODE_TRIES - tries - 1) },
+			{ triesLeft: Math.max(0, MAX_PICKUP_CODE_TRIES - row[field]) },
 		);
 	}
 

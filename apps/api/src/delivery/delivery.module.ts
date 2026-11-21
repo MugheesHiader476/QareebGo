@@ -613,5 +613,6 @@ export class AdminDeliveryController {
 		AdminRidersService,
 		DeliveryEventsHandler,
 	],
+	exports: [DispatchService],
 })
 export class DeliveryModule {}

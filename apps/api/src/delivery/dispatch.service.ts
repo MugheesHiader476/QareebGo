@@ -35,6 +35,7 @@ import { encrypt, randomDigits } from '../common/crypto.js';
 import { InjectEnv } from '../config/config.module.js';
 import type { Env } from '../config/env.js';
 import { OutboxService } from '../events/outbox.service.js';
+import { Prisma } from '../generated/prisma/client.js';
 import { type TimerJob, TimersService } from '../events/timers.service.js';
 import { OrdersService } from '../orders/orders.service.js';
 import { PricingService } from '../orders/pricing.service.js';
@@ -210,28 +211,55 @@ export class DispatchService implements OnModuleInit {
 			failureReason: null,
 			cashCollectedPaisa: null,
 		};
-		const deliveryId = await this.prisma.$transaction(async (tx) => {
-			// Re-requesting after giving up reuses the order's one delivery row (unique per order).
-			const saved = order.delivery
-				? await tx.delivery.update({ where: { id: order.delivery.id }, data })
-				: await tx.delivery.create({ data: { ...data, orderId: order.id } });
-			await tx.order.update({ where: { id: order.id }, data: { fulfilment: 'PLATFORM_DELIVERY' } });
-			await this.outbox.add(tx, {
-				aggregateType: 'delivery',
-				aggregateId: saved.id,
-				eventType: 'delivery.searching',
-				payload: {
-					deliveryId: saved.id,
-					orderId: order.id,
-					orderNo: order.orderNo,
-					shopId: order.shopId,
-					buyerUserId: order.buyerUserId,
-					status: 'SEARCHING',
-					actor: 'SHOP',
-				},
+		let deliveryId: string;
+		try {
+			deliveryId = await this.prisma.$transaction(async (tx) => {
+				// Re-check inside the transaction: the order may have been cancelled meanwhile.
+				const stillOpen = await tx.order.updateMany({
+					where: { id: order.id, status: { in: ['CONFIRMED', 'READY_FOR_PICKUP'] } },
+					data: { fulfilment: 'PLATFORM_DELIVERY' },
+				});
+				if (stillOpen.count !== 1)
+					throw AppError.conflict('ORDER_CHANGED', 'This order just changed. Please refresh.');
+				// Re-requesting after giving up reuses the order's one delivery row (unique per order) —
+				// only if it is still CANCELLED (two taps at once: the second one gets 409).
+				let id: string;
+				if (order.delivery) {
+					const reused = await tx.delivery.updateMany({
+						where: { id: order.delivery.id, status: 'CANCELLED' },
+						data,
+					});
+					if (reused.count !== 1)
+						throw AppError.conflict(
+							'DELIVERY_EXISTS',
+							'A rider is already requested for this order.',
+						);
+					id = order.delivery.id;
+				} else {
+					id = (await tx.delivery.create({ data: { ...data, orderId: order.id } })).id;
+				}
+				await this.outbox.add(tx, {
+					aggregateType: 'delivery',
+					aggregateId: id,
+					eventType: 'delivery.searching',
+					payload: {
+						deliveryId: id,
+						orderId: order.id,
+						orderNo: order.orderNo,
+						shopId: order.shopId,
+						buyerUserId: order.buyerUserId,
+						status: 'SEARCHING',
+						actor: 'SHOP',
+					},
+				});
+				return id;
 			});
-			return saved.id;
-		});
+		} catch (error) {
+			// Two first requests at once: the unique order_id lets one through.
+			if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002')
+				throw AppError.conflict('DELIVERY_EXISTS', 'A rider is already requested for this order.');
+			throw error;
+		}
 		await this.runWave(deliveryId, 0, now);
 	}
 
@@ -364,6 +392,7 @@ export class DispatchService implements OnModuleInit {
 						declaredValuePaisa: Number(d.declaredValuePaisa),
 						cashToCollectPaisa: Number(d.cashToCollectPaisa),
 						shopOwnerUserId: d.order.shop.ownerUserId,
+						buyerUserId: d.order.buyerUserId,
 					},
 					await this.candidates(tx, d, waveRadiusKm(s, w)),
 					s,
@@ -647,16 +676,20 @@ export class DispatchService implements OnModuleInit {
 		});
 		if (!offer) throw AppError.notFound('OFFER_NOT_FOUND');
 		if (offer.response !== 'PENDING') return;
-		await this.prisma.$transaction(async (tx) => {
-			await tx.deliveryOffer.update({
-				where: { id: offer.id },
+		const declined = await this.prisma.$transaction(async (tx) => {
+			// Only an offer that is still open (an accept or "taken" at the same moment wins).
+			const moved = await tx.deliveryOffer.updateMany({
+				where: { id: offer.id, response: 'PENDING' },
 				data: { response: 'DECLINED', respondedAt: new Date() },
 			});
+			if (moved.count !== 1) return false;
 			await tx.riderProfile.update({
 				where: { id: rider.id },
 				data: { declineCount: { increment: 1 } },
 			});
+			return true;
 		});
+		if (!declined) return;
 		const open = await this.prisma.deliveryOffer.count({
 			where: { deliveryId, response: 'PENDING', expiresAt: { gt: new Date() } },
 		});
@@ -721,6 +754,8 @@ export class DispatchService implements OnModuleInit {
 			throw AppError.conflict('RIDER_NOT_AVAILABLE', 'This rider is not online and free.');
 		if (rider.userId === d.order.shop.ownerUserId)
 			throw AppError.conflict('OWN_SHOP', "A rider cannot deliver their own shop's order.");
+		if (rider.userId === d.order.buyerUserId)
+			throw AppError.conflict('OWN_ORDER', 'A rider cannot deliver their own order.');
 		if (maxVehicle(rider.vehicleClass, d.requiredVehicle) !== rider.vehicleClass)
 			throw AppError.conflict(
 				'VEHICLE_TOO_SMALL',

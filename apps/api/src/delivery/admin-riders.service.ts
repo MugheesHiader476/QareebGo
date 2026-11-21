@@ -160,6 +160,15 @@ export class AdminRidersService {
 		if (body.status && body.status !== 'ACTIVE' && busy)
 			throw AppError.conflict('RIDER_ON_JOB', 'Redispatch the rider’s current job first.');
 		await this.prisma.$transaction(async (tx) => {
+			if (body.status && body.status !== 'ACTIVE') {
+				// Lock the rider row, then re-check: a job accepted meanwhile blocks the suspension.
+				await tx.$queryRaw`SELECT id FROM rider_profiles WHERE id = ${r.id}::uuid FOR UPDATE`;
+				const busyNow = await tx.delivery.count({
+					where: { riderId: r.id, status: { in: [...RIDER_BUSY] } },
+				});
+				if (busyNow)
+					throw AppError.conflict('RIDER_ON_JOB', 'Redispatch the rider’s current job first.');
+			}
 			await tx.riderProfile.update({
 				where: { id: r.id },
 				data: {
