@@ -70,5 +70,7 @@ describe('category suggester accuracy (task 2.3)', () => {
 		// eslint-disable-next-line no-console -- the measured numbers belong in the test output
 		console.info(`suggester p95: ${p95.toFixed(2)} ms`);
 		expect(p95).toBeLessThan(50);
-	});
+		// The requirement is the per-answer p95 above; the whole loop may take longer on a busy
+		// machine (all packages' tests run in parallel in `pnpm check`).
+	}, 30_000);
 });
