@@ -836,3 +836,80 @@ describe('api client: every M4 rider & delivery call uses the right method and p
 		expect(fetchMock).not.toHaveBeenCalled();
 	});
 });
+
+describe('api client: every M5 money & after-sales call uses the right method and path', () => {
+	const id = '01a1dd00-0000-7000-8000-000000000009';
+	const cases: [
+		string,
+		(api: ReturnType<typeof createApiClient>) => Promise<unknown>,
+		string,
+		string,
+	][] = [
+		['money.overview', (a) => a.money.overview(), 'GET', '/shop/money'],
+		['money.bill', (a) => a.money.bill(id), 'GET', `/shop/bills/${id}`],
+		[
+			'money.payBill',
+			(a) => a.money.payBill(id, { method: 'EASYPAISA', referenceNo: 'EP1234' }),
+			'POST',
+			`/shop/bills/${id}/pay`,
+		],
+		[
+			'money.riderCashReturned',
+			(a) => a.money.riderCashReturned(id),
+			'POST',
+			`/shop/orders/${id}/rider-cash`,
+		],
+		['afterSales.get', (a) => a.afterSales.get(id), 'GET', `/orders/${id}/after-sales`],
+		[
+			'afterSales.review',
+			(a) => a.afterSales.review(id, { shop: { stars: 5 } }),
+			'POST',
+			`/orders/${id}/reviews`,
+		],
+		[
+			'afterSales.complain',
+			(a) => a.afterSales.complain(id, { category: 'DAMAGED', message: 'Broken bottle' }),
+			'POST',
+			`/orders/${id}/tickets`,
+		],
+		['afterSales.ticket', (a) => a.afterSales.ticket(id), 'GET', `/tickets/${id}`],
+		['afterSales.reply', (a) => a.afterSales.reply(id, 'hello'), 'POST', `/tickets/${id}/messages`],
+		[
+			'afterSales.reply (photo)',
+			(a) => a.afterSales.reply(id, 'see photo', id),
+			'POST',
+			`/tickets/${id}/messages`,
+		],
+		['afterSales.shopReviews', (a) => a.afterSales.shopReviews(id), 'GET', `/shops/${id}/reviews`],
+		['afterSales.shopTickets', (a) => a.afterSales.shopTickets(), 'GET', '/shop/tickets'],
+		['afterSales.shopTicket', (a) => a.afterSales.shopTicket(id), 'GET', `/shop/tickets/${id}`],
+		[
+			'afterSales.shopReply',
+			(a) => a.afterSales.shopReply(id, 'sorry'),
+			'POST',
+			`/shop/tickets/${id}/messages`,
+		],
+	];
+	it.each(cases)('%s', async (_n, call, method, path) => {
+		const fetchMock = vi.fn().mockResolvedValue(json(204, null));
+		const api = createApiClient({
+			baseUrl: 'http://x/v1',
+			tokens: memoryStore(tokens(1)),
+			fetch: fetchMock,
+		});
+		await call(api);
+		const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+		expect(String(url)).toBe(`http://x/v1${path}`);
+		expect(init.method).toBe(method);
+	});
+	it('a 6-star rating never reaches the network', () => {
+		const fetchMock = vi.fn();
+		const api = createApiClient({
+			baseUrl: 'http://x/v1',
+			tokens: memoryStore(tokens(1)),
+			fetch: fetchMock,
+		});
+		expect(() => api.afterSales.review(id, { shop: { stars: 6 } })).toThrow();
+		expect(fetchMock).not.toHaveBeenCalled();
+	});
+});

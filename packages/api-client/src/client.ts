@@ -8,6 +8,20 @@
  *    if refresh fails, `onSessionEnded` is called so the app shows the login screen.
  */
 import {
+	billStatementView,
+	openTicketBody,
+	orderAfterSalesView,
+	payBillBody,
+	reviewBody,
+	shopBillView,
+	shopMoneyView,
+	shopReviewsPage,
+	ticketMessageBody,
+	ticketPage,
+	ticketView,
+	type OpenTicketBody,
+	type PayBillBody,
+	type ReviewBody,
 	activeJobResponse,
 	arrivedBody,
 	attachRiderDocumentBody,
@@ -690,6 +704,60 @@ export function createApiClient(options: ApiClientOptions) {
 			callLog: (id: string, callee: 'BUYER' | 'SHOP'): Promise<void> =>
 				request('POST', `/deliveries/${encodeURIComponent(id)}/call-log`, {
 					body: callLogBody.parse({ callee }),
+				}),
+		},
+
+		/** Money (M5): what the shop owes QareebGo, weekly bills, paying them, rider cash back. */
+		money: {
+			overview: () => request('GET', '/shop/money', { response: shopMoneyView }),
+			bill: (id: string) =>
+				request('GET', `/shop/bills/${encodeURIComponent(id)}`, { response: billStatementView }),
+			payBill: (id: string, body: PayBillBody) =>
+				request('POST', `/shop/bills/${encodeURIComponent(id)}/pay`, {
+					body: payBillBody.parse(body),
+					response: shopBillView,
+				}),
+			riderCashReturned: (orderId: string): Promise<void> =>
+				request('POST', `/shop/orders/${encodeURIComponent(orderId)}/rider-cash`),
+		},
+
+		/** Ratings and complaints (M5). */
+		afterSales: {
+			get: (orderId: string) =>
+				request('GET', `/orders/${encodeURIComponent(orderId)}/after-sales`, {
+					response: orderAfterSalesView,
+				}),
+			review: (orderId: string, body: ReviewBody) =>
+				request('POST', `/orders/${encodeURIComponent(orderId)}/reviews`, {
+					body: reviewBody.parse(body),
+					response: orderAfterSalesView,
+				}),
+			complain: (orderId: string, body: OpenTicketBody) =>
+				request('POST', `/orders/${encodeURIComponent(orderId)}/tickets`, {
+					body: openTicketBody.parse(body),
+					response: ticketView,
+				}),
+			ticket: (id: string) =>
+				request('GET', `/tickets/${encodeURIComponent(id)}`, { response: ticketView }),
+			reply: (id: string, message: string, photoFileId?: string) =>
+				request('POST', `/tickets/${encodeURIComponent(id)}/messages`, {
+					body: ticketMessageBody.parse({ message, ...(photoFileId ? { photoFileId } : {}) }),
+					response: ticketView,
+				}),
+			shopReviews: (shopId: string, cursor?: string) =>
+				request('GET', `/shops/${encodeURIComponent(shopId)}/reviews`, {
+					auth: false,
+					query: { cursor },
+					response: shopReviewsPage,
+				}),
+			shopTickets: (cursor?: string) =>
+				request('GET', '/shop/tickets', { query: { cursor }, response: ticketPage }),
+			shopTicket: (id: string) =>
+				request('GET', `/shop/tickets/${encodeURIComponent(id)}`, { response: ticketView }),
+			shopReply: (id: string, message: string) =>
+				request('POST', `/shop/tickets/${encodeURIComponent(id)}/messages`, {
+					body: ticketMessageBody.parse({ message }),
+					response: ticketView,
 				}),
 		},
 
