@@ -5,6 +5,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { api } from '@/api';
+import { ShopReviews } from '@/buyer/after-sales';
 import { BasketBar } from '@/buyer/basket-bar';
 import { formatDistance, useDeliveryAddress } from '@/buyer/point';
 import { ProductList } from '@/buyer/product-list';
@@ -55,6 +56,7 @@ export default function ShopScreen() {
 							) : null}
 							{s.landmarkText ? <AppText color={colors.ink.muted}>{s.landmarkText}</AppText> : null}
 						</Card>
+						<ShopReviews shopId={s.id} />
 						{!s.deliversHere ? <Notice tone="problem">{t('browse.notDeliverHere')}</Notice> : null}
 						{s.deliversHere && !s.isOpenNow ? (
 							<Notice tone="info">{t('browse.closedCanBrowse')}</Notice>

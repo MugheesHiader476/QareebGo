@@ -11,7 +11,7 @@ import {
 	type ShopOrderView,
 	type SizeClass,
 } from '@qareebgo/shared';
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Linking, StyleSheet, View } from 'react-native';
 import { api } from '@/api';
@@ -54,6 +54,15 @@ export function DeliveryPanel({
 	const stop = useMutation({
 		mutationFn: () => api.shopOrders.cancelDispatch(o.id),
 		onSuccess: onChange,
+	});
+	const queryClient = useQueryClient();
+	// M5: the rider brings cash collected from the buyer back to the shop; the shop confirms it.
+	const cashBack = useMutation({
+		mutationFn: () => api.money.riderCashReturned(o.id),
+		onSuccess: async () => {
+			onChange(await api.shopOrders.get(o.id));
+			void queryClient.invalidateQueries({ queryKey: ['shop-money'] });
+		},
 	});
 	const error = request.error ?? retry.error ?? stop.error;
 
@@ -156,6 +165,21 @@ export function DeliveryPanel({
 						<AppText variant="small" color={colors.ink.muted}>
 							{t('shopDelivery.collectFromBuyer', { amount: formatPKR(d.cashToCollectPaisa) })}
 						</AppText>
+					) : null}
+					{d.cashToReturn ? (
+						<>
+							{cashBack.isError ? (
+								<Notice tone="problem">{errorMessage(t, cashBack.error)}</Notice>
+							) : null}
+							<Button
+								testID="rider-cash-returned"
+								kind="secondary"
+								icon="cash"
+								title={t('money.cashReturned')}
+								loading={cashBack.isPending}
+								onPress={() => cashBack.mutate()}
+							/>
+						</>
 					) : null}
 				</Card>
 			) : null}

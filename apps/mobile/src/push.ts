@@ -26,7 +26,12 @@ type PushData = {
 	orderId?: string;
 	orderNo?: string;
 	deliveryId?: string;
+	ticketId?: string;
+	as?: string;
 };
+
+const BILL_TYPES = new Set(['billIssued', 'billPaid', 'billPaymentRejected']);
+const COMPLAINT_TYPES = new Set(['complaintShop', 'complaintMessage', 'complaintClosed']);
 
 /** Shop-side delivery news opens the shop's order; rider news opens rider mode. */
 const SHOP_DELIVERY_TYPES = new Set([
@@ -75,6 +80,21 @@ async function register() {
 function handle(data: PushData, opened: boolean) {
 	if (data.notificationId) void api.notifications.ack(data.notificationId).catch(() => undefined);
 	if (data.orderId) invalidateOrder(data.orderId);
+	// M5: weekly bills open the shop's Money tab; complaints open the complaint.
+	if (data.type && BILL_TYPES.has(data.type)) {
+		void queryClient.invalidateQueries({ queryKey: ['shop-money'] });
+		if (opened) router.push('/shop/earnings');
+		return;
+	}
+	if (data.type && COMPLAINT_TYPES.has(data.type) && data.ticketId) {
+		void queryClient.invalidateQueries({ queryKey: ['ticket', data.ticketId] });
+		if (opened)
+			router.push({
+				pathname: '/ticket/[id]',
+				params: { id: data.ticketId, ...(data.as === 'shop' ? { as: 'shop' } : {}) },
+			});
+		return;
+	}
 	if (data.type === 'jobOffer' || data.type === 'jobCancelledRider') {
 		// The offer alarm reads GET /rider/offers; a fresh list makes it ring in the app.
 		void queryClient.invalidateQueries({ queryKey: RIDER_KEYS.offers });

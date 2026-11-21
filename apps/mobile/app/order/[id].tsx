@@ -10,6 +10,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, Linking, StyleSheet, View } from 'react-native';
 import { api } from '@/api';
+import { AfterSales } from '@/buyer/after-sales';
 import { LiveMap } from '@/components/map';
 import { CallButton, MoneyRow, StatusPill, Timeline, useLocalName } from '@/components/market';
 import { AppText, BottomSheet, Button, Card, Header, Notice, Screen } from '@/components/ui';
@@ -156,6 +157,10 @@ export default function OrderScreen() {
 							<AppText variant="label">{t('orders.note')}</AppText>
 							<AppText>{o.note}</AppText>
 						</Card>
+					) : null}
+
+					{['DELIVERED', 'COMPLETED', 'DISPUTED'].includes(o.status) ? (
+						<AfterSales orderId={o.id} />
 					) : null}
 
 					<Card style={styles.gap}>
