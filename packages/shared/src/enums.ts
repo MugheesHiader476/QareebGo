@@ -151,6 +151,7 @@ export const LedgerTransactionKind = list([
 	'REFUND',
 	'ADJUSTMENT',
 	'ONLINE_PAYMENT',
+	'SHOP_PAYMENT',
 ]);
 export type LedgerTransactionKind = (typeof LedgerTransactionKind.values)[number];
 

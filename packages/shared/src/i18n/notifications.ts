@@ -176,6 +176,40 @@ export const NOTIFICATION_TEMPLATES = {
 			en: 'Too many dropped jobs. Please contact support.',
 		},
 	},
+	// ── M5 money, ratings & complaints ──
+	billIssued: {
+		title: { ur: 'ہفتہ وار بل: {{amount}}', en: 'Weekly bill: {{amount}}' },
+		body: {
+			ur: 'QareebGo کمیشن {{due}} تک ادا کریں۔ تفصیل ایپ میں۔',
+			en: 'Please pay QareebGo’s commission by {{due}}. Details in the app.',
+		},
+	},
+	billPaid: {
+		title: { ur: 'ادائیگی موصول ہو گئی', en: 'Payment received' },
+		body: { ur: 'شکریہ! {{amount}} وصول ہو گئے۔', en: 'Thank you! {{amount}} received.' },
+	},
+	billPaymentRejected: {
+		title: { ur: 'ادائیگی کی تصدیق نہیں ہوئی', en: 'Payment not confirmed' },
+		body: {
+			ur: 'ایپ کھول کر وجہ دیکھیں اور دوبارہ بھیجیں۔',
+			en: 'Open the app to see why and send it again.',
+		},
+	},
+	complaintShop: {
+		title: { ur: 'آرڈر {{orderNo}} پر شکایت', en: 'Complaint on order {{orderNo}}' },
+		body: {
+			ur: 'خریدار مطمئن نہیں۔ ایپ میں جواب دیں۔',
+			en: 'The buyer is not satisfied. Please answer in the app.',
+		},
+	},
+	complaintMessage: {
+		title: { ur: 'شکایت {{orderNo}} میں نیا پیغام', en: 'New message on complaint {{orderNo}}' },
+		body: { ur: 'ایپ کھول کر پڑھیں۔', en: 'Open the app to read it.' },
+	},
+	complaintClosed: {
+		title: { ur: 'شکایت {{orderNo}} بند', en: 'Complaint {{orderNo}} closed' },
+		body: { ur: 'QareebGo کا فیصلہ ایپ میں دیکھیں۔', en: 'See QareebGo’s decision in the app.' },
+	},
 } as const satisfies Record<string, NotificationTemplate>;
 
 export type NotificationKey = keyof typeof NOTIFICATION_TEMPLATES;

@@ -84,6 +84,12 @@ describe('who may get a job', () => {
 		expect(ineligibleReason(job, rider(over as Partial<RiderCandidate>), opts)).toBe(reason);
 	});
 
+	it('the buyer of the order is never its rider', () => {
+		expect(
+			ineligibleReason({ ...job, buyerUserId: 'buyer' }, rider({ userId: 'buyer' }), opts),
+		).toBe('OWN_ORDER');
+	});
+
 	it('a bike cannot take a rickshaw job; a pickup can take a bike job', () => {
 		expect(ineligibleReason({ ...job, requiredVehicle: 'RICKSHAW' }, rider(), opts)).toBe(
 			'VEHICLE_TOO_SMALL',

@@ -71,6 +71,8 @@ export type DispatchJob = {
 	declaredValuePaisa: number;
 	cashToCollectPaisa: number;
 	shopOwnerUserId: string;
+	/** The buyer can't deliver (and later rate) their own order. */
+	buyerUserId?: string;
 };
 
 export type RiderCandidate = {
@@ -100,6 +102,7 @@ export type IneligibleReason =
 	| 'CASH_LIMIT'
 	| 'BUSY'
 	| 'OWN_SHOP'
+	| 'OWN_ORDER'
 	| 'ALREADY_ASKED';
 
 /** Why a rider can't get this job (first failing rule), or null when they can. */
@@ -111,6 +114,7 @@ export function ineligibleReason(
 	if (r.status !== 'ACTIVE') return 'NOT_ACTIVE';
 	if (r.availability !== 'ONLINE') return 'NOT_ONLINE';
 	if (r.userId === job.shopOwnerUserId) return 'OWN_SHOP';
+	if (job.buyerUserId && r.userId === job.buyerUserId) return 'OWN_ORDER';
 	if (!canCarry(r.vehicleClass, job.requiredVehicle)) return 'VEHICLE_TOO_SMALL';
 	if (opts.radiusM !== null && r.distanceM > opts.radiusM) return 'TOO_FAR';
 	if (job.declaredValuePaisa > r.maxParcelValuePaisa) return 'PARCEL_VALUE_OVER_LIMIT';

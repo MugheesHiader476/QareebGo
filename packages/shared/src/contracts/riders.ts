@@ -314,6 +314,8 @@ export const shopDeliveryView = z.object({
 	riderFeePaisa: z.number().int(),
 	bumpPaisa: z.number().int(),
 	cashToCollectPaisa: z.number().int(),
+	/** Cash job delivered: the rider still has to bring it back (false once the shop confirmed). */
+	cashToReturn: z.boolean(),
 	searchingSince: z.iso.datetime().nullable(),
 	wave: z.number().int(),
 	rider: riderCard.nullable(),

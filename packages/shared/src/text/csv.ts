@@ -54,3 +54,19 @@ export function csvToRecords(text: string): Record<string, string>[] {
 		),
 	);
 }
+
+/**
+ * One CSV cell for reports. Quotes when needed, and neutralises spreadsheet formulas: a cell
+ * starting with = + - @ (or tab/CR) gets a leading apostrophe, so a shop named "=HYPERLINK(…)"
+ * cannot run in staff's Excel (CSV injection).
+ */
+export function csvCell(value: string | number | null | undefined): string {
+	if (value === null || value === undefined) return '';
+	let text = String(value);
+	if (typeof value === 'string' && /^[=+\-@\t\r]/.test(text)) text = `'${text}`;
+	return /[",\n\r]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+}
+
+export function toCsv(rows: readonly (readonly (string | number | null | undefined)[])[]): string {
+	return `${rows.map((r) => r.map(csvCell).join(',')).join('\r\n')}\r\n`;
+}
