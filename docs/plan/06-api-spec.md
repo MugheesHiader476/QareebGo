@@ -57,7 +57,10 @@ Base URL: `https://api.<domain>/v1`. JSON, UTF-8. OpenAPI is generated from code
 | GET | `/orders?role=buyer&cursor` | |
 | GET | `/orders/:id` | full detail incl. timeline, rider card, delivery OTP (buyer only) |
 | POST | `/orders/:id/cancel` | allowed until `READY_FOR_PICKUP` |
-| POST | `/orders/:id/reviews` | shop + rider + products |
+| POST | `/orders/:id/reviews` | `{shop:{stars,tags,comment?}, rider?:{stars,tags}}` once, within 7 days of delivery |
+| GET | `/orders/:id/after-sales` | can rate / complain; my rating; complaint id |
+| POST | `/orders/:id/tickets` | complaint within 24 h of delivery → order DISPUTED · GET/POST `/tickets/:id(/messages)` |
+| GET | `/shops/:id/reviews` | public, first names only |
 | POST | `/orders/:id/tickets` | report a problem (with photo) |
 
 ### Shop onboarding & management
@@ -86,8 +89,11 @@ Base URL: `https://api.<domain>/v1`. JSON, UTF-8. OpenAPI is generated from code
 | POST | `/shop/orders/:id/self-deliver` | shop delivers; same OTP handover |
 | POST | `/shop/orders/:id/dispatch/retry` | after `NO_RIDER_FOUND`, optionally with higher bump |
 | POST | `/shop/orders/:id/dispatch/cancel` | stop searching (then deliver yourself or ask again) |
-| GET | `/shop/earnings?from&to` | totals, commission, payouts |
-| GET | `/shop/statements/:payoutId` | |
+| GET | `/shop/money` | balance owed to QareebGo, this week, bills, where to pay, cash still with riders (M5, D-074) |
+| GET | `/shop/bills/:id` | weekly bill with its order lines |
+| POST | `/shop/bills/:id/pay` | `{method, referenceNo, proofFileId?}` — staff confirm |
+| POST | `/shop/orders/:id/rider-cash` | the rider brought the collected cash back |
+| GET | `/shop/tickets` · `/shop/tickets/:id` · POST `/shop/tickets/:id/messages` | complaints about my orders |
 
 ### Rider
 

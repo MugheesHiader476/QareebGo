@@ -84,13 +84,13 @@ Legend: **Docs** = what to read first. **AC** = acceptance criteria.
 
 ## M5 — Money
 
-- [ ] **5.1 Ledger core.** Accounts, transactions, balanced-entry constraint, balances table, posting service with idempotency (09 §3).
+- [x] **5.1 Ledger core.** Accounts, transactions, balanced-entry constraint, balances table, posting service with idempotency (09 §3).
       AC: property tests for invariants.
-- [ ] **5.2 Postings** on delivered (platform & shop delivery), refunds/adjustments.
-- [ ] **5.3 Rider cash** — custody display, limits, deposits (API + mobile + admin verification).
-- [ ] **5.4 Payouts** — weekly generation, approval (two-person), mark paid, statements (PDF), mobile earnings screens for shop & rider.
-- [ ] **5.5 Reconciliation job + finance reports** (09 §3 invariants, 09 §7).
-- [ ] **5.6 Reviews & tickets** (API, mobile, admin resolution with ledger adjustments).
+- [x] **5.2 Postings** on delivered (platform & shop delivery), refunds/adjustments.
+- [x] **5.3 Rider cash** — custody display, limits, deposits (API + mobile + admin verification).
+- [x] **5.4 Payouts** — weekly generation, approval (two-person), mark paid, statements (PDF), mobile earnings screens for shop & rider.
+- [x] **5.5 Reconciliation job + finance reports** (09 §3 invariants, 09 §7).
+- [x] **5.6 Reviews & tickets** (API, mobile, admin resolution with ledger adjustments).
 
 ## M6 — Hardening & launch
 

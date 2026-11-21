@@ -20,7 +20,25 @@ DISTRICT → GLOBAL. Rounding: per line, `line_total × bps / 10000` **rounded h
 (0.5 paisa and above rounds up); a rule's optional min/max clamps apply per line, and commission never
 exceeds the line total. Implemented and tested in `packages/shared/src/money/commission.ts`.
 
-## 2. Money flow with Cash on Delivery (R1)
+## 2. Money flow (R1) — owner's model, D-074
+
+> **Current model (M5):** QareebGo never holds order money. The buyer pays the **shop** (cash,
+> Easypaisa, JazzCash — as they agree). On rider jobs the **shop pays the rider's fee in cash at
+> pickup**; if the shop asked the rider to collect cash from the buyer, the rider brings it back to
+> the shop and the shop confirms it in the app. Every Monday each shop gets a **bill** for
+> QareebGo's commission (+ the delivery cut on rider jobs) and pays it by Easypaisa/JazzCash; staff
+> confirm the payment. The ledger only tracks what shops owe QareebGo:
+>
+> | Event                                   | Debit                     | Credit                                       |
+> | --------------------------------------- | ------------------------- | -------------------------------------------- |
+> | Order delivered (`delivered:{orderId}`) | `SHOP:{id}:PAYABLE` C + P | `COMMISSION_REVENUE` C, `DELIVERY_REVENUE` P |
+> | Shop pays a bill (`SHOP_PAYMENT`)       | `PLATFORM:CASH` A         | `SHOP:{id}:PAYABLE` A                        |
+> | Credit / waived bill (`ADJUSTMENT`)     | `COMMISSION_REVENUE` X    | `SHOP:{id}:PAYABLE` X                        |
+>
+> A positive shop balance = the shop owes. The design below (platform collects via riders,
+> deposits, payouts) is kept for reference and for online payments in R2.
+
+### 2a. Original plan (platform collects — not used in R1)
 
 ```mermaid
 flowchart LR
