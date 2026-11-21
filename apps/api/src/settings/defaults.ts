@@ -44,6 +44,18 @@ export const DEFAULT_APP_SETTINGS = {
 		secondApprovalAbovePaisa: 5_000_000,
 		payoutAccountChangeHoldHours: 48,
 	},
+	/**
+	 * Where shops pay their weekly bill (D-074). Empty until the owner sets it in app_settings —
+	 * the app then shows "contact QareebGo" instead of an account number.
+	 */
+	'finance.collection': {
+		method: '' as '' | 'EASYPAISA' | 'JAZZCASH' | 'BANK' | 'OFFICE',
+		accountTitle: '',
+		accountNumber: '',
+		note: '',
+	},
+	/** Weekly shop bills: days to pay; auto-pause of unpaid shops is OFF (0) until the owner decides. */
+	'finance.bills': { dueDays: 7, autoPauseOverdueDays: 0 },
 	llm: { dailyBudgetPaisa: 50_000, perShopPerHour: 60 },
 } as const;
 

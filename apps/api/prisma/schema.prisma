@@ -278,6 +278,14 @@ enum LedgerTransactionKind {
   REFUND
   ADJUSTMENT
   ONLINE_PAYMENT
+  SHOP_PAYMENT
+}
+
+enum ShopBillStatus {
+  ISSUED
+  PAYMENT_SUBMITTED
+  PAID
+  WAIVED
 }
 
 enum LedgerOwnerType {
@@ -663,6 +671,7 @@ model Shop {
   hours    ShopHours[]
   products Product[]
   orders   Order[]
+  bills    ShopBill[]
 
   @@index([districtId, status])
   @@index([location], type: Gist)
@@ -1103,6 +1112,9 @@ model Delivery {
   arrivedPickupAt          DateTime?                              @map("arrived_pickup_at") @db.Timestamptz(6)
   arrivedDropAt            DateTime?                              @map("arrived_drop_at") @db.Timestamptz(6)
   returnedAt               DateTime?                              @map("returned_at") @db.Timestamptz(6)
+  /// Cash jobs: the shop confirmed the rider brought the collected cash back (D-074).
+  cashHandedOverAt         DateTime?                              @map("cash_handed_over_at") @db.Timestamptz(6)
+  cashConfirmedBy          String?                                @map("cash_confirmed_by") @db.Uuid
   currentWave              Int                                    @default(0) @map("current_wave") @db.SmallInt
   searchingSince           DateTime?                              @map("searching_since") @db.Timestamptz(6)
   assignedAt               DateTime?                              @map("assigned_at") @db.Timestamptz(6)
@@ -1343,6 +1355,50 @@ model Payout {
   @@unique([ownerType, ownerId, periodStart, periodEnd])
   @@index([status])
   @@map("payouts")
+}
+
+/// Weekly bill of QareebGo's charges to one shop (D-074). The ledger balance stays the truth:
+/// a confirmed payment posts SHOP_PAYMENT; part payments leave the rest owed.
+model ShopBill {
+  id               String         @id @default(uuid(7)) @db.Uuid
+  shopId           String         @map("shop_id") @db.Uuid
+  periodStart      DateTime       @map("period_start") @db.Date
+  periodEnd        DateTime       @map("period_end") @db.Date
+  ordersCount      Int            @default(0) @map("orders_count")
+  commissionPaisa  BigInt         @default(0) @map("commission_paisa")
+  deliveryCutPaisa BigInt         @default(0) @map("delivery_cut_paisa")
+  creditsPaisa     BigInt         @default(0) @map("credits_paisa")
+  amountPaisa      BigInt         @map("amount_paisa")
+  status           ShopBillStatus @default(ISSUED)
+  dueDate          DateTime       @map("due_date") @db.Date
+  payMethod        String?        @map("pay_method")
+  payReference     String?        @map("pay_reference")
+  payProofFileId   String?        @map("pay_proof_file_id") @db.Uuid
+  paySubmittedAt   DateTime?      @map("pay_submitted_at") @db.Timestamptz(6)
+  paidAmountPaisa  BigInt?        @map("paid_amount_paisa")
+  paidAt           DateTime?      @map("paid_at") @db.Timestamptz(6)
+  confirmedBy      String?        @map("confirmed_by") @db.Uuid
+  note             String?
+  createdAt        DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime       @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  shop Shop @relation(fields: [shopId], references: [id])
+
+  @@unique([shopId, periodStart])
+  @@index([status, dueDate])
+  @@map("shop_bills")
+}
+
+/// One run of the money checks (nightly + on demand).
+model ReconciliationRun {
+  id         String    @id @default(uuid(7)) @db.Uuid
+  ok         Boolean   @default(false)
+  checks     Json      @default("[]")
+  startedAt  DateTime  @default(now()) @map("started_at") @db.Timestamptz(6)
+  finishedAt DateTime? @map("finished_at") @db.Timestamptz(6)
+
+  @@index([startedAt])
+  @@map("reconciliation_runs")
 }
 
 model Payment {
