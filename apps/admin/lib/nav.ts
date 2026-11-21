@@ -47,14 +47,12 @@ export const NAV: NavItem[] = [
 		label: 'Support tickets',
 		icon: 'chat',
 		permission: 'tickets.manage',
-		milestone: 'M5',
 	},
 	{
 		href: '/finance',
 		label: 'Finance',
 		icon: 'wallet',
 		permission: 'finance.deposits',
-		milestone: 'M5',
 	},
 	{
 		href: '/settings',

@@ -25,11 +25,18 @@ type Leaflet = {
 	circleMarker: (
 		c: [number, number],
 		o?: unknown,
-	) => { addTo: (m: LeafletMap) => { bindTooltip: (t: string) => void } };
+	) => { addTo: (m: LeafletMap) => { bindTooltip: (t: HTMLElement) => void } };
 	polyline: (c: [number, number][], o?: unknown) => { addTo: (m: LeafletMap) => void };
 };
 
 let loading: Promise<Leaflet> | null = null;
+
+/** Labels hold names typed by people: always plain text, never HTML (no stored XSS). */
+function textNode(text: string): HTMLElement {
+	const el = document.createElement('span');
+	el.textContent = text;
+	return el;
+}
 function loadLeaflet(): Promise<Leaflet> {
 	const w = window as unknown as { L?: Leaflet };
 	if (w.L) return Promise.resolve(w.L);
@@ -86,7 +93,7 @@ export function OsmMap({
 						fillOpacity: 1,
 					})
 						.addTo(map)
-						.bindTooltip(m.label);
+						.bindTooltip(textNode(m.label));
 					points.push([m.lat, m.lng]);
 				}
 				if (trail.length > 1) {
