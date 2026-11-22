@@ -114,7 +114,7 @@ const styles = StyleSheet.create({
 		paddingHorizontal: space[4],
 		backgroundColor: colors.surface.DEFAULT,
 	},
-	kids: { backgroundColor: colors.surface.soft },
+	kids: { backgroundColor: colors.surface.tint },
 	kid: {
 		flexDirection: 'row',
 		alignItems: 'center',

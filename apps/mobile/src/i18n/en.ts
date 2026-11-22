@@ -158,6 +158,8 @@ export const en = {
 		active: 'Active job',
 	},
 	home: {
+		tagline: 'Shops near you, delivered to your door',
+		categoriesHint: 'Groceries, electronics, clothes and more',
 		greeting: 'Assalam-o-Alaikum, {{name}}',
 		greetingNoName: 'Assalam-o-Alaikum',
 		deliverTo: 'Deliver to',
@@ -165,6 +167,11 @@ export const en = {
 		search: 'Search sugar, flour, fans…',
 	},
 	account: {
+		settings: 'Settings',
+		about: 'About',
+		switch: 'Switch',
+		join: 'Join',
+		deleteHint: 'Remove your data from QareebGo',
 		notifications: 'Notifications',
 		title: 'Account',
 		phone: 'Mobile number',

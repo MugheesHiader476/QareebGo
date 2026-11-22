@@ -14,7 +14,7 @@ import { Linking, Pressable, StyleSheet, View } from 'react-native';
 import { formatDistance } from '@/buyer/point';
 import { useLang } from '@/i18n';
 import { useBasket, useBasketQuantity } from '@/state/basket';
-import { colors, radius, space, touch } from '@/theme';
+import { colors, radius, shadow, space, touch } from '@/theme';
 import { AppText, BottomSheet, Button, Card, ProductCard } from './ui';
 
 type Tone = keyof typeof colors.status;
@@ -60,7 +60,7 @@ export function ShopRow({ shop }: { shop: ShopCard }) {
 		<Pressable
 			accessibilityRole="button"
 			onPress={() => router.push({ pathname: '/browse/shop/[id]', params: { id: shop.id } })}
-			style={({ pressed }) => [styles.shopRow, pressed && { opacity: 0.85 }]}>
+			style={({ pressed }) => [styles.shopRow, shadow.card, pressed && { opacity: 0.88 }]}>
 			<View style={styles.shopIcon}>
 				<Ionicons name="storefront" size={26} color={colors.brand[600]} />
 			</View>
@@ -257,7 +257,9 @@ export function EmptyState({
 }) {
 	return (
 		<Card style={styles.empty}>
-			<Ionicons name={icon} size={48} color={colors.brand[400]} />
+			<View style={styles.emptyIcon}>
+				<Ionicons name={icon} size={36} color={colors.brand[600]} />
+			</View>
 			<AppText variant="heading" center>
 				{title}
 			</AppText>
@@ -286,15 +288,15 @@ const styles = StyleSheet.create({
 		gap: space[3],
 		minHeight: touch.primary,
 		padding: space[3],
-		borderRadius: radius.lg,
-		borderWidth: 1,
+		borderRadius: 18,
+		borderWidth: StyleSheet.hairlineWidth,
 		borderColor: colors.surface.line,
 		backgroundColor: colors.surface.DEFAULT,
 	},
 	shopIcon: {
-		width: 48,
-		height: 48,
-		borderRadius: radius.lg,
+		width: 52,
+		height: 52,
+		borderRadius: 14,
 		backgroundColor: colors.surface.tint,
 		alignItems: 'center',
 		justifyContent: 'center',
@@ -303,5 +305,19 @@ const styles = StyleSheet.create({
 	timeline: { gap: space[3] },
 	step: { flexDirection: 'row', gap: space[3], alignItems: 'flex-start' },
 	dot: { width: 12, height: 12, borderRadius: 6, marginTop: 6 },
-	empty: { alignItems: 'center', paddingVertical: space[8], gap: space[3] },
+	empty: {
+		alignItems: 'center',
+		paddingVertical: space[8],
+		paddingHorizontal: space[5],
+		gap: space[3],
+	},
+	emptyIcon: {
+		width: 76,
+		height: 76,
+		borderRadius: 38,
+		alignItems: 'center',
+		justifyContent: 'center',
+		backgroundColor: colors.brand[50],
+		marginBottom: space[1],
+	},
 });

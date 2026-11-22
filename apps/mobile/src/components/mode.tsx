@@ -4,18 +4,21 @@ import type { Lang } from '@qareebgo/shared';
 import { useQueryClient } from '@tanstack/react-query';
 import { Redirect, router, Tabs } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import { api, APP_VERSION, clearLocalData } from '@/api';
 import { errorMessage, useLang } from '@/i18n';
 import { useSession, type Mode } from '@/state/session';
-import { colors, radius, space, touch, typeStyle } from '@/theme';
+import { colors, radius, shadow, space, touch, typeStyle } from '@/theme';
 import {
 	AppText,
+	Avatar,
 	BottomSheet,
 	Button,
 	Card,
-	Chip,
 	Header,
+	ListGroup,
+	ListRow,
+	Logo,
 	Notice,
 	Screen,
 	TextField,
@@ -41,8 +44,23 @@ export function ModeTabs({ mode, tabs }: { mode: Mode; tabs: TabDef[] }) {
 				headerShown: false,
 				tabBarActiveTintColor: MODE_COLOR[mode],
 				tabBarInactiveTintColor: colors.ink.muted,
-				tabBarLabelStyle: { ...typeStyle('small', lang, 'semibold'), lineHeight: undefined },
-				tabBarStyle: { minHeight: 64, paddingTop: space[1], direction: rtl ? 'rtl' : 'ltr' },
+				tabBarLabelStyle: {
+					...typeStyle('small', lang, 'semibold'),
+					fontSize: 12,
+					lineHeight: undefined,
+				},
+				tabBarStyle: {
+					minHeight: 66,
+					paddingTop: space[2],
+					backgroundColor: colors.surface.DEFAULT,
+					borderTopWidth: 0,
+					elevation: 12,
+					shadowColor: '#182e20',
+					shadowOpacity: 0.08,
+					shadowRadius: 16,
+					shadowOffset: { width: 0, height: -4 },
+					direction: rtl ? 'rtl' : 'ltr',
+				},
 			}}>
 			{tabs.map((tab) => (
 				<Tabs.Screen
@@ -50,8 +68,12 @@ export function ModeTabs({ mode, tabs }: { mode: Mode; tabs: TabDef[] }) {
 					name={tab.name}
 					options={{
 						title: t(tab.titleKey),
-						tabBarIcon: ({ color, size }) => (
-							<Ionicons name={tab.icon} color={String(color)} size={size} />
+						tabBarIcon: ({ color, focused }) => (
+							<Ionicons
+								name={focused ? tab.icon : (`${String(tab.icon)}-outline` as IconName)}
+								color={String(color)}
+								size={24}
+							/>
 						),
 					}}
 				/>
@@ -92,8 +114,9 @@ export function PlaceholderTab({
 export function ModeBadge({ mode }: { mode: Mode }) {
 	const { t } = useLang();
 	return (
-		<View style={[styles.badge, { backgroundColor: MODE_COLOR[mode] }]}>
-			<AppText variant="small" weight="semibold" color={colors.ink.inverse}>
+		<View style={[styles.badge, { backgroundColor: `${MODE_COLOR[mode]}14` }]}>
+			<Ionicons name={MODE_ICON[mode]} size={14} color={MODE_COLOR[mode]} />
+			<AppText variant="small" weight="semibold" color={MODE_COLOR[mode]}>
 				{t(`modes.${mode}`)}
 			</AppText>
 		</View>
@@ -115,7 +138,7 @@ export function AccountScreen({ mode }: { mode: Mode }) {
 	const setMode = useSession((s) => s.setMode);
 	const signedOut = useSession((s) => s.signedOut);
 	const queryClient = useQueryClient();
-	const [sheet, setSheet] = useState<'shop' | 'rider' | 'delete' | null>(null);
+	const [sheet, setSheet] = useState<'shop' | 'rider' | 'delete' | 'lang' | null>(null);
 	const [typed, setTyped] = useState('');
 	const [deleteError, setDeleteError] = useState<string | null>(null);
 	const [busy, setBusy] = useState(false);
@@ -160,87 +183,177 @@ export function AccountScreen({ mode }: { mode: Mode }) {
 		}
 	};
 
+	const roles = (['shop', 'rider'] as Mode[]).filter((m) => hasRole(m));
+
 	return (
 		<Screen>
-			<ModeBadge mode={mode} />
 			<Header title={t('account.title')} />
-			<Card>
-				<AppText variant="heading">{user?.fullName ?? '—'}</AppText>
-				<AppText color={colors.ink.muted}>
-					{t('account.phone')}: <AppText color={colors.ink.strong}>{user?.phone ?? ''}</AppText>
-				</AppText>
-			</Card>
 
-			<Card>
-				<AppText variant="label">{t('account.language')}</AppText>
-				<View style={styles.row}>
-					<Chip label="اردو" selected={lang === 'ur'} onPress={() => void changeLang('ur')} />
-					<Chip label="English" selected={lang === 'en'} onPress={() => void changeLang('en')} />
-				</View>
-			</Card>
-
-			<Card>
-				<AppText variant="label">{t('account.modes')}</AppText>
-				{(['buyer', 'shop', 'rider'] as Mode[]).map((m) => (
-					<Pressable
-						key={m}
-						testID={`mode-${m}`}
-						accessibilityRole="button"
-						onPress={() =>
-							hasRole(m) ? void switchTo(m) : setSheet(m === 'shop' ? 'shop' : 'rider')
-						}
-						style={[
-							styles.modeRow,
-							m === mode && { borderColor: MODE_COLOR[m], backgroundColor: colors.surface.soft },
-						]}>
-						<Ionicons name={MODE_ICON[m]} size={24} color={MODE_COLOR[m]} />
-						<AppText weight="semibold" style={styles.flex}>
-							{t(`modes.${m}`)}
+			<View style={[styles.profile, shadow.raised]}>
+				<View style={[styles.profileBand, { backgroundColor: MODE_COLOR[mode] }]} />
+				<View style={styles.profileBody}>
+					<View style={styles.avatarRing}>
+						<Avatar name={user?.fullName} size={76} color={MODE_COLOR[mode]} />
+					</View>
+					<AppText variant="heading" center color={colors.ink.strong}>
+						{user?.fullName ?? '—'}
+					</AppText>
+					<View style={styles.phoneRow}>
+						<Ionicons name="call-outline" size={14} color={colors.ink.muted} />
+						<AppText variant="small" color={colors.ink.muted} style={styles.ltr}>
+							{user?.phone ?? ''}
 						</AppText>
-						{m === mode ? (
-							<AppText variant="small" color={MODE_COLOR[m]}>
-								{t('modes.current')}
+					</View>
+					<View style={styles.roleRow}>
+						<ModeBadge mode="buyer" />
+						{roles.map((m) => (
+							<ModeBadge key={m} mode={m} />
+						))}
+					</View>
+				</View>
+			</View>
+
+			<AppText variant="small" weight="semibold" color={colors.ink.muted} style={styles.groupTitle}>
+				{t('modes.switchTitle')}
+			</AppText>
+			<View style={styles.modeGrid}>
+				{(['buyer', 'shop', 'rider'] as Mode[]).map((m) => {
+					const active = m === mode;
+					return (
+						<Pressable
+							key={m}
+							testID={`mode-${m}`}
+							accessibilityRole="button"
+							accessibilityState={{ selected: active }}
+							onPress={() =>
+								active
+									? undefined
+									: hasRole(m)
+										? void switchTo(m)
+										: setSheet(m === 'shop' ? 'shop' : 'rider')
+							}
+							style={({ pressed }) => [
+								styles.modeTile,
+								shadow.card,
+								active && { borderColor: MODE_COLOR[m], backgroundColor: `${MODE_COLOR[m]}0F` },
+								pressed && { opacity: 0.85 },
+							]}>
+							<View
+								style={[
+									styles.modeIcon,
+									{ backgroundColor: active ? MODE_COLOR[m] : `${MODE_COLOR[m]}1A` },
+								]}>
+								<Ionicons
+									name={MODE_ICON[m]}
+									size={22}
+									color={active ? colors.ink.inverse : MODE_COLOR[m]}
+								/>
+							</View>
+							<AppText
+								variant="small"
+								weight="bold"
+								center
+								color={colors.ink.strong}
+								numberOfLines={1}>
+								{t(`modes.${m}`)}
 							</AppText>
-						) : null}
+							<AppText
+								variant="small"
+								center
+								color={active ? MODE_COLOR[m] : colors.ink.subtle}
+								numberOfLines={1}>
+								{active ? t('modes.current') : hasRole(m) ? t('account.switch') : t('account.join')}
+							</AppText>
+						</Pressable>
+					);
+				})}
+			</View>
+
+			<ListGroup title={t('account.settings')}>
+				<ListRow
+					testID="open-inbox"
+					icon="notifications"
+					title={t('account.notifications')}
+					onPress={() => router.push('/inbox')}
+				/>
+				<ListRow
+					icon="language"
+					iconColor={colors.mode.shop}
+					title={t('account.language')}
+					value={lang === 'ur' ? 'اردو' : 'English'}
+					onPress={() => setSheet('lang')}
+					last
+				/>
+			</ListGroup>
+
+			{__DEV__ ? (
+				<ListGroup title={t('account.about')}>
+					<ListRow
+						icon="color-palette"
+						iconColor={colors.accent.dark}
+						title={t('account.designKit')}
+						onPress={() => router.push('/kit')}
+						last
+					/>
+				</ListGroup>
+			) : null}
+
+			<ListGroup>
+				<ListRow
+					testID="logout"
+					icon="log-out-outline"
+					title={t('account.logout')}
+					danger
+					onPress={busy ? undefined : () => void logout()}
+					right={busy ? <ActivityIndicator color={colors.status.problem.fg} /> : undefined}
+				/>
+				<ListRow
+					testID="delete-account"
+					icon="trash-outline"
+					title={t('account.deleteAccount')}
+					subtitle={t('account.deleteHint')}
+					danger
+					last
+					onPress={() => {
+						setTyped('');
+						setDeleteError(null);
+						setSheet('delete');
+					}}
+				/>
+			</ListGroup>
+
+			<View style={styles.footer}>
+				<Logo size={28} />
+				<AppText variant="small" center color={colors.ink.subtle}>
+					{`QareebGo · ${t('account.version', { version: APP_VERSION })}`}
+				</AppText>
+			</View>
+
+			<BottomSheet
+				visible={sheet === 'lang'}
+				onClose={() => setSheet(null)}
+				title={t('account.language')}>
+				{(['ur', 'en'] as Lang[]).map((l) => (
+					<Pressable
+						key={l}
+						accessibilityRole="radio"
+						accessibilityState={{ selected: lang === l }}
+						onPress={() => {
+							setSheet(null);
+							void changeLang(l);
+						}}
+						style={[styles.langOption, lang === l && styles.langOptionOn]}>
+						<AppText weight="semibold" style={styles.flex}>
+							{l === 'ur' ? 'اردو' : 'English'}
+						</AppText>
+						<Ionicons
+							name={lang === l ? 'radio-button-on' : 'radio-button-off'}
+							size={22}
+							color={lang === l ? colors.brand[600] : colors.ink.subtle}
+						/>
 					</Pressable>
 				))}
-			</Card>
-
-			<Button
-				testID="open-inbox"
-				kind="secondary"
-				icon="notifications"
-				title={t('account.notifications')}
-				onPress={() => router.push('/inbox')}
-			/>
-			<Button
-				kind="secondary"
-				icon="color-palette"
-				title={t('account.designKit')}
-				onPress={() => router.push('/kit')}
-			/>
-			<Button
-				kind="danger"
-				icon="log-out"
-				title={t('account.logout')}
-				loading={busy}
-				onPress={() => void logout()}
-				testID="logout"
-			/>
-			<Button
-				testID="delete-account"
-				kind="ghost"
-				icon="trash"
-				title={t('account.deleteAccount')}
-				onPress={() => {
-					setTyped('');
-					setDeleteError(null);
-					setSheet('delete');
-				}}
-			/>
-			<AppText variant="small" center color={colors.ink.muted}>
-				{t('account.version', { version: APP_VERSION })}
-			</AppText>
+			</BottomSheet>
 
 			<BottomSheet
 				visible={sheet === 'delete'}
@@ -312,18 +425,70 @@ const styles = StyleSheet.create({
 	},
 	badge: {
 		alignSelf: 'flex-start',
+		flexDirection: 'row',
+		alignItems: 'center',
+		gap: space[1],
 		paddingHorizontal: space[3],
 		paddingVertical: space[1],
 		borderRadius: radius.full,
 	},
-	modeRow: {
+	ltr: { writingDirection: 'ltr' },
+	profile: {
+		backgroundColor: colors.surface.DEFAULT,
+		borderRadius: 22,
+		overflow: 'hidden',
+	},
+	profileBand: { height: 72, opacity: 0.92 },
+	profileBody: { alignItems: 'center', gap: space[1], paddingBottom: space[5], marginTop: -42 },
+	avatarRing: {
+		padding: 4,
+		borderRadius: 999,
+		backgroundColor: colors.surface.DEFAULT,
+		marginBottom: space[2],
+	},
+	phoneRow: { flexDirection: 'row', alignItems: 'center', gap: space[1] },
+	roleRow: {
+		flexDirection: 'row',
+		flexWrap: 'wrap',
+		justifyContent: 'center',
+		gap: space[2],
+		marginTop: space[3],
+	},
+	groupTitle: {
+		paddingHorizontal: space[2],
+		textTransform: 'uppercase',
+		letterSpacing: 0.6,
+		marginBottom: -space[2],
+	},
+	modeGrid: { flexDirection: 'row', gap: space[3] },
+	modeTile: {
+		flex: 1,
+		alignItems: 'center',
+		gap: space[1],
+		paddingVertical: space[4],
+		paddingHorizontal: space[2],
+		borderRadius: 18,
+		borderWidth: 1.5,
+		borderColor: 'transparent',
+		backgroundColor: colors.surface.DEFAULT,
+	},
+	modeIcon: {
+		width: 44,
+		height: 44,
+		borderRadius: 22,
+		alignItems: 'center',
+		justifyContent: 'center',
+		marginBottom: space[1],
+	},
+	footer: { alignItems: 'center', gap: space[2], paddingTop: space[2], opacity: 0.8 },
+	langOption: {
 		flexDirection: 'row',
 		alignItems: 'center',
-		gap: space[3],
 		minHeight: touch.primary,
-		paddingHorizontal: space[3],
-		borderRadius: radius.lg,
+		paddingHorizontal: space[4],
+		borderRadius: 14,
 		borderWidth: 1,
 		borderColor: colors.surface.line,
 	},
+	langOptionOn: { borderColor: colors.brand[600], backgroundColor: colors.brand[50] },
 });

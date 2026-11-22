@@ -1,13 +1,14 @@
 /**
  * Base building blocks, converted from the web template (docs/plan/10 §0):
  *   Screen (page + RTL), AppText, Button, TextField, Card, Chip, Stepper, ProductCard,
- *   BottomSheet (replaces web dropdowns), Header, Notice.
+ *   BottomSheet (replaces web dropdowns), Header, IconButton, Avatar, SectionHeader,
+ *   ListGroup + ListRow (settings-style lists), Notice.
  * Rules: touch targets ≥ 48 dp (main buttons 56), icon + text, Urdu right-to-left.
  */
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { formatPKR, type Paisa } from '@qareebgo/shared';
 import { Image } from 'expo-image';
-import type { ComponentProps, ReactNode } from 'react';
+import { useState, type ComponentProps, type ReactNode } from 'react';
 import {
 	ActivityIndicator,
 	KeyboardAvoidingView,
@@ -137,15 +138,16 @@ export function Button({
 					backgroundColor: palette.bg,
 					borderColor: palette.border,
 				},
-				pressed && { opacity: 0.85 },
-				inactive && { opacity: 0.55 },
+				kind === 'primary' && !inactive ? shadow.card : null,
+				pressed && { opacity: 0.88, transform: [{ scale: 0.985 }] },
+				inactive && { opacity: 0.5 },
 			]}>
 			{loading ? (
 				<ActivityIndicator color={palette.fg} />
 			) : (
 				<>
 					{icon ? <Ionicons name={icon} size={20} color={palette.fg} /> : null}
-					<AppText variant="label" color={palette.fg} center>
+					<AppText variant="label" weight="bold" color={palette.fg} center>
 						{title}
 					</AppText>
 				</>
@@ -163,7 +165,7 @@ const BUTTON_COLORS: Record<ButtonKind, { bg: string; fg: string; border: string
 	},
 	ghost: { bg: 'transparent', fg: colors.brand[700], border: 'transparent' },
 	danger: {
-		bg: colors.surface.DEFAULT,
+		bg: colors.status.problem.bg,
 		fg: colors.status.problem.fg,
 		border: colors.status.problem.bg,
 	},
@@ -176,9 +178,10 @@ export function TextField({
 	...input
 }: TextInputProps & { label: string; error?: string | null; prefix?: string }) {
 	const { lang, rtl } = useLang();
+	const [focused, setFocused] = useState(false);
 	return (
 		<View style={styles.field}>
-			<AppText variant="label" color={colors.ink.strong}>
+			<AppText variant="small" weight="semibold" color={colors.ink.strong}>
 				{label}
 			</AppText>
 			<View
@@ -186,6 +189,7 @@ export function TextField({
 					styles.inputRow,
 					// Phone numbers and codes read left-to-right even in Urdu.
 					prefix || input.keyboardType === 'number-pad' ? { direction: 'ltr' } : null,
+					focused ? styles.inputFocused : null,
 					error ? { borderColor: colors.status.problem.fg } : null,
 				]}>
 				{prefix ? (
@@ -196,6 +200,14 @@ export function TextField({
 				<TextInput
 					placeholderTextColor={colors.ink.subtle}
 					{...input}
+					onFocus={(e) => {
+						setFocused(true);
+						input.onFocus?.(e);
+					}}
+					onBlur={(e) => {
+						setFocused(false);
+						input.onBlur?.(e);
+					}}
 					style={[
 						styles.input,
 						typeStyle('body', lang),
@@ -237,7 +249,9 @@ export function Notice({
 				? 'alert-circle'
 				: 'information-circle';
 	return (
-		<View accessibilityRole="alert" style={[styles.notice, { backgroundColor: palette.bg }]}>
+		<View
+			accessibilityRole="alert"
+			style={[styles.notice, { backgroundColor: palette.bg, borderColor: `${palette.fg}26` }]}>
 			<Ionicons name={icon} size={22} color={palette.fg} />
 			<AppText color={palette.fg} style={styles.flex}>
 				{children}
@@ -401,32 +415,207 @@ export function Header({
 	title,
 	subtitle,
 	onBack,
+	right,
 }: {
 	title: string;
 	subtitle?: string;
 	onBack?: () => void;
+	right?: ReactNode;
 }) {
 	const { rtl } = useLang();
 	return (
 		<View style={styles.header}>
 			{onBack ? (
+				<IconButton icon={rtl ? 'arrow-forward' : 'arrow-back'} label="back" onPress={onBack} />
+			) : null}
+			<View style={styles.headerRow}>
+				<View style={styles.flex}>
+					<AppText variant="title" color={colors.ink.strong}>
+						{title}
+					</AppText>
+					{subtitle ? <AppText color={colors.ink.muted}>{subtitle}</AppText> : null}
+				</View>
+				{right}
+			</View>
+		</View>
+	);
+}
+
+/** Round icon-only button (back, close, more). */
+export function IconButton({
+	icon,
+	label,
+	onPress,
+	color = colors.ink.strong,
+	badge,
+}: {
+	icon: IconName;
+	label: string;
+	onPress: () => void;
+	color?: string;
+	badge?: boolean;
+}) {
+	return (
+		<Pressable
+			accessibilityRole="button"
+			accessibilityLabel={label}
+			onPress={onPress}
+			hitSlop={4}
+			style={({ pressed }) => [styles.iconButton, shadow.card, pressed && { opacity: 0.8 }]}>
+			<Ionicons name={icon} size={22} color={color} />
+			{badge ? <View style={styles.iconBadge} /> : null}
+		</Pressable>
+	);
+}
+
+/** Round picture with initials when there is no photo (Instagram-style profile head). */
+export function Avatar({
+	name,
+	size = 56,
+	color = colors.brand[600],
+}: {
+	name?: string | null;
+	size?: number;
+	color?: string;
+}) {
+	const initials =
+		(name ?? '')
+			.trim()
+			.split(/\s+/)
+			.slice(0, 2)
+			.map((w) => w.charAt(0).toUpperCase())
+			.join('') || '?';
+	return (
+		<View
+			style={[
+				styles.avatar,
+				{ width: size, height: size, borderRadius: size / 2, backgroundColor: color },
+			]}>
+			<RNText style={[styles.avatarText, { fontSize: Math.round(size * 0.38) }]}>{initials}</RNText>
+		</View>
+	);
+}
+
+/** Title above a group of content, with an optional "See all" style action. */
+export function SectionHeader({
+	title,
+	action,
+}: {
+	title: string;
+	action?: { label: string; onPress: () => void };
+}) {
+	const { rtl } = useLang();
+	return (
+		<View style={styles.sectionHeader}>
+			<AppText variant="heading" color={colors.ink.strong} style={styles.flex}>
+				{title}
+			</AppText>
+			{action ? (
 				<Pressable
 					accessibilityRole="button"
-					accessibilityLabel="back"
-					onPress={onBack}
-					style={styles.backButton}>
+					onPress={action.onPress}
+					hitSlop={8}
+					style={styles.sectionAction}>
+					<AppText variant="small" weight="semibold" color={colors.brand[700]}>
+						{action.label}
+					</AppText>
 					<Ionicons
-						name={rtl ? 'arrow-forward' : 'arrow-back'}
-						size={24}
-						color={colors.ink.strong}
+						name={rtl ? 'chevron-back' : 'chevron-forward'}
+						size={16}
+						color={colors.brand[700]}
 					/>
 				</Pressable>
 			) : null}
-			<AppText variant="title" color={colors.ink.strong}>
-				{title}
-			</AppText>
-			{subtitle ? <AppText color={colors.ink.muted}>{subtitle}</AppText> : null}
 		</View>
+	);
+}
+
+/** Settings-style group: a white rounded box of ListRows with thin lines between them. */
+export function ListGroup({ title, children }: { title?: string; children: ReactNode }) {
+	return (
+		<View style={styles.listGroupWrap}>
+			{title ? (
+				<AppText
+					variant="small"
+					weight="semibold"
+					color={colors.ink.muted}
+					style={styles.listGroupTitle}>
+					{title}
+				</AppText>
+			) : null}
+			<View style={[styles.listGroup, shadow.card]}>{children}</View>
+		</View>
+	);
+}
+
+export function ListRow({
+	icon,
+	iconColor = colors.brand[600],
+	title,
+	subtitle,
+	value,
+	onPress,
+	danger,
+	last,
+	right,
+	testID,
+}: {
+	icon: IconName;
+	iconColor?: string;
+	title: string;
+	subtitle?: string;
+	value?: string;
+	onPress?: () => void;
+	danger?: boolean;
+	last?: boolean;
+	right?: ReactNode;
+	testID?: string;
+}) {
+	const { rtl } = useLang();
+	const tint = danger ? colors.status.problem.fg : iconColor;
+	return (
+		<Pressable
+			testID={testID}
+			accessibilityRole={onPress ? 'button' : undefined}
+			disabled={!onPress}
+			onPress={onPress}
+			style={({ pressed }) => [
+				styles.listRow,
+				pressed && { backgroundColor: colors.surface.soft },
+			]}>
+			<View
+				style={[
+					styles.listIcon,
+					{ backgroundColor: danger ? colors.status.problem.bg : `${tint}1A` },
+				]}>
+				<Ionicons name={icon} size={20} color={tint} />
+			</View>
+			<View style={[styles.flex, styles.listText, !last && styles.listLine]}>
+				<View style={styles.flex}>
+					<AppText weight="semibold" color={danger ? colors.status.problem.fg : colors.ink.strong}>
+						{title}
+					</AppText>
+					{subtitle ? (
+						<AppText variant="small" color={colors.ink.muted}>
+							{subtitle}
+						</AppText>
+					) : null}
+				</View>
+				{value ? (
+					<AppText variant="small" color={colors.ink.muted}>
+						{value}
+					</AppText>
+				) : null}
+				{right}
+				{onPress && !right ? (
+					<Ionicons
+						name={rtl ? 'chevron-back' : 'chevron-forward'}
+						size={18}
+						color={colors.ink.subtle}
+					/>
+				) : null}
+			</View>
+		</Pressable>
 	);
 }
 
@@ -443,14 +632,14 @@ export function Logo({ size = 72 }: { size?: number }) {
 
 export const styles = StyleSheet.create({
 	flex: { flex: 1 },
-	screen: { backgroundColor: colors.surface.DEFAULT },
-	screenContent: { padding: space[5], gap: space[4], flexGrow: 1 },
+	screen: { backgroundColor: colors.surface.soft },
+	screenContent: { padding: space[4], paddingBottom: space[10], gap: space[4], flexGrow: 1 },
 	button: {
 		flexDirection: 'row',
 		alignItems: 'center',
 		justifyContent: 'center',
 		gap: space[2],
-		borderRadius: radius.lg,
+		borderRadius: 14,
 		borderWidth: 1,
 		paddingHorizontal: space[5],
 	},
@@ -461,16 +650,17 @@ export const styles = StyleSheet.create({
 		minHeight: touch.primary,
 		borderWidth: 1,
 		borderColor: colors.surface.lineStrong,
-		borderRadius: radius.lg,
+		borderRadius: 14,
 		paddingHorizontal: space[4],
 		backgroundColor: colors.surface.DEFAULT,
 	},
+	inputFocused: { borderColor: colors.brand[600], borderWidth: 1.5 },
 	prefix: { marginRight: space[2] },
 	input: { flex: 1, color: colors.ink.strong, paddingVertical: space[3] },
 	card: {
 		backgroundColor: colors.surface.DEFAULT,
-		borderRadius: radius.xl,
-		borderWidth: 1,
+		borderRadius: 18,
+		borderWidth: StyleSheet.hairlineWidth,
 		borderColor: colors.surface.line,
 		padding: space[4],
 		gap: space[2],
@@ -480,7 +670,8 @@ export const styles = StyleSheet.create({
 		alignItems: 'flex-start',
 		gap: space[2],
 		padding: space[3],
-		borderRadius: radius.md,
+		borderRadius: radius.lg,
+		borderWidth: 1,
 	},
 	chip: {
 		flexDirection: 'row',
@@ -513,7 +704,7 @@ export const styles = StyleSheet.create({
 	stepperValue: { minWidth: 32 },
 	productCard: { flex: 1, padding: space[3] },
 	productImage: {
-		height: 110,
+		height: 120,
 		borderRadius: radius.lg,
 		backgroundColor: colors.surface.tint,
 		alignItems: 'center',
@@ -525,8 +716,8 @@ export const styles = StyleSheet.create({
 	backdrop: { flex: 1, backgroundColor: 'rgba(17, 30, 22, 0.45)' },
 	sheet: {
 		backgroundColor: colors.surface.DEFAULT,
-		borderTopLeftRadius: radius.xl,
-		borderTopRightRadius: radius.xl,
+		borderTopLeftRadius: 24,
+		borderTopRightRadius: 24,
 		padding: space[5],
 		paddingBottom: space[8],
 		gap: space[3],
@@ -539,11 +730,58 @@ export const styles = StyleSheet.create({
 		backgroundColor: colors.surface.lineStrong,
 	},
 	sheetBody: { gap: space[3] },
-	header: { gap: space[1] },
-	backButton: {
-		width: touch.min,
-		height: touch.min,
+	header: { gap: space[3], paddingTop: space[1] },
+	headerRow: { flexDirection: 'row', alignItems: 'center', gap: space[3] },
+	iconButton: {
+		width: 44,
+		height: 44,
+		borderRadius: 22,
+		backgroundColor: colors.surface.DEFAULT,
+		alignItems: 'center',
 		justifyContent: 'center',
-		marginBottom: space[1],
+	},
+	iconBadge: {
+		position: 'absolute',
+		top: 9,
+		right: 10,
+		width: 9,
+		height: 9,
+		borderRadius: 5,
+		backgroundColor: colors.status.problem.fg,
+		borderWidth: 1.5,
+		borderColor: colors.surface.DEFAULT,
+	},
+	avatar: { alignItems: 'center', justifyContent: 'center' },
+	avatarText: { color: colors.ink.inverse, fontFamily: 'Inter_700Bold' },
+	sectionHeader: { flexDirection: 'row', alignItems: 'center', gap: space[2], marginTop: space[2] },
+	sectionAction: { flexDirection: 'row', alignItems: 'center', gap: 2, minHeight: 32 },
+	listGroupWrap: { gap: space[2] },
+	listGroupTitle: { paddingHorizontal: space[2], textTransform: 'uppercase', letterSpacing: 0.6 },
+	listGroup: {
+		backgroundColor: colors.surface.DEFAULT,
+		borderRadius: 18,
+		overflow: 'hidden',
+		borderWidth: StyleSheet.hairlineWidth,
+		borderColor: colors.surface.line,
+	},
+	listRow: { flexDirection: 'row', alignItems: 'center', paddingStart: space[4], gap: space[3] },
+	listIcon: {
+		width: 36,
+		height: 36,
+		borderRadius: 10,
+		alignItems: 'center',
+		justifyContent: 'center',
+	},
+	listText: {
+		flexDirection: 'row',
+		alignItems: 'center',
+		gap: space[2],
+		minHeight: touch.primary + 4,
+		paddingVertical: space[3],
+		paddingEnd: space[4],
+	},
+	listLine: {
+		borderBottomWidth: StyleSheet.hairlineWidth,
+		borderBottomColor: colors.surface.lineStrong,
 	},
 });

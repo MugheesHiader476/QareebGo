@@ -105,7 +105,7 @@ const styles = StyleSheet.create({
 		gap: space[1],
 		padding: space[3],
 		borderRadius: radius.lg,
-		backgroundColor: colors.surface.soft,
+		backgroundColor: colors.surface.tint,
 		marginEnd: space[8],
 	},
 	mine: { backgroundColor: colors.surface.tint, marginEnd: 0, marginStart: space[8] },

@@ -17,11 +17,10 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { api } from '@/api';
 import { useDeliveryAddress } from '@/buyer/point';
 import { BuyProductCard, EmptyState, ShopRow } from '@/components/market';
-import { ModeBadge } from '@/components/mode';
-import { AppText, Logo, Notice } from '@/components/ui';
+import { AppText, IconButton, Logo, Notice, SectionHeader } from '@/components/ui';
 import { errorMessage, useLang } from '@/i18n';
 import { useSession } from '@/state/session';
-import { colors, radius, space, touch } from '@/theme';
+import { colors, shadow, space, touch } from '@/theme';
 
 export default function BuyerHome() {
 	const { t, lang, rtl } = useLang();
@@ -35,7 +34,9 @@ export default function BuyerHome() {
 	const firstName = user?.fullName?.split(' ')[0];
 
 	return (
-		<SafeAreaView style={[styles.flex, { direction: rtl ? 'rtl' : 'ltr' }]} edges={['top']}>
+		<SafeAreaView
+			style={[styles.flex, styles.bg, { direction: rtl ? 'rtl' : 'ltr' }]}
+			edges={['top']}>
 			<ScrollView
 				contentContainerStyle={styles.content}
 				refreshControl={
@@ -46,37 +47,47 @@ export default function BuyerHome() {
 					/>
 				}>
 				<View style={styles.top}>
-					<ModeBadge mode="buyer" />
-					<Logo size={40} />
-				</View>
-				<AppText variant="title" color={colors.ink.strong}>
-					{firstName ? t('home.greeting', { name: firstName }) : t('home.greetingNoName')}
-				</AppText>
-
-				<Pressable
-					accessibilityRole="button"
-					onPress={() => router.push('/onboarding/location')}
-					style={styles.address}>
-					<Ionicons name="location" size={22} color={colors.brand[600]} />
-					<View style={styles.flex}>
+					<Logo size={36} />
+					<Pressable
+						accessibilityRole="button"
+						onPress={() => router.push('/onboarding/location')}
+						style={styles.address}>
 						<AppText variant="small" color={colors.ink.muted}>
 							{t('home.deliverTo')}
 						</AppText>
-						<AppText weight="semibold" numberOfLines={1}>
-							{address
-								? `${address.landmarkText} · ${lang === 'ur' ? address.districtNameUr : address.districtNameEn}`
-								: t('home.noAddress')}
+						<View style={styles.addressLine}>
+							<Ionicons name="location" size={16} color={colors.brand[600]} />
+							<AppText weight="bold" numberOfLines={1} style={styles.shrink}>
+								{address
+									? `${address.landmarkText} · ${lang === 'ur' ? address.districtNameUr : address.districtNameEn}`
+									: t('home.noAddress')}
+							</AppText>
+							<Ionicons name="chevron-down" size={16} color={colors.ink.strong} />
+						</View>
+					</Pressable>
+					<IconButton
+						icon="notifications-outline"
+						label={t('account.notifications')}
+						onPress={() => router.push('/inbox')}
+					/>
+				</View>
+
+				<View style={styles.hero}>
+					<View style={styles.flex}>
+						<AppText variant="title" color={colors.ink.inverse}>
+							{firstName ? t('home.greeting', { name: firstName }) : t('home.greetingNoName')}
 						</AppText>
+						<AppText color={colors.brand[100]}>{t('home.tagline')}</AppText>
 					</View>
-					<Ionicons name="chevron-down" size={20} color={colors.ink.muted} />
-				</Pressable>
+					<Ionicons name="bicycle" size={56} color="rgba(255,255,255,0.28)" />
+				</View>
 
 				<Pressable
 					testID="home-search"
 					accessibilityRole="search"
 					onPress={() => router.push('/browse/search')}
-					style={styles.search}>
-					<Ionicons name="search" size={20} color={colors.ink.subtle} />
+					style={[styles.search, shadow.raised]}>
+					<Ionicons name="search" size={20} color={colors.brand[600]} />
 					<AppText color={colors.ink.subtle}>{t('home.search')}</AppText>
 				</Pressable>
 
@@ -108,10 +119,22 @@ export default function BuyerHome() {
 						<Pressable
 							accessibilityRole="button"
 							onPress={() => router.push('/buyer/categories')}
-							style={styles.sectionRow}>
-							<AppText variant="heading" style={styles.flex}>
-								{t('browse.categories')}
-							</AppText>
+							style={({ pressed }) => [
+								styles.categories,
+								shadow.card,
+								pressed && { opacity: 0.9 },
+							]}>
+							<View style={styles.categoriesIcon}>
+								<Ionicons name="grid" size={22} color={colors.accent.dark} />
+							</View>
+							<View style={styles.flex}>
+								<AppText weight="bold" color={colors.ink.strong}>
+									{t('browse.categories')}
+								</AppText>
+								<AppText variant="small" color={colors.ink.muted}>
+									{t('home.categoriesHint')}
+								</AppText>
+							</View>
 							<Ionicons
 								name={rtl ? 'chevron-back' : 'chevron-forward'}
 								size={20}
@@ -119,14 +142,14 @@ export default function BuyerHome() {
 							/>
 						</Pressable>
 
-						<AppText variant="heading">{t('browse.nearbyShops')}</AppText>
+						<SectionHeader title={t('browse.nearbyShops')} />
 						{home.data.shops.map((s) => (
 							<ShopRow key={s.id} shop={s} />
 						))}
 
 						{home.data.popular.length > 0 ? (
 							<>
-								<AppText variant="heading">{t('browse.popular')}</AppText>
+								<SectionHeader title={t('browse.popular')} />
 								<View style={styles.grid}>
 									{home.data.popular.map((p) => (
 										<BuyProductCard key={p.id} product={p} />
@@ -143,36 +166,47 @@ export default function BuyerHome() {
 
 const styles = StyleSheet.create({
 	flex: { flex: 1 },
-	content: { padding: space[4], gap: space[4], paddingBottom: space[8] },
-	top: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-	address: {
+	shrink: { flexShrink: 1 },
+	bg: { backgroundColor: colors.surface.soft },
+	content: { padding: space[4], gap: space[4], paddingBottom: space[10] },
+	top: { flexDirection: 'row', alignItems: 'center', gap: space[3] },
+	address: { flex: 1, minHeight: touch.min, justifyContent: 'center' },
+	addressLine: { flexDirection: 'row', alignItems: 'center', gap: space[1] },
+	hero: {
 		flexDirection: 'row',
 		alignItems: 'center',
 		gap: space[3],
-		minHeight: touch.primary,
-		padding: space[3],
-		borderRadius: radius.lg,
-		backgroundColor: colors.surface.soft,
-		borderWidth: 1,
-		borderColor: colors.surface.line,
+		padding: space[5],
+		paddingBottom: space[10],
+		borderRadius: 22,
+		backgroundColor: colors.brand[600],
 	},
 	search: {
 		flexDirection: 'row',
 		alignItems: 'center',
-		gap: space[2],
+		gap: space[3],
 		minHeight: touch.primary,
 		paddingHorizontal: space[4],
-		borderRadius: radius.full,
-		borderWidth: 1,
-		borderColor: colors.surface.lineStrong,
+		borderRadius: 16,
+		backgroundColor: colors.surface.DEFAULT,
+		marginTop: -space[8],
+		marginHorizontal: space[3],
 	},
-	sectionRow: {
+	categories: {
 		flexDirection: 'row',
 		alignItems: 'center',
-		minHeight: touch.min,
-		paddingHorizontal: space[3],
-		borderRadius: radius.lg,
-		backgroundColor: colors.surface.tint,
+		gap: space[3],
+		padding: space[3],
+		borderRadius: 18,
+		backgroundColor: colors.surface.DEFAULT,
+	},
+	categoriesIcon: {
+		width: 44,
+		height: 44,
+		borderRadius: 12,
+		alignItems: 'center',
+		justifyContent: 'center',
+		backgroundColor: colors.accent.cream,
 	},
 	grid: {
 		flexDirection: 'row',

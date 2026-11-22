@@ -77,7 +77,7 @@ export default function RootLayout() {
 				<Stack
 					screenOptions={{
 						headerShown: false,
-						contentStyle: { backgroundColor: colors.surface.DEFAULT },
+						contentStyle: { backgroundColor: colors.surface.soft },
 					}}
 				/>
 				<ShopSwitchSheet />

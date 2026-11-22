@@ -164,6 +164,8 @@ export const ur: Dictionary = {
 		active: 'جاری کام',
 	},
 	home: {
+		tagline: 'قریبی دکانیں، آپ کے دروازے تک',
+		categoriesHint: 'راشن، الیکٹرانکس، کپڑے اور بہت کچھ',
 		greeting: 'السلام علیکم، {{name}}',
 		greetingNoName: 'السلام علیکم',
 		deliverTo: 'ڈیلیوری کا پتہ',
@@ -171,6 +173,11 @@ export const ur: Dictionary = {
 		search: 'چینی، آٹا، پنکھے تلاش کریں…',
 	},
 	account: {
+		settings: 'سیٹنگز',
+		about: 'معلومات',
+		switch: 'تبدیل کریں',
+		join: 'شامل ہوں',
+		deleteHint: 'قریب گو سے اپنا ڈیٹا ہٹائیں',
 		notifications: 'اطلاعات',
 		title: 'اکاؤنٹ',
 		phone: 'موبائل نمبر',
