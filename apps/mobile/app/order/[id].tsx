@@ -12,6 +12,7 @@ import { ActivityIndicator, Linking, StyleSheet, View } from 'react-native';
 import { api } from '@/api';
 import { AfterSales } from '@/buyer/after-sales';
 import { LiveMap } from '@/components/map';
+import { NoScreenshots } from '@/components/no-screenshots';
 import { CallButton, MoneyRow, StatusPill, Timeline, useLocalName } from '@/components/market';
 import { AppText, BottomSheet, Button, Card, Header, Notice, Screen } from '@/components/ui';
 import { errorMessage, useLang } from '@/i18n';
@@ -71,6 +72,7 @@ export default function OrderScreen() {
 						) : null}
 					</View>
 
+					{o.deliveryCode ? <NoScreenshots tag="delivery-code" /> : null}
 					{o.deliveryCode ? (
 						<Card style={styles.code}>
 							<AppText variant="label" center>

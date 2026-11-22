@@ -93,6 +93,10 @@ export const ur: Dictionary = {
 		TICKET_NOT_FOUND: 'یہ شکایت نہیں ملی۔',
 		TICKET_CLOSED: 'یہ شکایت بند ہے۔',
 		NO_RIDER: 'یہ آرڈر QareebGo رائیڈر نے نہیں پہنچایا۔',
+		ACCOUNT_HAS_ACTIVE_ORDERS: 'براہ کرم اپنے آرڈر مکمل ہونے تک انتظار کریں۔',
+		SHOP_HAS_ACTIVE_ORDERS: 'آپ کی دکان کے کچھ آرڈر ابھی باقی ہیں۔',
+		SHOP_OWES_QAREEBGO: 'پہلے QareebGo کا بل ادا کریں۔',
+		RIDER_HOLDS_CASH: 'پہلے وصول کیا گیا نقد دکانوں کو واپس دیں۔',
 		generic: 'کچھ غلط ہو گیا۔ دوبارہ کوشش کریں۔',
 	},
 	language: {
@@ -181,6 +185,12 @@ export const ur: Dictionary = {
 		addresses: 'میرے پتے',
 		designKit: 'ڈیزائن کٹ',
 		logout: 'لاگ آؤٹ',
+		deleteAccount: 'میرا اکاؤنٹ ختم کریں',
+		deleteTitle: 'اپنا QareebGo اکاؤنٹ ختم کریں؟',
+		deleteBody:
+			'آپ کا نام، فون نمبر اور پتے ہٹا دیے جائیں گے۔ آپ کی دکان بند اور رائیڈر اکاؤنٹ روک دیا جائے گا۔ آرڈرز کا ریکارڈ آپ کے نام کے بغیر رہے گا۔ یہ واپس نہیں ہو سکتا۔',
+		deleteType: 'تصدیق کے لیے DELETE لکھیں',
+		deleteConfirm: 'ہمیشہ کے لیے ختم کریں',
 		version: 'ورژن {{version}}',
 	},
 	shopOnboarding: {
@@ -451,6 +461,7 @@ export const ur: Dictionary = {
 			ITEMS_UNAVAILABLE: 'کچھ اشیاء دستیاب نہیں۔ انہیں ہٹائیں یا تعداد کم کریں۔',
 			ORDER_TOO_LARGE: 'یہ آرڈر ایک ڈیلیوری کے لیے بہت بڑا ہے۔ اسے تقسیم کریں۔',
 			NEW_BUYER_LIMIT: 'پہلے آرڈرز کی حد ہوتی ہے۔ براہ کرم یہ آرڈر چھوٹا کریں۔',
+			OWN_SHOP: 'آپ اپنی ہی دکان سے آرڈر نہیں کر سکتے۔',
 		},
 	},
 	orders: {
@@ -658,6 +669,10 @@ export const ur: Dictionary = {
 		offline: 'آپ آف لائن ہیں',
 		goOnline: 'آن لائن ہوں',
 		goOffline: 'آف لائن ہوں',
+		disclosureTitle: 'آن لائن ہوتے وقت لوکیشن',
+		disclosureBody:
+			'QareebGo آپ کے آن لائن ہونے اور ڈیلیوری کے دوران آپ کی لوکیشن استعمال کرتا ہے — اسکرین بند ہو تب بھی — تاکہ آپ کو قریب کے کام بھیجے اور دکان اور خریدار کو پارسل کی جگہ دکھائے۔ جب یہ چل رہی ہو تو ایک نوٹیفیکیشن نظر آتا ہے۔ آف لائن ہونے سے یہ رک جاتی ہے۔ آپ کی لوکیشن کبھی فروخت نہیں کی جاتی۔',
+		disclosureAccept: 'میں متفق ہوں، آن لائن ہوں',
 		onlineHelp: 'قریب کے کام اس فون پر بجیں گے۔ QareebGo کھلا یا پیچھے چلتا رکھیں۔',
 		locationNeeded: 'لوکیشن کی اجازت دیں تاکہ ہم آپ کو قریب کے کام بھیج سکیں۔',
 		cashInHand: 'آپ کے پاس نقد: {{amount}} از {{limit}}',

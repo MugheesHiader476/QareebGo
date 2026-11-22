@@ -87,6 +87,10 @@ export const en = {
 		TICKET_NOT_FOUND: 'This complaint was not found.',
 		TICKET_CLOSED: 'This complaint is closed.',
 		NO_RIDER: 'No QareebGo rider delivered this order.',
+		ACCOUNT_HAS_ACTIVE_ORDERS: 'Please wait until your orders are finished.',
+		SHOP_HAS_ACTIVE_ORDERS: 'Your shop still has orders to finish.',
+		SHOP_OWES_QAREEBGO: 'Please pay your QareebGo bill first.',
+		RIDER_HOLDS_CASH: 'Give the collected cash back to the shops first.',
 		generic: 'Something went wrong. Please try again.',
 	},
 	language: {
@@ -175,6 +179,12 @@ export const en = {
 		addresses: 'My addresses',
 		designKit: 'Design kit',
 		logout: 'Log out',
+		deleteAccount: 'Delete my account',
+		deleteTitle: 'Delete your QareebGo account?',
+		deleteBody:
+			'Your name, phone number and addresses are removed. Your shop is closed and rider account stopped. Order records stay without your name. This cannot be undone.',
+		deleteType: 'Type DELETE to confirm',
+		deleteConfirm: 'Delete for ever',
 		version: 'Version {{version}}',
 	},
 	shopOnboarding: {
@@ -445,6 +455,7 @@ export const en = {
 			ITEMS_UNAVAILABLE: 'Some items are not available. Remove them or lower the quantity.',
 			ORDER_TOO_LARGE: 'This order is too big for one delivery. Please split it.',
 			NEW_BUYER_LIMIT: 'Your first orders have a limit. Please make this order smaller.',
+			OWN_SHOP: 'You cannot order from your own shop.',
 		},
 	},
 	orders: {
@@ -652,6 +663,10 @@ export const en = {
 		offline: 'You are offline',
 		goOnline: 'Go online',
 		goOffline: 'Go offline',
+		disclosureTitle: 'Location while you are online',
+		disclosureBody:
+			'QareebGo uses your location while you are online and during a delivery — also when the screen is off — to send you nearby jobs and show the shop and buyer where their parcel is. A notification shows whenever it is on. Going offline stops it. Your location is never sold.',
+		disclosureAccept: 'I agree, go online',
 		onlineHelp: 'Jobs near you will ring on this phone. Keep QareebGo open or in the background.',
 		locationNeeded: 'Allow location so we can send you jobs near you.',
 		cashInHand: 'Cash with you: {{amount}} of {{limit}}',

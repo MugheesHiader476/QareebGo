@@ -8,6 +8,7 @@
  *    if refresh fails, `onSessionEnded` is called so the app shows the login screen.
  */
 import {
+	deleteAccountBody,
 	billStatementView,
 	openTicketBody,
 	orderAfterSalesView,
@@ -340,6 +341,9 @@ export function createApiClient(options: ApiClientOptions) {
 				request('PATCH', '/me', { body: updateMeBody.parse(body), response: meResponse }),
 			updateDevice: (body: UpdateDeviceBody): Promise<void> =>
 				request('PUT', '/me/device', { body: updateDeviceBody.parse(body) }),
+			/** Play-required in-app account deletion (the user typed DELETE). */
+			deleteAccount: (): Promise<void> =>
+				request('POST', '/me/delete', { body: deleteAccountBody.parse({ confirm: 'DELETE' }) }),
 		},
 
 		geo: {

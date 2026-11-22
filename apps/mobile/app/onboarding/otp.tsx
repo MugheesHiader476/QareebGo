@@ -4,6 +4,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable } from 'react-native';
+import { NoScreenshots } from '@/components/no-screenshots';
 import { AppText, Button, Header, Notice, Screen, TextField } from '@/components/ui';
 import { errorMessage, useLang } from '@/i18n';
 import { api, APP_VERSION } from '@/api';
@@ -73,6 +74,7 @@ export default function OtpScreen() {
 
 	return (
 		<Screen>
+			<NoScreenshots tag="otp" />
 			<Header
 				title={t('otp.title')}
 				subtitle={t('otp.subtitle', { phone: maskPhone(params.phone ?? '') })}

@@ -94,10 +94,10 @@ Legend: **Docs** = what to read first. **AC** = acceptance criteria.
 
 ## M6 — Hardening & launch
 
-- [ ] **6.1 Security pass** — work through every checkbox in 13 §2; ZAP scan; IDOR review.
-- [ ] **6.2 Performance pass** — k6 targets (15 §1), mobile perf budget on a low-end device (10 §6).
-- [ ] **6.3 Infrastructure as code & staging/prod** (14 §3, §7), backups, alerts, runbooks (`docs/runbooks/`).
-- [ ] **6.4 Play Store readiness** — signing; replace the old demo in `apps/web` with the Play-required pages only (privacy, terms, delete account, support, Get-it-on-Google-Play) and delete the demo code; Data safety form, location disclosure, store listing in Urdu & English, internal → closed testing.
+- [x] **6.1 Security pass** — work through every checkbox in 13 §2; ZAP scan; IDOR review. _(Done: `docs/security/review-2026-11.md`, D-079.)_
+- [ ] **6.2 Performance pass** — k6 targets (15 §1), mobile perf budget on a low-end device (10 §6). _(k6 browse passes locally: p95 38 ms at 100 req/s; JS bundle 4.5 MB < 6 MB. Waiting on: staging run + timing on a real low-end phone.)_
+- [ ] **6.3 Infrastructure as code & staging/prod** (14 §3, §7), backups, alerts, runbooks (`docs/runbooks/`). _(Built: images + Trivy + GHCR in CI, `infra/prod` compose + tunnel + encrypted off-site backup, 5 runbooks — D-078. Waiting on: the owner's accounts in `docs/runbooks/launch-checklist.md`, then a staging server and alerts.)_
+- [ ] **6.4 Play Store readiness** — signing; replace the old demo in `apps/web` with the Play-required pages only (privacy, terms, delete account, support, Get-it-on-Google-Play) and delete the demo code; Data safety form, location disclosure, store listing in Urdu & English, internal → closed testing. _(Built: web pages, in-app deletion, disclosure, `docs/play/`. Waiting on: Play Console account, signing, real business details in `apps/web/lib/site.ts`, testing tracks.)_
 - [ ] **6.5 Pilot** — 2-week field test (15 §3), fix list, then staged production rollout.
 
 ## M7 — Release 2 (after launch)

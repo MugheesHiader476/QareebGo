@@ -123,3 +123,7 @@ export const AuthErrorCode = z.enum([
 	'UNAUTHORIZED',
 ]);
 export type AuthErrorCode = z.infer<typeof AuthErrorCode>;
+
+/** "Delete my account": the user types DELETE to confirm (Play policy: in-app deletion). */
+export const deleteAccountBody = z.object({ confirm: z.literal('DELETE') }).strict();
+export type DeleteAccountBody = z.input<typeof deleteAccountBody>;

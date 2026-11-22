@@ -948,6 +948,16 @@ describe('delivery (M4)', () => {
 					other.accessToken,
 					SHOP_POINT,
 				);
+			// The code / photo steps (6.1 IDOR review): valid bodies, still 404 for another rider.
+			const photoFileId = '00000000-0000-4000-8000-000000000001';
+			const steps: [string, object][] = [
+				['pickup', { code: '1234', photoFileId, ...SHOP_POINT }],
+				['deliver', { code: '1234', photoFileId, ...SHOP_POINT }],
+				['fail', { reasonCode: 'BUYER_UNREACHABLE' }],
+				['returned', { code: '1234', ...SHOP_POINT }],
+			];
+			for (const [path, body] of steps)
+				await expectNotYours(t, 'post', `/v1/deliveries/${d.id}/${path}`, other.accessToken, body);
 			await expectNotYours(t, 'get', `/v1/rider/jobs/${d.id}`, other.accessToken);
 			await expectNotYours(t, 'post', `/v1/deliveries/${d.id}/call-log`, other.accessToken, {
 				callee: 'BUYER',

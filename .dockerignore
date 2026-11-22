@@ -1,0 +1,17 @@
+# Keep images small and secret-free (task 6.3).
+**/node_modules
+**/dist
+**/.next
+**/.turbo
+**/.expo
+**/coverage
+**/.env
+**/.env.*
+!**/.env.example
+**/google-services.json
+.git
+.github
+*.log
+apps/mobile/assets
+apps/mobile/android
+apps/mobile/ios

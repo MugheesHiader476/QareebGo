@@ -1,0 +1,19 @@
+# Cloudflare Tunnel ingress (copy to tunnel.yml on the server; replace qareebgo.example).
+# The tunnel is outbound-only: the server opens no ports to the internet.
+tunnel: REPLACE_WITH_TUNNEL_ID
+credentials-file: /etc/cloudflared/creds.json
+originRequest:
+  connectTimeout: 10s
+  keepAliveTimeout: 120s # Socket.IO websockets
+ingress:
+  # Cloudflare Load Balancing is a paid add-on; for the pilot, api-1 serves and api-2 is a hot
+  # spare you switch to in this file if api-1 is down (runbook: deploy.md "Zero-downtime").
+  - hostname: api.qareebgo.example
+    service: http://api-1:4000
+  - hostname: admin.qareebgo.example
+    service: http://admin:3100
+  - hostname: qareebgo.example
+    service: http://web:3000
+  - hostname: www.qareebgo.example
+    service: http://web:3000
+  - service: http_status:404

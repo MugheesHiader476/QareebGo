@@ -2,7 +2,7 @@
  * M5 — Money under the owner's model (D-074): charges posted on delivery, weekly shop bills and
  * payments, reconciliation, rider cash handover, ratings and complaints.
  */
-import { DEFAULT_DELIVERY_FEE_RULES, applyBps } from '@qareebgo/shared';
+import { DEFAULT_DELIVERY_FEE_RULES, applyBps, nextBillRun } from '@qareebgo/shared';
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { CategoryIndexService } from '../src/catalog/category-index.service.js';
@@ -11,6 +11,7 @@ import { TimersService } from '../src/events/timers.service.js';
 import { MoneyService } from '../src/money/money.service.js';
 import { SettingsService } from '../src/settings/settings.service.js';
 import { loginAdmin } from './helpers/admin.js';
+import { createShop } from './helpers/catalog.js';
 import { createTestApp, type TestApp } from './helpers/app.js';
 import { expectNotYours, loginAs } from './helpers/cross-tenant.js';
 import { resetDatabase } from './helpers/db.js';
@@ -19,6 +20,10 @@ import { BUYER_POINT, SHOP_POINT, setupMarket } from './helpers/market.js';
 
 const NEAR = { lat: 31.5255, lng: 74.35 };
 const DAY = 86_400_000;
+/** The coming Monday 00:05 PKT (bills this week, whatever weekday the tests run on). */
+const firstBillRun = () => nextBillRun(new Date());
+/** The Monday after that (bills next week). */
+const secondBillRun = () => new Date(nextBillRun(new Date()).getTime() + 7 * DAY);
 
 describe('money (M5)', () => {
 	let t: TestApp;
@@ -212,8 +217,8 @@ describe('money (M5)', () => {
 			const owed = await balance(`SHOP:${m.shop.id}:PAYABLE`);
 			const money = t.app.get(MoneyService);
 			// Run the bill job "next Monday": the order's week is billed once.
-			expect(await money.generateBills(new Date(Date.now() + 8 * DAY))).toBe(1);
-			expect(await money.generateBills(new Date(Date.now() + 8 * DAY))).toBe(0);
+			expect(await money.generateBills(firstBillRun())).toBe(1);
+			expect(await money.generateBills(firstBillRun())).toBe(0);
 
 			const view = await request(t.http).get('/v1/shop/money').set(m.owner.auth).expect(200);
 			expect(view.body.balance).toEqual({ state: 'OWES', amountPaisa: owed });
@@ -269,7 +274,7 @@ describe('money (M5)', () => {
 		it('rejecting a wrong reference sends the bill back; waiving credits the shop', async () => {
 			await selfDelivered();
 			await drain();
-			await t.app.get(MoneyService).generateBills(new Date(Date.now() + 8 * DAY));
+			await t.app.get(MoneyService).generateBills(firstBillRun());
 			const bill = (await request(t.http).get('/v1/shop/money').set(m.owner.auth)).body.bills[0];
 			await request(t.http)
 				.post(`/v1/shop/bills/${bill.id}/pay`)
@@ -295,7 +300,7 @@ describe('money (M5)', () => {
 		it('another shop cannot see or pay this bill (404)', async () => {
 			await selfDelivered();
 			await drain();
-			await t.app.get(MoneyService).generateBills(new Date(Date.now() + 8 * DAY));
+			await t.app.get(MoneyService).generateBills(firstBillRun());
 			const bill = (await request(t.http).get('/v1/shop/money').set(m.owner.auth)).body.bills[0];
 			const other = await loginAs(t, '03001110005');
 			await t.prisma.shop.create({
@@ -493,6 +498,14 @@ describe('money (M5)', () => {
 			const other = await loginAs(t, '03001110006');
 			await expectNotYours(t, 'get', `/v1/tickets/${id}`, other.accessToken);
 			await expectNotYours(t, 'get', `/v1/shop/tickets/${id}`, other.accessToken);
+			await expectNotYours(t, 'post', `/v1/tickets/${id}/messages`, other.accessToken, {
+				message: 'hello',
+			});
+			await createShop(t.prisma, other.userId, m.district.id);
+			await expectNotYours(t, 'get', `/v1/shop/tickets/${id}`, other.accessToken);
+			await expectNotYours(t, 'post', `/v1/shop/tickets/${id}/messages`, other.accessToken, {
+				message: 'hello',
+			});
 
 			const support = await loginAdmin(t, 'support@qareebgo.test', 'SUPPORT');
 			const resolved = await request(t.http)
@@ -547,7 +560,7 @@ describe('money (M5)', () => {
 			await selfDelivered();
 			await drain();
 			const money = t.app.get(MoneyService);
-			await money.generateBills(new Date(Date.now() + 8 * DAY));
+			await money.generateBills(firstBillRun());
 			const [first] = await bills();
 			const fin = await loginAdmin(t, 'finance@qareebgo.test', 'FINANCE');
 			await request(t.http)
@@ -555,7 +568,7 @@ describe('money (M5)', () => {
 				.set(fin.auth)
 				.send({ amountPaisa: (first?.amountPaisa ?? 0) - 100 })
 				.expect(200);
-			expect(await money.generateBills(new Date(Date.now() + 15 * DAY))).toBe(1);
+			expect(await money.generateBills(secondBillRun())).toBe(1);
 			const [second] = await bills();
 			expect(second).toMatchObject({ amountPaisa: 100, carriedPaisa: 100, status: 'ISSUED' });
 		});
@@ -564,7 +577,7 @@ describe('money (M5)', () => {
 			await selfDelivered();
 			await drain();
 			const money = t.app.get(MoneyService);
-			await money.generateBills(new Date(Date.now() + 8 * DAY));
+			await money.generateBills(firstBillRun());
 			const [first] = await bills();
 			const sup = await loginAdmin(t, 'super@qareebgo.test', 'SUPER_ADMIN');
 			await request(t.http)
@@ -572,14 +585,14 @@ describe('money (M5)', () => {
 				.set(sup.auth)
 				.send({ reason: 'Launch week' })
 				.expect(200);
-			expect(await money.generateBills(new Date(Date.now() + 15 * DAY))).toBe(0);
+			expect(await money.generateBills(secondBillRun())).toBe(0);
 		});
 
 		it('an overpayment lowers the next bill', async () => {
 			await selfDelivered();
 			await drain();
 			const money = t.app.get(MoneyService);
-			await money.generateBills(new Date(Date.now() + 8 * DAY));
+			await money.generateBills(firstBillRun());
 			const [first] = await bills();
 			const fin = await loginAdmin(t, 'finance@qareebgo.test', 'FINANCE');
 			await request(t.http)
@@ -590,7 +603,7 @@ describe('money (M5)', () => {
 			await selfDelivered();
 			await drain();
 			const owed = await balance(`SHOP:${m.shop.id}:PAYABLE`);
-			await money.generateBills(new Date(Date.now() + 15 * DAY));
+			await money.generateBills(secondBillRun());
 			const [second] = await bills();
 			expect(second?.amountPaisa).toBe(owed);
 			expect(owed).toBeLessThan(
@@ -658,7 +671,7 @@ describe('money (M5)', () => {
 		it('shop sends a screenshot; buyer a complaint photo; staff see watermarked copies, each view audited', async () => {
 			await selfDelivered();
 			await drain();
-			await t.app.get(MoneyService).generateBills(new Date(Date.now() + 8 * DAY));
+			await t.app.get(MoneyService).generateBills(firstBillRun());
 			const bill = (await request(t.http).get('/v1/shop/money').set(m.owner.auth)).body.bills[0];
 			const proof = await uploadPhoto(t, m.owner.auth, 'DEPOSIT_PROOF');
 			await request(t.http)
@@ -704,7 +717,7 @@ describe('money (M5)', () => {
 		async function issuedBill() {
 			await selfDelivered();
 			await drain();
-			await t.app.get(MoneyService).generateBills(new Date(Date.now() + 8 * DAY));
+			await t.app.get(MoneyService).generateBills(firstBillRun());
 			return (await request(t.http).get('/v1/shop/money').set(m.owner.auth)).body.bills[0] as {
 				id: string;
 				amountPaisa: number;
@@ -759,7 +772,7 @@ describe('money (M5)', () => {
 			expect(row.status === 'PAID' ? paid : 1 - paid).toBe(1);
 		});
 
-		it('a shop owner cannot rate their own shop', async () => {
+		it('a shop owner cannot order from (and so cannot rate) their own shop', async () => {
 			const address = await request(t.http)
 				.post('/v1/me/addresses')
 				.set(m.owner.auth)
@@ -775,38 +788,16 @@ describe('money (M5)', () => {
 					addressId: address.body.id,
 				})
 				.expect(200);
-			const o = await request(t.http)
+			expect(q.body).toMatchObject({
+				canOrder: false,
+				problems: expect.arrayContaining(['OWN_SHOP']),
+			});
+			await request(t.http)
 				.post('/v1/orders')
 				.set(m.owner.auth)
 				.set('Idempotency-Key', `self-${q.body.quoteId}`)
 				.send({ quoteId: q.body.quoteId, paymentMethod: 'COD' })
-				.expect(201);
-			await request(t.http)
-				.post(`/v1/shop/orders/${o.body.id}/accept`)
-				.set(m.owner.auth)
-				.send({ prepMinutes: 10 })
-				.expect(200);
-			await request(t.http)
-				.post(`/v1/shop/orders/${o.body.id}/ready`)
-				.set(m.owner.auth)
-				.expect(200);
-			await request(t.http)
-				.post(`/v1/shop/orders/${o.body.id}/self-deliver`)
-				.set(m.owner.auth)
-				.expect(200);
-			const code = (await request(t.http).get(`/v1/orders/${o.body.id}`).set(m.owner.auth)).body
-				.deliveryCode;
-			await request(t.http)
-				.post(`/v1/shop/orders/${o.body.id}/delivered`)
-				.set(m.owner.auth)
-				.send({ code })
-				.expect(200);
-			const r = await request(t.http)
-				.post(`/v1/orders/${o.body.id}/reviews`)
-				.set(m.owner.auth)
-				.send({ shop: { stars: 5 } })
 				.expect(409);
-			expect(r.body.error.code).toBe('REVIEW_NOT_ALLOWED');
 		});
 
 		it('staff cannot write into a complaint that is already closed', async () => {

@@ -2,6 +2,8 @@ import { Controller, Get, HttpCode, Patch, Post, Put } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import {
 	authTokens,
+	deleteAccountBody,
+	type DeleteAccountBody,
 	meResponse,
 	otpRequestBody,
 	otpRequestResponse,
@@ -23,6 +25,7 @@ import { ClientIp, CurrentUser, UserAgent } from './decorators.js';
 import { OtpService } from './otp.service.js';
 import { Public } from './public.decorator.js';
 import { SessionService } from './session.service.js';
+import { AccountDeletionService } from './account-deletion.service.js';
 import { UsersService } from './users.service.js';
 
 @ApiTags('auth')
@@ -113,7 +116,21 @@ export class MeController {
 	constructor(
 		private readonly users: UsersService,
 		private readonly prisma: PrismaService,
+		private readonly deletion: AccountDeletionService,
 	) {}
+
+	@Post('delete')
+	@HttpCode(204)
+	@ApiContract({
+		summary: 'Delete my account (personal data removed; order records kept anonymously)',
+		body: deleteAccountBody,
+		errors: {
+			409: 'ACCOUNT_HAS_ACTIVE_ORDERS / SHOP_HAS_ACTIVE_ORDERS / SHOP_OWES_QAREEBGO / RIDER_ON_JOB / RIDER_HOLDS_CASH',
+		},
+	})
+	async remove(@CurrentUser() user: AuthUser, @ZBody(deleteAccountBody) _body: DeleteAccountBody) {
+		await this.deletion.delete(user.id);
+	}
 
 	@Get()
 	@ApiContract({ summary: 'My account, roles and what I can do', response: meResponse })

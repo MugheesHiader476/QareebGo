@@ -31,6 +31,7 @@ import type { z } from 'zod';
 import type { requestRiderBody } from '@qareebgo/shared';
 import type { AuthAdmin, AuthUser } from '../auth/auth-context.js';
 import { AppError } from '../common/app-error.js';
+import { RateLimitService } from '../common/rate-limit.service.js';
 import { encrypt, randomDigits } from '../common/crypto.js';
 import { InjectEnv } from '../config/config.module.js';
 import type { Env } from '../config/env.js';
@@ -97,6 +98,7 @@ export class DispatchService implements OnModuleInit {
 		private readonly outbox: OutboxService,
 		private readonly timers: TimersService,
 		private readonly settings: SettingsService,
+		private readonly rateLimit: RateLimitService,
 	) {}
 
 	onModuleInit(): void {
@@ -593,6 +595,8 @@ export class DispatchService implements OnModuleInit {
 
 	/** First accept wins (exactly one, under any number of parallel taps). */
 	async accept(user: AuthUser, deliveryId: string): Promise<void> {
+		// Stricter on accept-offer (13 §2): stops scripted "accept everything" bots.
+		await this.rateLimit.consume(`accept:${user.id}`, 30, 60);
 		const rider = await this.myRider(user);
 		if (rider.status !== 'ACTIVE')
 			throw AppError.forbidden('RIDER_NOT_ACTIVE', 'Your rider account is not active.');

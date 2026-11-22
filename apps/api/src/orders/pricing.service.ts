@@ -81,6 +81,7 @@ export class PricingService {
 
 		const problems = new Set<QuoteResponse['problems'][number]>();
 		if (shop.status !== 'ACTIVE') problems.add('SHOP_UNAVAILABLE');
+		if (shop.ownerUserId === buyerId) problems.add('OWN_SHOP');
 		const isOpenNow = isShopOpenAt({ isOpen: shop.isOpen, hours: shop.hours }, at);
 		if (!isOpenNow) problems.add('SHOP_CLOSED');
 

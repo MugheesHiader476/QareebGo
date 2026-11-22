@@ -20,8 +20,10 @@ which tells you which plan docs to read for the task and the rules to follow.
 
 ## Current state (update this section as milestones land)
 
-- **M0–M4 done (M4 pushed; owner's rider phone check pending a new dev build — D-071); M5 Money built** (tasks
-  5.1–5.6), waiting for the owner's check. Launch district: Jhang (D-046). Commission 5 %, plan delivery prices (D-059);
+- **M0–M5 done and pushed. M6 Hardening & launch in progress:** 6.1 security pass done (D-079,
+  `docs/security/review-2026-11.md`); 6.2–6.4 built but waiting on the owner's accounts (VPS, domain, Cloudflare,
+  managed DB/Redis, R2, SMS provider, Play Console — `docs/runbooks/launch-checklist.md`); 6.5 pilot not started.
+  Hosting = one VPS + Docker Compose behind a Cloudflare Tunnel (D-078). Owner's rider phone check still needs a new dev build (D-071). Launch district: Jhang (D-046). Commission 5 %, plan delivery prices (D-059);
   shops may deliver themselves (D-060). **Money model (D-074): buyers pay shops directly; the shop pays the rider in cash
   at pickup; cash a rider collects goes back to the shop (shop confirms); every Monday each shop gets a bill for
   QareebGo's commission + delivery cut, paid by Easypaisa/JazzCash and confirmed by the owner alone.** Open: QareebGo's
@@ -61,8 +63,10 @@ which tells you which plan docs to read for the task and the rules to follow.
     worker running (it checks and cleans each photo).
   - `packages/shared` (rules + Zod contracts), `packages/api-client` (typed client on the contracts),
     `packages/design-tokens`, `packages/brand`, `packages/config`.
-  - `apps/web` is only the old demo / design reference until task 3.2; task 6.4 turns it into the
-    Play-required legal pages. It is **not a product**.
+  - `apps/web` = the Play-required public pages only (Get the app, privacy, terms, delete account, support) in English
+    and Urdu; business details are placeholders in `apps/web/lib/site.ts`. It is **not a shop**.
+  - `infra/prod` + `infra/docker/*.Dockerfile` = production stack; `docs/runbooks/` = deploy, restore, incident,
+    rotate secrets, launch checklist; `docs/play/` = Data safety answers + store listing.
 - Request/response shapes live in `packages/shared/src/contracts` — change them there first, then API, then clients.
 - Commits must follow Conventional Commits (commitlint hook); staged files are auto-formatted and linted.
 - **Authorship (owner's rule):** Mughees Hiader is the sole developer. Never add `Co-Authored-By`, "Generated with"
@@ -109,7 +113,7 @@ pnpm --filter @qareebgo/api build && pnpm --filter @qareebgo/api start   # API o
 pnpm --filter @qareebgo/api worker             # background worker (after build)
 pnpm --filter @qareebgo/admin dev              # staff panel on http://127.0.0.1:3100
 pnpm --filter @qareebgo/mobile dev             # Expo — scan the QR code with Expo Go
-pnpm dev:web                                   # old demo / design reference
+pnpm dev:web                                   # public legal pages (Play policy links)
 ```
 
 Add dependencies to the package that uses them (`pnpm --filter @qareebgo/shared add x`), never to the root except

@@ -1,5 +1,6 @@
 # QareebGo continuous integration (roadmap task 0.6).
-# Runs on every push to main and every pull request. Deployment jobs come later (task 6.3).
+# Runs on every push to main and every pull request. On main the release images are built, scanned
+# with Trivy and pushed to GHCR (task 6.3); deployment itself is manual (docs/runbooks/deploy.md).
 name: CI
 
 on:
@@ -83,3 +84,51 @@ jobs:
       - name: Stop services
         if: always()
         run: docker compose -f infra/docker/docker-compose.dev.yml down -v
+
+  images:
+    name: Images (${{ matrix.name }}) — build, scan, push
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: api
+            args: -f infra/docker/api.Dockerfile --target runtime
+          - name: admin
+            args: -f infra/docker/next.Dockerfile --build-arg APP=admin --build-arg PORT=3100
+          - name: web
+            args: -f infra/docker/next.Dockerfile --build-arg APP=web --build-arg PORT=3000
+          - name: backup
+            args: -f infra/docker/backup.Dockerfile
+    env:
+      IMAGE: ghcr.io/${{ github.repository_owner }}/qareebgo-${{ matrix.name }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Build
+        run: |
+          IMAGE=$(echo "$IMAGE" | tr '[:upper:]' '[:lower:]')
+          echo "IMAGE=$IMAGE" >> "$GITHUB_ENV"
+          docker build ${{ matrix.args }} -t "$IMAGE:${{ github.sha }}" .
+
+      # Fails on fixable HIGH/CRITICAL vulnerabilities in the OS or the app's packages.
+      - name: Trivy scan
+        run: |
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:0.58.1 \
+            image --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 \
+            --no-progress "$IMAGE:${{ github.sha }}"
+
+      - name: Push to GHCR (main only)
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo "$GH_TOKEN" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          docker tag "$IMAGE:${{ github.sha }}" "$IMAGE:main"
+          docker push "$IMAGE:${{ github.sha }}"
+          docker push "$IMAGE:main"

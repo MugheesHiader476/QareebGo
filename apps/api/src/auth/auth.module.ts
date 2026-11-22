@@ -3,6 +3,7 @@ import { APP_GUARD } from '@nestjs/core';
 import { AppVersionMiddleware } from './app-version.middleware.js';
 import { AuthController, MeController } from './auth.controller.js';
 import { AuthGuard } from './auth.guard.js';
+import { AccountDeletionService } from './account-deletion.service.js';
 import { AuthService } from './auth.service.js';
 import { OtpService } from './otp.service.js';
 import { SessionService } from './session.service.js';
@@ -17,6 +18,7 @@ import { UsersService } from './users.service.js';
 		SessionService,
 		UsersService,
 		AuthService,
+		AccountDeletionService,
 		// Every route requires a login unless marked @Public().
 		{ provide: APP_GUARD, useClass: AuthGuard },
 	],

@@ -6,10 +6,21 @@ import { Redirect, router, Tabs } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { api, APP_VERSION, clearLocalData } from '@/api';
-import { useLang } from '@/i18n';
+import { errorMessage, useLang } from '@/i18n';
 import { useSession, type Mode } from '@/state/session';
 import { colors, radius, space, touch, typeStyle } from '@/theme';
-import { AppText, BottomSheet, Button, Card, Chip, Header, Screen, type IconName } from './ui';
+import {
+	AppText,
+	BottomSheet,
+	Button,
+	Card,
+	Chip,
+	Header,
+	Notice,
+	Screen,
+	TextField,
+	type IconName,
+} from './ui';
 
 export const MODE_COLOR: Record<Mode, string> = {
 	buyer: colors.mode.buyer,
@@ -104,7 +115,9 @@ export function AccountScreen({ mode }: { mode: Mode }) {
 	const setMode = useSession((s) => s.setMode);
 	const signedOut = useSession((s) => s.signedOut);
 	const queryClient = useQueryClient();
-	const [sheet, setSheet] = useState<'shop' | 'rider' | null>(null);
+	const [sheet, setSheet] = useState<'shop' | 'rider' | 'delete' | null>(null);
+	const [typed, setTyped] = useState('');
+	const [deleteError, setDeleteError] = useState<string | null>(null);
 	const [busy, setBusy] = useState(false);
 
 	const changeLang = async (next: Lang) => {
@@ -130,6 +143,21 @@ export function AccountScreen({ mode }: { mode: Mode }) {
 		await clearLocalData();
 		await signedOut();
 		router.replace('/');
+	};
+
+	const deleteAccount = async () => {
+		setBusy(true);
+		setDeleteError(null);
+		try {
+			await api.me.deleteAccount();
+			await clearLocalData();
+			await signedOut();
+			router.replace('/');
+		} catch (e) {
+			setDeleteError(errorMessage(t, e));
+		} finally {
+			setBusy(false);
+		}
 	};
 
 	return (
@@ -199,12 +227,45 @@ export function AccountScreen({ mode }: { mode: Mode }) {
 				onPress={() => void logout()}
 				testID="logout"
 			/>
+			<Button
+				testID="delete-account"
+				kind="ghost"
+				icon="trash"
+				title={t('account.deleteAccount')}
+				onPress={() => {
+					setTyped('');
+					setDeleteError(null);
+					setSheet('delete');
+				}}
+			/>
 			<AppText variant="small" center color={colors.ink.muted}>
 				{t('account.version', { version: APP_VERSION })}
 			</AppText>
 
 			<BottomSheet
-				visible={sheet !== null}
+				visible={sheet === 'delete'}
+				onClose={() => setSheet(null)}
+				title={t('account.deleteTitle')}>
+				<AppText color={colors.ink.muted}>{t('account.deleteBody')}</AppText>
+				<TextField
+					label={t('account.deleteType')}
+					value={typed}
+					onChangeText={setTyped}
+					autoCapitalize="characters"
+				/>
+				{deleteError ? <Notice tone="problem">{deleteError}</Notice> : null}
+				<Button
+					kind="danger"
+					icon="trash"
+					title={t('account.deleteConfirm')}
+					disabled={typed.trim().toUpperCase() !== 'DELETE'}
+					loading={busy}
+					onPress={() => void deleteAccount()}
+				/>
+			</BottomSheet>
+
+			<BottomSheet
+				visible={sheet === 'shop' || sheet === 'rider'}
 				onClose={() => setSheet(null)}
 				title={t(sheet === 'shop' ? 'account.openShop' : 'account.becomeRider')}>
 				<AppText color={colors.ink.muted}>

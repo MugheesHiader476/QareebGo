@@ -15,7 +15,9 @@ import {
 	shopListQuery,
 } from '@qareebgo/shared';
 import { z } from 'zod';
+import { ClientIp } from '../auth/decorators.js';
 import { Public } from '../auth/public.decorator.js';
+import { RateLimitService } from '../common/rate-limit.service.js';
 import { CatalogModule } from '../catalog/catalog.module.js';
 import { ApiContract, ZParam, ZQuery } from '../common/zod.js';
 import { GeoModule } from '../geo/geo.module.js';
@@ -24,7 +26,10 @@ import { BrowseService } from './browse.service.js';
 @ApiTags('browse')
 @Controller()
 export class BrowseController {
-	constructor(private readonly browse: BrowseService) {}
+	constructor(
+		private readonly browse: BrowseService,
+		private readonly rateLimit: RateLimitService,
+	) {}
 
 	@Public()
 	@Get('home')
@@ -67,7 +72,12 @@ export class BrowseController {
 		query: productListQuery,
 		response: productListPage,
 	})
-	products(@ZQuery(productListQuery) q: z.output<typeof productListQuery>) {
+	async products(
+		@ZQuery(productListQuery) q: z.output<typeof productListQuery>,
+		@ClientIp() ip: string,
+	) {
+		// Text search is the expensive path: limit per IP (13 §2 "stricter on search").
+		if (q.q) await this.rateLimit.consume(`search:ip:${ip}`, 120, 60);
 		return this.browse.products(q);
 	}
 
@@ -90,7 +100,11 @@ export class BrowseController {
 		query: searchSuggestQuery,
 		response: searchSuggestResponse,
 	})
-	suggest(@ZQuery(searchSuggestQuery) q: z.output<typeof searchSuggestQuery>) {
+	async suggest(
+		@ZQuery(searchSuggestQuery) q: z.output<typeof searchSuggestQuery>,
+		@ClientIp() ip: string,
+	) {
+		await this.rateLimit.consume(`search:ip:${ip}`, 120, 60);
 		return this.browse.suggest(q, q.q);
 	}
 }

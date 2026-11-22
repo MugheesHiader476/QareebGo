@@ -22,7 +22,10 @@ export class MaintenanceService {
 		const dropped: string[] = [];
 		for (const { name } of parts) {
 			if (name < cutoffName) {
-				// Name comes from the catalogue and matches a strict pattern above.
+				// Identifiers cannot be bound as parameters. The name comes from the catalogue and is
+				// re-checked against the strict pattern right here, so nothing else can reach the SQL.
+				if (!/^location_pings_[0-9]{8}$/.test(name)) continue;
+				// eslint-disable-next-line no-restricted-properties -- vetted identifier, see above
 				await this.prisma.$executeRawUnsafe(`DROP TABLE IF EXISTS "${name}"`);
 				dropped.push(name);
 			}

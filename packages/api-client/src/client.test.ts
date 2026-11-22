@@ -846,6 +846,7 @@ describe('api client: every M5 money & after-sales call uses the right method an
 		string,
 	][] = [
 		['money.overview', (a) => a.money.overview(), 'GET', '/shop/money'],
+		['me.deleteAccount', (a) => a.me.deleteAccount(), 'POST', '/me/delete'],
 		['money.bill', (a) => a.money.bill(id), 'GET', `/shop/bills/${id}`],
 		[
 			'money.payBill',

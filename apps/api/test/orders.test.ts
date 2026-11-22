@@ -375,6 +375,32 @@ describe('orders', () => {
 			await expectNotYours(t, 'post', `/v1/shop/orders/${o.id}/accept`, intruder.accessToken, {
 				prepMinutes: 10,
 			});
+			// Every other shop action and the money/complaint routes on the same order (6.1 IDOR review).
+			const shopActions: [string, object | undefined][] = [
+				['reject', { reasonCode: 'OUT_OF_STOCK' }],
+				['ready', undefined],
+				['cancel', { reasonCode: 'OUT_OF_STOCK' }],
+				['self-deliver', undefined],
+				['delivered', { code: '1234' }],
+				['failed', { reasonCode: 'OTHER' }],
+				['returned', undefined],
+				['dispatch/retry', { bumpPaisa: 0 }],
+				['dispatch/cancel', undefined],
+				['rider-cash', undefined],
+			];
+			for (const [action, body] of shopActions)
+				await expectNotYours(
+					t,
+					'post',
+					`/v1/shop/orders/${o.id}/${action}`,
+					intruder.accessToken,
+					body,
+				);
+			await expectNotYours(t, 'get', `/v1/orders/${o.id}/after-sales`, intruder.accessToken);
+			await expectNotYours(t, 'post', `/v1/orders/${o.id}/tickets`, intruder.accessToken, {
+				category: 'OTHER',
+				message: 'not my order at all',
+			});
 			expect(
 				(await request(t.http).get('/v1/orders').set(intruder.auth).expect(200)).body.items,
 			).toEqual([]);

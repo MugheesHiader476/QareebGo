@@ -4,19 +4,23 @@
  * riders who are not approved yet.
  */
 import { formatPKR } from '@qareebgo/shared';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { randomUUID } from 'expo-crypto';
 import { router } from 'expo-router';
+import { useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { api } from '@/api';
 import { ModeBadge } from '@/components/mode';
-import { AppText, Button, Card, Header, Notice, Screen } from '@/components/ui';
+import { AppText, BottomSheet, Button, Card, Header, Notice, Screen } from '@/components/ui';
 import { errorMessage, useLang } from '@/i18n';
 import { ensureLocationPermission, sendCurrentPosition, stopTracking } from '@/rider/location';
 import { km, useDismissedOffers } from '@/rider/offer-alarm';
 import { RIDER_KEYS } from '@/rider/queries';
 import { useRider } from '@/rider/use-rider';
 import { colors, radius, space } from '@/theme';
+
+const DISCLOSURE_KEY = 'qg.rider.locationDisclosure';
 
 export default function JobsScreen() {
 	const { t } = useLang();
@@ -32,6 +36,13 @@ export default function JobsScreen() {
 		refetchInterval: 15_000,
 	});
 	const dismiss = useDismissedOffers((s) => s.dismiss);
+	// Google Play "prominent disclosure": explain location sharing before the first time online.
+	const [disclosure, setDisclosure] = useState(false);
+	const goOnline = async () => {
+		const seen = await AsyncStorage.getItem(DISCLOSURE_KEY).catch(() => null);
+		if (seen === '1') toggle.mutate(true);
+		else setDisclosure(true);
+	};
 
 	const toggle = useMutation({
 		mutationFn: async (next: boolean) => {
@@ -125,7 +136,7 @@ export default function JobsScreen() {
 								icon={online ? 'pause-circle' : 'radio'}
 								title={online ? t('rider.goOffline') : t('rider.goOnline')}
 								loading={toggle.isPending}
-								onPress={() => toggle.mutate(!online)}
+								onPress={() => (online ? toggle.mutate(false) : void goOnline())}
 							/>
 						) : (
 							<Button
@@ -208,6 +219,23 @@ export default function JobsScreen() {
 					) : null}
 				</>
 			) : null}
+			<BottomSheet
+				visible={disclosure}
+				onClose={() => setDisclosure(false)}
+				title={t('rider.disclosureTitle')}>
+				<AppText>{t('rider.disclosureBody')}</AppText>
+				<Button
+					testID="disclosure-accept"
+					icon="location"
+					title={t('rider.disclosureAccept')}
+					onPress={() => {
+						setDisclosure(false);
+						void AsyncStorage.setItem(DISCLOSURE_KEY, '1').catch(() => undefined);
+						toggle.mutate(true);
+					}}
+				/>
+				<Button kind="secondary" title={t('common.cancel')} onPress={() => setDisclosure(false)} />
+			</BottomSheet>
 		</Screen>
 	);
 }

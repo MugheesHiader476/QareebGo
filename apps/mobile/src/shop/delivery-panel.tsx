@@ -16,6 +16,7 @@ import { useState } from 'react';
 import { Linking, StyleSheet, View } from 'react-native';
 import { api } from '@/api';
 import { LiveMap } from '@/components/map';
+import { NoScreenshots } from '@/components/no-screenshots';
 import { AppText, BottomSheet, Button, Card, Chip, Notice, Stepper } from '@/components/ui';
 import { errorMessage, useLang } from '@/i18n';
 import { colors, radius, space } from '@/theme';
@@ -260,6 +261,7 @@ export function DeliveryPanel({
 function CodeBox({ label, code, help }: { label: string; code: string; help: string }) {
 	return (
 		<View style={styles.code}>
+			<NoScreenshots tag="shop-code" />
 			<AppText variant="label" center>
 				{label}
 			</AppText>

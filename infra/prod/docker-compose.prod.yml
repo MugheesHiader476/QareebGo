@@ -1,0 +1,74 @@
+# QareebGo production on a budget VPS (task 6.3; owner decision D-078).
+#   Cloudflare (DNS, TLS, WAF, rate limits) → Cloudflare Tunnel (no open ports) → these containers.
+#   PostgreSQL + Redis are MANAGED services from the hosting provider (not containers here).
+#   Files: Cloudflare R2. Images are built by CI and pulled from GitHub Container Registry.
+#
+# Run on the server (see docs/runbooks/deploy.md):
+#   docker compose -f docker-compose.prod.yml --env-file .env.prod pull
+#   docker compose -f docker-compose.prod.yml --env-file .env.prod run --rm migrate
+#   docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --remove-orphans
+name: qareebgo
+
+x-api: &api
+  image: ghcr.io/mugheeshiader476/qareebgo-api:${RELEASE:?set RELEASE to the image tag}
+  env_file: [api.env]
+  restart: unless-stopped
+  read_only: true
+  tmpfs: [/tmp]
+  security_opt: ['no-new-privileges:true']
+  logging: { driver: json-file, options: { max-size: '20m', max-file: '5' } }
+
+services:
+  api-1:
+    <<: *api
+    command: ['node', 'dist/src/main.js']
+  api-2:
+    <<: *api
+    command: ['node', 'dist/src/main.js']
+  worker:
+    <<: *api
+    command: ['node', 'dist/src/worker.js']
+    healthcheck: { disable: true }
+
+  # One-off per release: `docker compose run --rm migrate`.
+  migrate:
+    image: ghcr.io/mugheeshiader476/qareebgo-api:${RELEASE:?set RELEASE}
+    command: ['node_modules/.bin/prisma', 'migrate', 'deploy']
+    env_file: [api.env]
+    profiles: [release]
+    restart: 'no'
+
+  admin:
+    image: ghcr.io/mugheeshiader476/qareebgo-admin:${RELEASE:?set RELEASE}
+    env_file: [admin.env]
+    restart: unless-stopped
+    read_only: true
+    tmpfs: [/tmp]
+    security_opt: ['no-new-privileges:true']
+
+  web:
+    image: ghcr.io/mugheeshiader476/qareebgo-web:${RELEASE:?set RELEASE}
+    environment: { PORT: '3000' }
+    restart: unless-stopped
+    read_only: true
+    tmpfs: [/tmp]
+    security_opt: ['no-new-privileges:true']
+
+  # Cloudflare Tunnel: routes api./admin./www. hostnames to the services above (see tunnel.yml).
+  # Two API containers: the tunnel spreads requests over both (load balancing in config).
+  cloudflared:
+    image: cloudflare/cloudflared:2025.2.0
+    command: ['tunnel', '--no-autoupdate', '--config', '/etc/cloudflared/tunnel.yml', 'run']
+    volumes:
+      [
+        './tunnel.yml:/etc/cloudflared/tunnel.yml:ro',
+        './tunnel-credentials.json:/etc/cloudflared/creds.json:ro',
+      ]
+    restart: unless-stopped
+    depends_on: [api-1, api-2, admin, web]
+
+  # Nightly encrypted database copy to a DIFFERENT provider (14 §9).
+  backup:
+    image: ghcr.io/mugheeshiader476/qareebgo-backup:${RELEASE:?set RELEASE}
+    env_file: [backup.env]
+    restart: unless-stopped

@@ -40,6 +40,8 @@ export const QUOTE_PROBLEMS = [
 	'ITEMS_UNAVAILABLE',
 	'ORDER_TOO_LARGE',
 	'NEW_BUYER_LIMIT',
+	/** A shop owner cannot order from their own shop (fake volume, self-ratings — 13 §2). */
+	'OWN_SHOP',
 ] as const;
 export const QuoteProblem = z.enum(QUOTE_PROBLEMS);
 
