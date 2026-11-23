@@ -23,6 +23,7 @@ process.env.DEV_FIXED_OTP = '123456';
 // Never reach real services from tests, whatever the developer's .env says (e.g. PUSH_PROVIDER=fcm).
 process.env.PUSH_PROVIDER = 'console';
 process.env.SMS_PROVIDER = 'console';
+process.env.DEV_ANY_LOCATION = 'false'; // service-area tests need the real boundary
 // Test phones get the fixed code: 0300 0000001-2 and 0300 1110001-9.
 process.env.DEV_OTP_ALLOWLIST = [
 	'+923000000001',

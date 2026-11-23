@@ -68,6 +68,8 @@ const envSchema = z
 			.optional()
 			.or(z.literal('').transform(() => undefined)),
 		DEV_OTP_ALLOWLIST: csv,
+		/** DEV ONLY: any map point counts as inside the launch district (test from anywhere). */
+		DEV_ANY_LOCATION: bool.default(false),
 
 		DATA_ENCRYPTION_KEY: z.string().min(1),
 		CNIC_HMAC_SECRET: z.string().min(32),
@@ -121,6 +123,13 @@ const envSchema = z
 			ctx.addIssue({
 				code: 'custom',
 				path: ['DEV_FIXED_OTP'],
+				message: 'must not be set in production',
+			});
+		}
+		if (env.DEV_ANY_LOCATION) {
+			ctx.addIssue({
+				code: 'custom',
+				path: ['DEV_ANY_LOCATION'],
 				message: 'must not be set in production',
 			});
 		}

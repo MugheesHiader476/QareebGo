@@ -48,6 +48,7 @@ describe('parseEnv', () => {
 	it('blocks development shortcuts and placeholder secrets in production', () => {
 		const prod = { ...base, NODE_ENV: 'production', SMS_PROVIDER: 'console' };
 		expect(() => parseEnv({ ...prod, DEV_FIXED_OTP: '123456' })).toThrow(/DEV_FIXED_OTP/);
+		expect(() => parseEnv({ ...prod, DEV_ANY_LOCATION: 'true' })).toThrow(/DEV_ANY_LOCATION/);
 		expect(() =>
 			parseEnv({ ...prod, OTP_HMAC_SECRET: 'replace-me-with-32-random-bytes-xxxx' }),
 		).toThrow(/OTP_HMAC_SECRET/);

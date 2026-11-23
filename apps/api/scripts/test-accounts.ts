@@ -1,0 +1,154 @@
+/**
+ * DEVELOPMENT ONLY: creates (or refreshes) three ready test accounts at one place so the owner can
+ * try every part of the app on his phone without the sign-up/verification steps:
+ *   Buyer       0300 0000001  — with a saved delivery address
+ *   Shop owner  0300 0000002  — shop ACTIVE and open, delivers 20 km, 8 products in stock
+ *   Rider       0300 0000003  — rider ACTIVE (bike), ready to go online
+ *   pnpm --filter @qareebgo/api accounts:test -- --lat 33.68 --lng 73.04
+ * Log in with the fixed dev code (DEV_FIXED_OTP) — the numbers must be in DEV_OTP_ALLOWLIST.
+ * Pair with DEV_ANY_LOCATION=true so any place counts as inside the launch area.
+ * Refuses to run in production.
+ */
+import { PrismaPg } from '@prisma/adapter-pg';
+import { PrismaClient } from '../src/generated/prisma/client.js';
+
+if (process.env.NODE_ENV === 'production') {
+	console.error('Refusing to run: this script is for development only.');
+	process.exit(1);
+}
+
+const argv = process.argv.slice(2).filter((a) => a !== '--');
+const arg = (name: string) => {
+	const i = argv.indexOf(`--${name}`);
+	return i >= 0 ? argv[i + 1] : undefined;
+};
+
+const PHONES = { buyer: '+923000000001', shop: '+923000000002', rider: '+923000000003' } as const;
+
+const prisma = new PrismaClient({
+	adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL as string }),
+});
+
+async function user(phoneE164: string, fullName: string, role: 'SHOP_OWNER' | 'RIDER' | null) {
+	const u = await prisma.user.upsert({
+		where: { phoneE164 },
+		create: { phoneE164, fullName },
+		update: { fullName, status: 'ACTIVE' },
+	});
+	const roles = ['BUYER', ...(role ? [role] : [])] as const;
+	for (const r of roles)
+		await prisma.userRole.upsert({
+			where: { userId_role: { userId: u.id, role: r } },
+			create: { userId: u.id, role: r },
+			update: {},
+		});
+	return u;
+}
+
+try {
+	const district = await prisma.district.findFirst({
+		where: { isLive: true },
+		orderBy: { nameEn: 'asc' },
+	});
+	if (!district) throw new Error('No live district — run: pnpm --filter @qareebgo/api db:seed');
+	const lat = Number(arg('lat') ?? district.centerLat);
+	const lng = Number(arg('lng') ?? district.centerLng);
+	if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180)
+		throw new Error('Usage: accounts:test -- --lat <latitude> --lng <longitude>');
+
+	// Buyer: saved address ~500 m from the shop.
+	const buyer = await user(PHONES.buyer, 'Test Buyer', null);
+	const point = { lat: lat + 0.0045, lng };
+	const address = await prisma.address.findFirst({ where: { userId: buyer.id, deletedAt: null } });
+	if (address)
+		await prisma.address.update({
+			where: { id: address.id },
+			data: { ...point, districtId: district.id, isDefault: true },
+		});
+	else
+		await prisma.address.create({
+			data: {
+				userId: buyer.id,
+				districtId: district.id,
+				landmarkText: 'Test house, near the main road',
+				areaName: 'Test area',
+				label: 'Home',
+				isDefault: true,
+				...point,
+			},
+		});
+
+	// Shop owner: an open, verified shop with products.
+	const owner = await user(PHONES.shop, 'Test Shop Owner', 'SHOP_OWNER');
+	const shopData = {
+		districtId: district.id,
+		name: 'Test Kiryana Store',
+		nameUr: 'ٹیسٹ کریانہ اسٹور',
+		shopType: 'Grocery',
+		lat,
+		lng,
+		landmarkText: 'Main bazaar (test shop)',
+		phonePublic: PHONES.shop,
+		status: 'ACTIVE' as const,
+		isOpen: true,
+		deliveryMode: 'BOTH' as const,
+		maxDeliveryKm: 20,
+	};
+	const shop = await prisma.shop.upsert({
+		where: { ownerUserId: owner.id },
+		create: { ownerUserId: owner.id, slug: `test-kiryana-${owner.id.slice(-6)}`, ...shopData },
+		update: shopData,
+	});
+	if ((await prisma.product.count({ where: { shopId: shop.id } })) === 0) {
+		const categories = await prisma.category.findMany({
+			where: { level: 3, isActive: true, isRestricted: false, path: { startsWith: 'grocery.' } },
+			orderBy: { path: 'asc' },
+			take: 8,
+		});
+		for (const [i, c] of categories.entries())
+			await prisma.product.create({
+				data: {
+					shopId: shop.id,
+					districtId: district.id,
+					categoryId: c.id,
+					name: c.nameEn,
+					nameUr: c.nameUr,
+					pricePaisa: BigInt((150 + i * 120) * 100),
+					stockMode: 'TOGGLE',
+					inStock: true,
+					status: 'ACTIVE',
+				},
+			});
+	}
+
+	// Rider: verified, offline until he taps "Go online".
+	const riderUser = await user(PHONES.rider, 'Test Rider', 'RIDER');
+	const riderData = {
+		districtId: district.id,
+		vehicleClass: 'BIKE' as const,
+		vehicleNumber: 'TEST-001',
+		status: 'ACTIVE' as const,
+	};
+	await prisma.riderProfile.upsert({
+		where: { userId: riderUser.id },
+		create: { userId: riderUser.id, ...riderData },
+		update: riderData,
+	});
+
+	const allow = (process.env.DEV_OTP_ALLOWLIST ?? '').split(',').map((s) => s.trim());
+	const missing = Object.values(PHONES).filter((p) => !allow.includes(p));
+	console.log(`Ready at ${lat.toFixed(5)}, ${lng.toFixed(5)} (district: ${district.nameEn})`);
+	console.log('  Buyer       03000000001');
+	console.log('  Shop owner  03000000002  — shop "Test Kiryana Store", open, 8 products');
+	console.log('  Rider       03000000003  — verified, tap "Go online" in Jobs');
+	console.log(
+		missing.length
+			? `Add to DEV_OTP_ALLOWLIST in apps/api/.env, then restart the API: ${missing.join(',')}`
+			: 'Log in with the fixed code from DEV_FIXED_OTP.',
+	);
+} catch (e) {
+	console.error(e instanceof Error ? e.message : e);
+	process.exitCode = 1;
+} finally {
+	await prisma.$disconnect();
+}

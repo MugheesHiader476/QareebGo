@@ -1,5 +1,7 @@
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { ENV } from '../src/config/config.module.js';
+import type { Env } from '../src/config/env.js';
 import { createTestApp, type TestApp } from './helpers/app.js';
 import { expectNotYours, loginAs } from './helpers/cross-tenant.js';
 import { createDistrict, resetDatabase } from './helpers/db.js';
@@ -69,6 +71,21 @@ describe('districts, service areas and saved addresses', () => {
 		});
 		const meRes = await request(t.http).get('/v1/me').set(me.auth).expect(200);
 		expect(meRes.body.defaultAddressId).toBe(res.body.id);
+	});
+
+	it('DEV_ANY_LOCATION (development only) treats any point as inside the launch area', async () => {
+		const env = t.app.get<Env>(ENV);
+		env.DEV_ANY_LOCATION = true;
+		try {
+			const far = await request(t.http).get('/v1/geo/resolve').query(OUTSIDE).expect(200);
+			expect(far.body).toMatchObject({
+				inServiceArea: true,
+				district: { nameEn: 'Test District' },
+			});
+			await save({ landmarkText: 'My test house', ...OUTSIDE }).expect(201);
+		} finally {
+			env.DEV_ANY_LOCATION = false;
+		}
 	});
 
 	it('refuses addresses outside the service area and missing landmarks', async () => {

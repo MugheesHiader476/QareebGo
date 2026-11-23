@@ -23,7 +23,9 @@
 		"keys:generate": "tsx scripts/generate-dev-keys.ts",
 		"openapi": "tsx --env-file-if-exists=.env scripts/export-openapi.ts",
 		"categories:export": "tsx --env-file-if-exists=.env scripts/export-categories.ts",
-		"area:add-test": "tsx --env-file-if-exists=.env scripts/add-test-area.ts"
+		"area:add-test": "tsx --env-file-if-exists=.env scripts/add-test-area.ts",
+		"admin:code": "tsx --env-file-if-exists=.env scripts/admin-code.ts",
+		"accounts:test": "tsx --env-file-if-exists=.env scripts/test-accounts.ts"
 	},
 	"dependencies": {
 		"@anthropic-ai/sdk": "1.5.0",

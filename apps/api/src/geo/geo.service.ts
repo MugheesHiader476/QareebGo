@@ -15,6 +15,8 @@ import type { z } from 'zod';
 import type { AuthUser } from '../auth/auth-context.js';
 import { foundOr404, ownedBy } from '../auth/ownership.js';
 import { AppError } from '../common/app-error.js';
+import { InjectEnv } from '../config/config.module.js';
+import type { Env } from '../config/env.js';
 import { type Db, PrismaService } from '../prisma/prisma.service.js';
 
 type AddressRow = {
@@ -48,7 +50,10 @@ const withDistrict = { district: { select: { nameEn: true, nameUr: true } } } as
 
 @Injectable()
 export class GeoService {
-	constructor(private readonly prisma: PrismaService) {}
+	constructor(
+		private readonly prisma: PrismaService,
+		@InjectEnv() private readonly env: Env,
+	) {}
 
 	async liveDistricts(): Promise<DistrictView[]> {
 		const rows = await this.prisma.district.findMany({
@@ -85,7 +90,7 @@ export class GeoService {
 			  AND ST_Covers(sa.boundary, ST_SetSRID(ST_MakePoint(${lng}, ${lat}), 4326)::geography)
 			ORDER BY ST_Area(sa.boundary) ASC
 			LIMIT 1`;
-		const row = rows[0];
+		const row = rows[0] ?? (await this.devAnywhere(db));
 		if (!row) return { inServiceArea: false, district: null, serviceArea: null };
 		return {
 			inServiceArea: true,
@@ -197,6 +202,33 @@ export class GeoService {
 				if (next) await tx.address.update({ where: { id: next.id }, data: { isDefault: true } });
 			}
 		});
+	}
+
+	/**
+	 * DEV ONLY (DEV_ANY_LOCATION=true, refused in production by env validation): a point outside
+	 * every service area is treated as inside the largest live one, so the owner can test from
+	 * anywhere. Distances (delivery range, rider radius, 200 m drop check) still use the real points.
+	 */
+	private async devAnywhere(db: Db) {
+		if (!this.env.DEV_ANY_LOCATION || this.env.NODE_ENV === 'production') return undefined;
+		const rows = await db.$queryRaw<
+			{
+				area_id: string;
+				area_name: string;
+				area_name_ur: string | null;
+				district_id: string;
+				name_en: string;
+				name_ur: string;
+			}[]
+		>`
+			SELECT sa.id AS area_id, sa.name AS area_name, sa.name_ur AS area_name_ur,
+			       d.id AS district_id, d.name_en, d.name_ur
+			FROM service_areas sa
+			JOIN districts d ON d.id = sa.district_id
+			WHERE sa.is_active AND d.is_live
+			ORDER BY ST_Area(sa.boundary) DESC
+			LIMIT 1`;
+		return rows[0];
 	}
 
 	private async districtForPoint(lat: number, lng: number): Promise<string> {
