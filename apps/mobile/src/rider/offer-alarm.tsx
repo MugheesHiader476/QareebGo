@@ -123,7 +123,7 @@ export function OfferAlarm() {
 					{t('rider.newJob')}
 				</AppText>
 				<View style={styles.card}>
-					<AppText variant="title" center color={colors.mode.rider}>
+					<AppText variant="title" center color={colors.brand[600]}>
 						{t('rider.offerFee', { fee: formatPKR(offer.riderFeePaisa) })}
 					</AppText>
 					<AppText center weight="semibold">
@@ -179,7 +179,7 @@ export function OfferAlarm() {
 const styles = StyleSheet.create({
 	wrap: {
 		flex: 1,
-		backgroundColor: colors.mode.rider,
+		backgroundColor: colors.brand[600],
 		justifyContent: 'center',
 		padding: space[6],
 		gap: space[4],

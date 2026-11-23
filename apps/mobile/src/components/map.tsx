@@ -49,11 +49,11 @@ var map=L.map('m',{zoomControl:false,attributionControl:true});
 L.tileLayer(D.tiles,{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map);
 function dot(c,s){return L.divIcon({className:'',html:'<div class="dot" style="width:'+s+'px;height:'+s+'px;background:'+c+'"></div>',iconSize:[s,s],iconAnchor:[s/2,s/2]});}
 var pts=[];
-if(D.shop){L.marker([D.shop.lat,D.shop.lng],{icon:dot('${colors.mode.shop}',18)}).addTo(map).bindTooltip(D.labels.shop);pts.push([D.shop.lat,D.shop.lng]);}
+if(D.shop){L.marker([D.shop.lat,D.shop.lng],{icon:dot('${colors.brand[600]}',18)}).addTo(map).bindTooltip(D.labels.shop);pts.push([D.shop.lat,D.shop.lng]);}
 if(D.drop){L.marker([D.drop.lat,D.drop.lng],{icon:dot('${colors.brand[600]}',18)}).addTo(map).bindTooltip(D.labels.drop);pts.push([D.drop.lat,D.drop.lng]);}
 var rider=null;
 function fit(){var all=pts.slice();if(rider)all.push(rider.getLatLng());if(all.length>1)map.fitBounds(all,{padding:[36,36],maxZoom:17});else if(all.length)map.setView(all[0],16);}
-function onMsg(e){try{var p=JSON.parse(e.data);if(!rider){rider=L.marker([p.lat,p.lng],{icon:dot('${colors.mode.rider}',22)}).addTo(map).bindTooltip(D.labels.rider);fit();}else{rider.setLatLng([p.lat,p.lng]);}}catch(x){}}
+function onMsg(e){try{var p=JSON.parse(e.data);if(!rider){rider=L.marker([p.lat,p.lng],{icon:dot('${colors.brand[600]}',22)}).addTo(map).bindTooltip(D.labels.rider);fit();}else{rider.setLatLng([p.lat,p.lng]);}}catch(x){}}
 document.addEventListener('message',onMsg);window.addEventListener('message',onMsg);
 fit();
 </script></body></html>`;

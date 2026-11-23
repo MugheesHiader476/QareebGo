@@ -13,18 +13,23 @@ import {
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { ActivityIndicator, Linking, StyleSheet, View } from 'react-native';
 import { api } from '@/api';
-import { CallButton, MoneyRow, StatusPill, Timeline } from '@/components/market';
+import { MoneyRow, StatusPill, Timeline } from '@/components/market';
 import {
 	AppText,
+	Avatar,
 	BottomSheet,
 	Button,
 	Card,
 	Chip,
+	Divider,
 	Header,
+	IconButton,
 	Notice,
 	Screen,
+	Skeleton,
 	TextField,
 } from '@/components/ui';
 import { errorMessage, useLang } from '@/i18n';
@@ -114,78 +119,127 @@ export default function ShopOrderScreen() {
 	return (
 		<Screen>
 			<Header
-				title={o ? o.orderNo : ''}
+				title={o ? `#${o.orderNo}` : ''}
 				onBack={() => (router.canGoBack() ? router.back() : router.replace('/shop/orders'))}
 			/>
-			{order.isPending ? <ActivityIndicator color={colors.brand[600]} /> : null}
+			{order.isPending ? <Skeleton rows={3} height={110} /> : null}
 			{order.isError ? <Notice tone="problem">{errorMessage(t, order.error)}</Notice> : null}
 			{act.isError && sheet === null ? (
 				<Notice tone="problem">{errorMessage(t, act.error)}</Notice>
 			) : null}
 			{o ? (
 				<>
-					<StatusPill status={o.status} />
-					{left !== null && o.status === 'PLACED' ? (
-						<AppText variant="heading" color={colors.status.problem.fg}>
-							{t('shopOrders.respondIn', { time: mmss(left) })}
-						</AppText>
-					) : null}
+					<Card style={styles.statusCard}>
+						<View style={styles.row}>
+							<AppText variant="heading" color={colors.ink.strong} style={styles.flex}>
+								{t(`status.${o.status}`)}
+							</AppText>
+							<StatusPill status={o.status} />
+						</View>
+						{left !== null && o.status === 'PLACED' ? (
+							<View style={styles.countdown}>
+								<Ionicons name="timer-outline" size={22} color={colors.status.pending.fg} />
+								<AppText variant="heading" color={colors.status.pending.fg}>
+									{t('shopOrders.respondIn', { time: mmss(left) })}
+								</AppText>
+							</View>
+						) : null}
+						{can('accept') || can('reject') ? (
+							<View style={styles.decision}>
+								{can('reject') ? (
+									<View style={styles.flex}>
+										<Button
+											kind="danger"
+											icon="close"
+											title={t('shopOrders.reject')}
+											disabled={busy}
+											onPress={() => openSheet('reject')}
+										/>
+									</View>
+								) : null}
+								{can('accept') ? (
+									<View style={styles.accept}>
+										<Button
+											testID="accept"
+											icon="checkmark"
+											title={t('shopOrders.accept')}
+											disabled={busy}
+											onPress={() => openSheet('accept')}
+										/>
+									</View>
+								) : null}
+							</View>
+						) : null}
+					</Card>
 
 					<Card style={styles.gap}>
+						<AppText variant="small" weight="semibold" color={colors.ink.muted}>
+							{t('orders.items', { count: o.items.reduce((n, i) => n + i.quantity, 0) })}
+						</AppText>
 						{o.items.map((i) => (
 							<View key={i.productId} style={styles.row}>
-								<AppText weight="bold" style={styles.qty}>{`${i.quantity} ×`}</AppText>
-								<AppText style={styles.flex}>
-									{i.name}
+								<View style={styles.qty}>
+									<AppText weight="bold" color={colors.ink.strong}>{`${i.quantity}×`}</AppText>
+								</View>
+								<View style={styles.flex}>
+									<AppText color={colors.ink.strong}>{i.name}</AppText>
 									{i.unitLabel ? (
-										<AppText variant="small" color={colors.ink.muted}>{`  ${i.unitLabel}`}</AppText>
+										<AppText variant="small" color={colors.ink.muted}>
+											{i.unitLabel}
+										</AppText>
 									) : null}
-								</AppText>
-								<AppText>{formatPKR(i.lineTotalPaisa)}</AppText>
+								</View>
+								<AppText color={colors.ink.strong}>{formatPKR(i.lineTotalPaisa)}</AppText>
 							</View>
 						))}
-						<View style={styles.divider} />
+						<Divider />
 						<MoneyRow label={t('checkout.subtotal')} paisa={o.itemsSubtotalPaisa} />
 						<MoneyRow label={t('orders.total')} paisa={o.totalPaisa} strong />
 					</Card>
 
 					<Card style={styles.gap}>
-						<AppText variant="label">{t('shopOrders.buyer')}</AppText>
-						<AppText>{[o.buyer.firstName, o.buyer.areaName].filter(Boolean).join(' · ')}</AppText>
-						<AppText variant="label">{t('shopOrders.deliverTo')}</AppText>
-						<AppText>{o.addressText}</AppText>
+						<View style={styles.row}>
+							<Avatar name={o.buyer.firstName} size={44} color={colors.ink.subtle} />
+							<View style={styles.flex}>
+								<AppText variant="small" color={colors.ink.muted}>
+									{t('shopOrders.buyer')}
+								</AppText>
+								<AppText weight="bold" color={colors.ink.strong}>
+									{[o.buyer.firstName, o.buyer.areaName].filter(Boolean).join(' · ')}
+								</AppText>
+							</View>
+							{o.buyer.phone ? (
+								<IconButton
+									icon="call"
+									label={t('shopOrders.callBuyer')}
+									color={colors.brand[600]}
+									onPress={() => void Linking.openURL(`tel:${o.buyer.phone}`)}
+								/>
+							) : null}
+						</View>
+						<Divider />
+						<View style={styles.rowTop}>
+							<Ionicons name="location-outline" size={18} color={colors.ink.muted} />
+							<View style={styles.flex}>
+								<AppText variant="small" color={colors.ink.muted}>
+									{t('shopOrders.deliverTo')}
+								</AppText>
+								<AppText color={colors.ink.strong}>{o.addressText}</AppText>
+							</View>
+						</View>
 						{o.note ? (
-							<>
-								<AppText variant="label">{t('shopOrders.note')}</AppText>
-								<AppText>{o.note}</AppText>
-							</>
+							<View style={styles.note}>
+								<Ionicons name="chatbox-ellipses-outline" size={16} color={colors.ink.muted} />
+								<AppText color={colors.ink.DEFAULT} style={styles.flex}>
+									{o.note}
+								</AppText>
+							</View>
 						) : null}
 						<AppText variant="small" color={colors.ink.muted}>
 							{o.fulfilment === 'SHOP_DELIVERY' ? t('orders.shopDelivers') : t('orders.riderLater')}
 						</AppText>
 					</Card>
-					{o.buyer.phone ? (
-						<CallButton phone={o.buyer.phone} label={t('shopOrders.callBuyer')} />
-					) : null}
 
-					{can('accept') ? (
-						<Button
-							testID="accept"
-							icon="checkmark-circle"
-							title={t('shopOrders.accept')}
-							disabled={busy}
-							onPress={() => openSheet('accept')}
-						/>
-					) : null}
-					{can('reject') ? (
-						<Button
-							kind="danger"
-							icon="close-circle"
-							title={t('shopOrders.reject')}
-							disabled={busy}
-							onPress={() => openSheet('reject')}
-						/>
-					) : null}
 					{can('ready') ? (
 						<Button
 							testID="ready"
@@ -255,7 +309,9 @@ export default function ShopOrderScreen() {
 					) : null}
 
 					<Card style={styles.gap}>
-						<AppText variant="label">{t('orders.history')}</AppText>
+						<AppText variant="heading" color={colors.ink.strong}>
+							{t('orders.history')}
+						</AppText>
 						<Timeline events={o.timeline} />
 					</Card>
 				</>
@@ -343,7 +399,33 @@ const styles = StyleSheet.create({
 	flex: { flex: 1 },
 	gap: { gap: space[2] },
 	row: { flexDirection: 'row', alignItems: 'center', gap: space[3] },
-	qty: { minWidth: 40 },
+	rowTop: { flexDirection: 'row', alignItems: 'flex-start', gap: space[3] },
+	statusCard: { gap: space[3] },
+	countdown: {
+		flexDirection: 'row',
+		alignItems: 'center',
+		gap: space[2],
+		padding: space[3],
+		borderRadius: 14,
+		backgroundColor: colors.status.pending.bg,
+	},
+	decision: { flexDirection: 'row', gap: space[3] },
+	accept: { flex: 1.6 },
+	qty: {
+		minWidth: 40,
+		height: 32,
+		paddingHorizontal: 6,
+		borderRadius: 10,
+		alignItems: 'center',
+		justifyContent: 'center',
+		backgroundColor: colors.surface.soft,
+	},
 	chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2] },
-	divider: { height: 1, backgroundColor: colors.surface.line, marginVertical: space[1] },
+	note: {
+		flexDirection: 'row',
+		gap: space[2],
+		padding: space[3],
+		borderRadius: 12,
+		backgroundColor: colors.surface.soft,
+	},
 });

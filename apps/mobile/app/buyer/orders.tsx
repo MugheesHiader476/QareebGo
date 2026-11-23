@@ -1,15 +1,33 @@
-/** Buyer → Orders: newest first, live status, tap to track. */
-import { formatPKR } from '@qareebgo/shared';
+/**
+ * Buyer → Orders: what is on its way right now (with live progress) on top, past orders below
+ * to check or order again.
+ */
+import { formatPKR, type OrderStatus } from '@qareebgo/shared';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
-import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { api } from '@/api';
-import { EmptyState, StatusPill, formatWhen } from '@/components/market';
-import { ModeBadge } from '@/components/mode';
-import { AppText, Button, Header, Notice, Screen } from '@/components/ui';
+import { EmptyState, OrderProgress, StatusPill, formatWhen } from '@/components/market';
+import {
+	AppText,
+	Avatar,
+	Button,
+	Header,
+	Notice,
+	Screen,
+	SectionHeader,
+	Skeleton,
+} from '@/components/ui';
 import { errorMessage, useLang } from '@/i18n';
 import { ORDER_KEYS } from '@/realtime';
-import { colors, radius, space } from '@/theme';
+import { colors, shadow, space } from '@/theme';
+
+const ACTIVE = new Set<OrderStatus>([
+	'PLACED',
+	'CONFIRMED',
+	'READY_FOR_PICKUP',
+	'OUT_FOR_DELIVERY',
+]);
 
 export default function OrdersScreen() {
 	const { t, lang } = useLang();
@@ -20,12 +38,43 @@ export default function OrdersScreen() {
 		getNextPageParam: (last) => last.nextCursor ?? undefined,
 	});
 	const items = list.data?.pages.flatMap((p) => p.items) ?? [];
+	const active = items.filter((o) => ACTIVE.has(o.status));
+	const past = items.filter((o) => !ACTIVE.has(o.status));
+
+	const card = (o: (typeof items)[number], live: boolean) => (
+		<Pressable
+			key={o.id}
+			accessibilityRole="button"
+			onPress={() => router.push({ pathname: '/order/[id]', params: { id: o.id } })}
+			style={({ pressed }) => [styles.card, shadow.card, pressed && { opacity: 0.88 }]}>
+			<View style={styles.row}>
+				<Avatar name={o.shopName} size={44} />
+				<View style={styles.flex}>
+					<AppText weight="bold" color={colors.ink.strong} numberOfLines={1}>
+						{o.shopName}
+					</AppText>
+					<AppText variant="small" color={colors.ink.muted} numberOfLines={1}>
+						{`${formatWhen(o.placedAt, lang)} · ${t('orders.items', { count: o.itemsCount })}`}
+					</AppText>
+				</View>
+				<AppText weight="bold" color={colors.ink.strong}>
+					{formatPKR(o.totalPaisa)}
+				</AppText>
+			</View>
+			{live ? <OrderProgress status={o.status} /> : null}
+			<View style={styles.row}>
+				<StatusPill status={o.status} />
+				<AppText variant="small" color={colors.ink.subtle} style={styles.orderNo}>
+					{`#${o.orderNo}`}
+				</AppText>
+			</View>
+		</Pressable>
+	);
 
 	return (
 		<Screen>
-			<ModeBadge mode="buyer" />
 			<Header title={t('orders.title')} />
-			{list.isPending ? <ActivityIndicator color={colors.brand[600]} /> : null}
+			{list.isPending ? <Skeleton rows={3} height={104} /> : null}
 			{list.isError ? <Notice tone="problem">{errorMessage(t, list.error)}</Notice> : null}
 			{list.data && items.length === 0 ? (
 				<EmptyState
@@ -35,22 +84,18 @@ export default function OrdersScreen() {
 					action={{ label: t('basket.startShopping'), onPress: () => router.push('/buyer/home') }}
 				/>
 			) : null}
-			{items.map((o) => (
-				<Pressable
-					key={o.id}
-					accessibilityRole="button"
-					onPress={() => router.push({ pathname: '/order/[id]', params: { id: o.id } })}
-					style={styles.row}>
-					<View style={styles.flex}>
-						<AppText weight="semibold">{o.shopName}</AppText>
-						<AppText variant="small" color={colors.ink.muted}>
-							{`${o.orderNo} · ${formatWhen(o.placedAt, lang)} · ${t('orders.items', { count: o.itemsCount })}`}
-						</AppText>
-						<StatusPill status={o.status} />
-					</View>
-					<AppText weight="bold">{formatPKR(o.totalPaisa)}</AppText>
-				</Pressable>
-			))}
+			{active.length > 0 ? (
+				<>
+					<SectionHeader title={t('orders.active')} />
+					{active.map((o) => card(o, true))}
+				</>
+			) : null}
+			{past.length > 0 ? (
+				<>
+					<SectionHeader title={t('orders.past')} />
+					{past.map((o) => card(o, false))}
+				</>
+			) : null}
 			{list.hasNextPage ? (
 				<Button
 					kind="secondary"
@@ -64,14 +109,13 @@ export default function OrdersScreen() {
 }
 
 const styles = StyleSheet.create({
-	flex: { flex: 1, gap: space[1] },
-	row: {
-		flexDirection: 'row',
-		alignItems: 'center',
+	flex: { flex: 1 },
+	card: {
 		gap: space[3],
-		padding: space[3],
-		borderRadius: radius.lg,
-		borderWidth: 1,
-		borderColor: colors.surface.line,
+		padding: space[4],
+		borderRadius: 18,
+		backgroundColor: colors.surface.DEFAULT,
 	},
+	row: { flexDirection: 'row', alignItems: 'center', gap: space[3] },
+	orderNo: { marginStart: 'auto' },
 });

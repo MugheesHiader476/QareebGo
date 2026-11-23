@@ -11,34 +11,34 @@
 export const colors = {
 	/** Template greens, light → dark. 600 is the main brand colour used for text and buttons. */
 	brand: {
-		50: '#f3f8ee',
-		100: '#e9f2e1',
-		200: '#dcebd2',
-		300: '#c9d9be',
-		400: '#9fbb88',
-		500: '#6e9e4f',
-		600: '#188342',
-		700: '#106b33',
-		800: '#355734',
-		900: '#243c30',
+		50: '#eff8f7',
+		100: '#e0f1ef',
+		200: '#c5e3e0',
+		300: '#9fcfca',
+		400: '#6faca8',
+		500: '#3f918b',
+		600: '#0f766e',
+		700: '#0c5e58',
+		800: '#094642',
+		900: '#06302d',
 	},
 	/** The logo's brighter green — logo artwork and big decorative areas only, never small text. */
 	logo: '#16921b',
 	/** Text colours from the template. */
 	ink: {
-		DEFAULT: '#243c30',
-		strong: '#23342b',
-		muted: '#5f6e66',
-		subtle: '#728078',
+		DEFAULT: '#1f2924',
+		strong: '#141b17',
+		muted: '#59625d',
+		subtle: '#7a817c',
 		inverse: '#ffffff',
 	},
 	/** Backgrounds and dividers from the template. */
 	surface: {
 		DEFAULT: '#ffffff',
-		soft: '#f5f7f2',
-		tint: '#f0f5e9',
-		line: '#e7ebe4',
-		lineStrong: '#d6dfcc',
+		soft: '#f6f6f3',
+		tint: '#e8f4f2',
+		line: '#e9e9e4',
+		lineStrong: '#d8d8d1',
 	},
 	/** The template's warm gold badges/highlights. */
 	accent: {
@@ -47,11 +47,11 @@ export const colors = {
 		soft: '#f3e5b4',
 		cream: '#fbf0dd',
 	},
-	/** Added: colour per app mode so people always know where they are (plan 10 §1). */
+	/** One signature accent for all modes (D-080): modes are told apart by icon + name, not colour. */
 	mode: {
-		buyer: '#188342',
-		shop: '#1d5f9e',
-		rider: '#b4540d',
+		buyer: '#0f766e',
+		shop: '#0f766e',
+		rider: '#0f766e',
 	},
 	/** Added: order status chips — always shown with an icon and a word, never colour alone. */
 	status: {

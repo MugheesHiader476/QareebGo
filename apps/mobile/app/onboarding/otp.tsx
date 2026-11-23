@@ -3,13 +3,13 @@ import { maskPhone } from '@qareebgo/shared';
 import { useQueryClient } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Pressable } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { NoScreenshots } from '@/components/no-screenshots';
-import { AppText, Button, Header, Notice, Screen, TextField } from '@/components/ui';
+import { AppText, Button, CodeBoxes, Header, Notice, Screen } from '@/components/ui';
 import { errorMessage, useLang } from '@/i18n';
 import { api, APP_VERSION } from '@/api';
 import { useSession } from '@/state/session';
-import { colors } from '@/theme';
+import { colors, space } from '@/theme';
 import { getLocales } from 'expo-localization';
 
 export default function OtpScreen() {
@@ -80,22 +80,22 @@ export default function OtpScreen() {
 				subtitle={t('otp.subtitle', { phone: maskPhone(params.phone ?? '') })}
 				onBack={() => router.back()}
 			/>
-			<TextField
-				testID="otp-input"
-				label={t('otp.label')}
-				value={code}
-				onChangeText={(v) => {
-					const next = v.replace(/[^0-9]/g, '').slice(0, 6);
-					setCode(next);
-					if (next.length === 6) void verify(next);
-				}}
-				keyboardType="number-pad"
-				autoComplete="sms-otp"
-				textContentType="oneTimeCode"
-				maxLength={6}
-				autoFocus
-				placeholder="••••••"
-			/>
+			<View style={styles.code}>
+				<AppText variant="small" weight="semibold" color={colors.ink.strong}>
+					{t('otp.label')}
+				</AppText>
+				<CodeBoxes
+					testID="otp-input"
+					length={6}
+					value={code}
+					autoFocus
+					error={Boolean(error)}
+					onChange={(next) => {
+						setCode(next);
+						if (next.length === 6) void verify(next);
+					}}
+				/>
+			</View>
 			{error ? <Notice tone="problem">{error}</Notice> : null}
 			<Button
 				testID="verify-code"
@@ -120,3 +120,5 @@ export default function OtpScreen() {
 		</Screen>
 	);
 }
+
+const styles = StyleSheet.create({ code: { gap: space[2] } });

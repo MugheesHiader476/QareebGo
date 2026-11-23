@@ -9,10 +9,22 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { randomUUID } from 'expo-crypto';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { StyleSheet, View } from 'react-native';
 import { api } from '@/api';
-import { ModeBadge } from '@/components/mode';
-import { AppText, BottomSheet, Button, Card, Header, Notice, Screen } from '@/components/ui';
+import { EmptyState } from '@/components/market';
+import {
+	AppText,
+	BottomSheet,
+	Button,
+	Card,
+	Header,
+	Notice,
+	Screen,
+	SectionHeader,
+	Skeleton,
+	StatTile,
+} from '@/components/ui';
 import { errorMessage, useLang } from '@/i18n';
 import { ensureLocationPermission, sendCurrentPosition, stopTracking } from '@/rider/location';
 import { km, useDismissedOffers } from '@/rider/offer-alarm';
@@ -77,9 +89,8 @@ export default function JobsScreen() {
 
 	return (
 		<Screen>
-			<ModeBadge mode="rider" />
 			<Header title={t('tabs.jobs')} />
-			{me.isPending ? <ActivityIndicator color={colors.mode.rider} /> : null}
+			{me.isPending ? <Skeleton rows={2} height={120} /> : null}
 			{me.isError ? <Notice tone="problem">{errorMessage(t, me.error)}</Notice> : null}
 
 			{me.data && !rider ? (
@@ -113,19 +124,26 @@ export default function JobsScreen() {
 
 			{rider && active ? (
 				<>
-					<Card style={[styles.gap, online ? styles.onlineCard : null]}>
+					<View style={[styles.status, online ? styles.statusOn : styles.statusOff]}>
 						<View style={styles.row}>
-							<View
-								style={[
-									styles.dot,
-									{ backgroundColor: online ? colors.status.done.fg : colors.ink.subtle },
-								]}
-							/>
-							<AppText variant="heading" style={styles.flex}>
-								{online ? t('rider.online') : t('rider.offline')}
-							</AppText>
+							<View style={[styles.pulse, online ? styles.pulseOn : styles.pulseOff]}>
+								<Ionicons
+									name={online ? 'radio' : 'moon-outline'}
+									size={22}
+									color={online ? colors.ink.inverse : colors.ink.muted}
+								/>
+							</View>
+							<View style={styles.flex}>
+								<AppText variant="heading" color={online ? colors.ink.inverse : colors.ink.strong}>
+									{online ? t('rider.online') : t('rider.offline')}
+								</AppText>
+								<AppText
+									variant="small"
+									color={online ? 'rgba(255,255,255,0.85)' : colors.ink.muted}>
+									{online ? t('rider.onlineHelp') : t('rider.offlineHelp')}
+								</AppText>
+							</View>
 						</View>
-						{online ? <AppText color={colors.ink.muted}>{t('rider.onlineHelp')}</AppText> : null}
 						{toggle.isError ? (
 							<Notice tone="problem">{errorMessage(t, toggle.error)}</Notice>
 						) : null}
@@ -133,60 +151,87 @@ export default function JobsScreen() {
 							<Button
 								testID="online-toggle"
 								kind={online ? 'secondary' : 'primary'}
-								icon={online ? 'pause-circle' : 'radio'}
+								icon={online ? 'pause' : 'power'}
 								title={online ? t('rider.goOffline') : t('rider.goOnline')}
 								loading={toggle.isPending}
 								onPress={() => (online ? toggle.mutate(false) : void goOnline())}
 							/>
 						) : (
 							<Button
+								kind="secondary"
 								icon="navigate"
 								title={t('tabs.active')}
 								onPress={() => router.push('/rider/active')}
 							/>
 						)}
-					</Card>
+					</View>
 
-					<Card style={styles.gap}>
-						<AppText>
-							{t('rider.cashInHand', {
-								amount: formatPKR(rider.cashInHandPaisa),
-								limit: formatPKR(rider.cashLimitPaisa),
-							})}
-						</AppText>
-						<AppText color={colors.ink.muted}>
-							{t('rider.tier', { tier: t(`rider.tiers.${rider.trustTier}`) })}
-						</AppText>
-						{rider.recentStrikes > 0 ? (
-							<AppText color={colors.status.problem.fg}>
-								{t('rider.strikes', { count: rider.recentStrikes })}
-							</AppText>
-						) : null}
-					</Card>
+					<View style={styles.tiles}>
+						<StatTile
+							icon="cash-outline"
+							label={t('rider.cashTile')}
+							value={formatPKR(rider.cashInHandPaisa)}
+							hint={t('rider.limitTile', { limit: formatPKR(rider.cashLimitPaisa) })}
+						/>
+						<StatTile
+							icon="ribbon-outline"
+							label={t('rider.levelTile')}
+							value={t(`rider.tiers.${rider.trustTier}`)}
+							{...(rider.recentStrikes > 0
+								? {
+										hint: t('rider.strikes', { count: rider.recentStrikes }),
+										tone: 'problem' as const,
+									}
+								: {})}
+						/>
+					</View>
 
 					{online && rider.availability === 'ONLINE' ? (
 						<>
-							<AppText variant="heading">{t('rider.offers')}</AppText>
+							<SectionHeader title={t('rider.offers')} />
 							{accept.isError ? (
 								<Notice tone="problem">{errorMessage(t, accept.error)}</Notice>
 							) : null}
 							{offers.data?.items.length === 0 ? (
-								<AppText color={colors.ink.muted}>{t('rider.noOffers')}</AppText>
+								<EmptyState icon="hourglass-outline" title={t('rider.noOffers')} />
 							) : null}
 							{offers.data?.items.map((o) => (
-								<Card key={o.deliveryId} style={styles.gap}>
-									<AppText variant="heading" color={colors.mode.rider}>
-										{t('rider.offerFee', { fee: formatPKR(o.riderFeePaisa) })}
-									</AppText>
-									<AppText weight="semibold">
-										{t('rider.offerFrom', { shop: o.pickup.name })}
-									</AppText>
-									<AppText color={colors.ink.muted}>
-										{t('rider.offerDistance', {
-											pickup: km(o.pickup.distanceM),
-											drop: km(o.drop.distanceM),
-										})}
-									</AppText>
+								<Card key={o.deliveryId} style={styles.offer}>
+									<View style={styles.row}>
+										<AppText variant="title" color={colors.ink.strong} style={styles.flex}>
+											{formatPKR(o.riderFeePaisa)}
+										</AppText>
+										<View style={styles.kmPill}>
+											<AppText variant="small" weight="bold" color={colors.ink.strong}>
+												{km(o.pickup.distanceM + o.drop.distanceM)}
+											</AppText>
+										</View>
+									</View>
+									<View style={styles.route}>
+										<View style={styles.routeRail}>
+											<View style={[styles.routeDot, styles.routeFrom]} />
+											<View style={styles.routeLine} />
+											<View style={[styles.routeDot, styles.routeTo]} />
+										</View>
+										<View style={styles.routeText}>
+											<View>
+												<AppText weight="semibold" color={colors.ink.strong}>
+													{o.pickup.name}
+												</AppText>
+												<AppText variant="small" color={colors.ink.muted}>
+													{t('rider.pickupIn', { distance: km(o.pickup.distanceM) })}
+												</AppText>
+											</View>
+											<View>
+												<AppText weight="semibold" color={colors.ink.strong}>
+													{t('rider.dropLabel')}
+												</AppText>
+												<AppText variant="small" color={colors.ink.muted}>
+													{t('rider.dropIn', { distance: km(o.drop.distanceM) })}
+												</AppText>
+											</View>
+										</View>
+									</View>
 									{o.cashToCollectPaisa > 0 ? (
 										<AppText color={colors.status.progress.fg}>
 											{t('rider.offerCash', { amount: formatPKR(o.cashToCollectPaisa) })}
@@ -244,6 +289,35 @@ const styles = StyleSheet.create({
 	flex: { flex: 1 },
 	gap: { gap: space[2] },
 	row: { flexDirection: 'row', alignItems: 'center', gap: space[3] },
-	dot: { width: 14, height: 14, borderRadius: radius.full },
-	onlineCard: { borderWidth: 2, borderColor: colors.status.done.fg },
+	status: { gap: space[4], padding: space[4], borderRadius: 22 },
+	statusOn: { backgroundColor: colors.brand[700] },
+	statusOff: {
+		backgroundColor: colors.surface.DEFAULT,
+		borderWidth: StyleSheet.hairlineWidth,
+		borderColor: colors.surface.line,
+	},
+	pulse: {
+		width: 48,
+		height: 48,
+		borderRadius: radius.full,
+		alignItems: 'center',
+		justifyContent: 'center',
+	},
+	pulseOn: { backgroundColor: 'rgba(255,255,255,0.18)' },
+	pulseOff: { backgroundColor: colors.surface.soft },
+	tiles: { flexDirection: 'row', gap: space[3] },
+	offer: { gap: space[3] },
+	kmPill: {
+		paddingHorizontal: space[3],
+		paddingVertical: 4,
+		borderRadius: 99,
+		backgroundColor: colors.surface.soft,
+	},
+	route: { flexDirection: 'row', gap: space[3] },
+	routeRail: { width: 14, alignItems: 'center', paddingVertical: 6 },
+	routeDot: { width: 12, height: 12, borderRadius: 6 },
+	routeFrom: { backgroundColor: colors.ink.strong },
+	routeTo: { backgroundColor: colors.brand[600] },
+	routeLine: { flex: 1, width: 2, backgroundColor: colors.surface.lineStrong, marginVertical: 2 },
+	routeText: { flex: 1, gap: space[3] },
 });

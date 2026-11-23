@@ -83,7 +83,7 @@ export function RingOverlay() {
 const styles = StyleSheet.create({
 	wrap: {
 		flex: 1,
-		backgroundColor: colors.mode.shop,
+		backgroundColor: colors.brand[600],
 		alignItems: 'stretch',
 		justifyContent: 'center',
 		padding: space[6],

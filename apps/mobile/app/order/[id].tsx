@@ -8,16 +8,36 @@ import { BUYER_CANCEL_REASONS, formatPKR } from '@qareebgo/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Linking, StyleSheet, View } from 'react-native';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { Linking, StyleSheet, View } from 'react-native';
 import { api } from '@/api';
 import { AfterSales } from '@/buyer/after-sales';
 import { LiveMap } from '@/components/map';
 import { NoScreenshots } from '@/components/no-screenshots';
-import { CallButton, MoneyRow, StatusPill, Timeline, useLocalName } from '@/components/market';
-import { AppText, BottomSheet, Button, Card, Header, Notice, Screen } from '@/components/ui';
+import {
+	CallButton,
+	MoneyRow,
+	OrderProgress,
+	StatusPill,
+	Timeline,
+	useLocalName,
+} from '@/components/market';
+import {
+	AppText,
+	Avatar,
+	BottomSheet,
+	Button,
+	Card,
+	Divider,
+	Header,
+	IconButton,
+	Notice,
+	Screen,
+	Skeleton,
+} from '@/components/ui';
 import { errorMessage, useLang } from '@/i18n';
 import { ORDER_KEYS, invalidateOrder } from '@/realtime';
-import { colors, radius, space } from '@/theme';
+import { colors, space } from '@/theme';
 
 const ACTIVE = new Set(['PLACED', 'CONFIRMED', 'READY_FOR_PICKUP', 'OUT_FOR_DELIVERY']);
 
@@ -54,7 +74,7 @@ export default function OrderScreen() {
 				title={o ? t('orders.order', { orderNo: o.orderNo }) : ''}
 				onBack={() => (router.canGoBack() ? router.back() : router.replace('/buyer/orders'))}
 			/>
-			{order.isPending ? <ActivityIndicator color={colors.brand[600]} /> : null}
+			{order.isPending ? <Skeleton rows={3} height={110} /> : null}
 			{order.isError ? <Notice tone="problem">{errorMessage(t, order.error)}</Notice> : null}
 			{o ? (
 				<>
@@ -63,62 +83,102 @@ export default function OrderScreen() {
 							{`${t('orders.placedTitle')} ${t('orders.placedBody', { shop: name(o.shop) })}`}
 						</Notice>
 					) : null}
-					<View style={styles.row}>
-						<StatusPill status={o.status} />
+					<Card style={styles.statusCard}>
+						<View style={styles.row}>
+							<AppText variant="heading" color={colors.ink.strong} style={styles.flex}>
+								{t(`status.${o.status}`)}
+							</AppText>
+							<StatusPill status={o.status} />
+						</View>
+						<OrderProgress status={o.status} />
 						{o.prepMinutes && o.status === 'CONFIRMED' ? (
 							<AppText variant="small" color={colors.ink.muted}>
 								{t('orders.prep', { minutes: o.prepMinutes })}
 							</AppText>
 						) : null}
-					</View>
+						{!o.delivery && ACTIVE.has(o.status) ? (
+							<AppText variant="small" color={colors.ink.muted}>
+								{o.fulfilment === 'SHOP_DELIVERY'
+									? t('orders.shopDelivers')
+									: t('orders.riderLater')}
+							</AppText>
+						) : null}
+					</Card>
 
 					{o.deliveryCode ? <NoScreenshots tag="delivery-code" /> : null}
 					{o.deliveryCode ? (
-						<Card style={styles.code}>
-							<AppText variant="label" center>
-								{t('orders.deliveryCode')}
-							</AppText>
-							<AppText
+						<View style={styles.code}>
+							<View style={styles.row}>
+								<Ionicons name="key-outline" size={18} color={colors.ink.inverse} />
+								<AppText weight="bold" color={colors.ink.inverse}>
+									{t('orders.deliveryCode')}
+								</AppText>
+							</View>
+							<View
+								style={styles.digits}
 								testID="delivery-code"
-								variant="title"
-								center
-								color={colors.brand[700]}
-								style={styles.codeText}>
-								{o.deliveryCode}
-							</AppText>
-							<AppText variant="small" center color={colors.ink.muted}>
+								accessibilityLabel={o.deliveryCode}>
+								{o.deliveryCode.split('').map((d, i) => (
+									<View key={i} style={styles.digit}>
+										<AppText
+											variant="title"
+											center
+											color={colors.ink.strong}
+											style={styles.digitText}>
+											{d}
+										</AppText>
+									</View>
+								))}
+							</View>
+							<AppText variant="small" color="rgba(255,255,255,0.8)">
 								{t('orders.deliveryCodeHelp')}
 							</AppText>
-						</Card>
+						</View>
 					) : null}
 
 					{o.delivery ? (
 						<Card style={styles.gap}>
-							<AppText variant="label">{t(`deliveryStatus.${o.delivery.status}`)}</AppText>
+							<AppText variant="small" weight="semibold" color={colors.ink.muted}>
+								{t(`deliveryStatus.${o.delivery.status}`)}
+							</AppText>
 							{o.delivery.rider ? (
-								<>
-									<AppText weight="semibold">
-										{`${o.delivery.rider.name} · ${t(`vehicle.${o.delivery.rider.vehicleClass}`)} · ${o.delivery.rider.vehicleNumber ?? ''}`}
-									</AppText>
-									<AppText variant="small" color={colors.status.done.fg}>
-										{`✓ ${t('riderCard.verified')} · ${
-											o.delivery.rider.ratingCount
-												? t('riderCard.rating', {
-														rating: o.delivery.rider.ratingAvg.toFixed(1),
-														count: o.delivery.rider.ratingCount,
-													})
-												: t('riderCard.newRider')
-										}`}
-									</AppText>
+								<View style={styles.row}>
+									<Avatar name={o.delivery.rider.name} size={48} />
+									<View style={styles.flex}>
+										<AppText weight="bold" color={colors.ink.strong}>
+											{o.delivery.rider.name}
+										</AppText>
+										<AppText variant="small" color={colors.ink.muted} numberOfLines={1}>
+											{[
+												t(`vehicle.${o.delivery.rider.vehicleClass}`),
+												o.delivery.rider.vehicleNumber,
+											]
+												.filter(Boolean)
+												.join(' · ')}
+										</AppText>
+										<View style={styles.verified}>
+											<Ionicons name="shield-checkmark" size={13} color={colors.status.done.fg} />
+											<AppText variant="small" color={colors.status.done.fg}>
+												{`${t('riderCard.verified')} · ${
+													o.delivery.rider.ratingCount
+														? t('riderCard.rating', {
+																rating: o.delivery.rider.ratingAvg.toFixed(1),
+																count: o.delivery.rider.ratingCount,
+															})
+														: t('riderCard.newRider')
+												}`}
+											</AppText>
+										</View>
+									</View>
 									{o.delivery.rider.phone ? (
-										<Button
-											kind="secondary"
+										<IconButton
 											icon="call"
-											title={t('riderCard.call')}
+											label={t('riderCard.call')}
+											color={colors.brand[600]}
 											onPress={() => void Linking.openURL(`tel:${o.delivery?.rider?.phone}`)}
 										/>
 									) : null}
-								</>
+								</View>
 							) : null}
 							{o.delivery.shopPoint && o.delivery.dropPoint ? (
 								<LiveMap
@@ -128,21 +188,24 @@ export default function OrderScreen() {
 								/>
 							) : null}
 						</Card>
-					) : (
-						<AppText color={colors.ink.muted}>
-							{o.fulfilment === 'SHOP_DELIVERY' ? t('orders.shopDelivers') : t('orders.riderLater')}
-						</AppText>
-					)}
+					) : null}
 
 					<Card style={styles.gap}>
-						<AppText weight="semibold">{name(o.shop)}</AppText>
+						<View style={styles.row}>
+							<Avatar name={name(o.shop)} size={36} />
+							<AppText weight="bold" color={colors.ink.strong} style={styles.flex}>
+								{name(o.shop)}
+							</AppText>
+						</View>
 						{o.items.map((i) => (
 							<View key={i.productId} style={styles.row}>
-								<AppText style={styles.flex}>{`${i.quantity} × ${i.name}`}</AppText>
-								<AppText>{formatPKR(i.lineTotalPaisa)}</AppText>
+								<AppText style={styles.flex} color={colors.ink.DEFAULT}>
+									{`${i.quantity} × ${i.name}`}
+								</AppText>
+								<AppText color={colors.ink.strong}>{formatPKR(i.lineTotalPaisa)}</AppText>
 							</View>
 						))}
-						<View style={styles.divider} />
+						<Divider />
 						<MoneyRow label={t('checkout.subtotal')} paisa={o.itemsSubtotalPaisa} />
 						<MoneyRow label={t('orders.deliveryFee')} paisa={o.deliveryFeePaisa} />
 						{o.serviceFeePaisa > 0 ? (
@@ -166,7 +229,9 @@ export default function OrderScreen() {
 					) : null}
 
 					<Card style={styles.gap}>
-						<AppText variant="label">{t('orders.history')}</AppText>
+						<AppText variant="heading" color={colors.ink.strong}>
+							{t('orders.history')}
+						</AppText>
 						<Timeline events={o.timeline} />
 					</Card>
 
@@ -220,7 +285,22 @@ const styles = StyleSheet.create({
 	flex: { flex: 1 },
 	gap: { gap: space[2] },
 	row: { flexDirection: 'row', alignItems: 'center', gap: space[3] },
-	divider: { height: 1, backgroundColor: colors.surface.line, marginVertical: space[1] },
-	code: { gap: space[2], borderWidth: 2, borderColor: colors.brand[500], borderRadius: radius.lg },
-	codeText: { fontSize: 40, lineHeight: 52, letterSpacing: 8 },
+	statusCard: { gap: space[3] },
+	verified: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 2 },
+	code: {
+		gap: space[3],
+		padding: space[4],
+		borderRadius: 22,
+		backgroundColor: colors.brand[700],
+	},
+	digits: { flexDirection: 'row', gap: space[2], direction: 'ltr' },
+	digit: {
+		flex: 1,
+		height: 64,
+		borderRadius: 14,
+		alignItems: 'center',
+		justifyContent: 'center',
+		backgroundColor: colors.surface.DEFAULT,
+	},
+	digitText: { fontSize: 32, lineHeight: 40 },
 });

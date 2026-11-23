@@ -12,9 +12,9 @@ import { BasketBar } from '@/buyer/basket-bar';
 import { useDeliveryAddress } from '@/buyer/point';
 import { ProductList } from '@/buyer/product-list';
 import { ShopRow } from '@/components/market';
-import { AppText, Chip, Notice, Screen } from '@/components/ui';
+import { AppText, Chip, Notice, Screen, ChipRow, IconButton } from '@/components/ui';
 import { errorMessage, useLang } from '@/i18n';
-import { colors, radius, space, touch, typeStyle } from '@/theme';
+import { colors, shadow, space, touch, typeStyle } from '@/theme';
 
 function useDebounced(value: string, ms: number) {
 	const [debounced, setDebounced] = useState(value);
@@ -41,31 +41,41 @@ export default function SearchScreen() {
 		<View style={styles.flex}>
 			<Screen>
 				<View style={styles.bar}>
-					<Pressable
-						accessibilityRole="button"
-						accessibilityLabel="back"
-						onPress={() => router.back()}>
-						<Ionicons
-							name={rtl ? 'arrow-forward' : 'arrow-back'}
-							size={24}
-							color={colors.ink.strong}
-						/>
-					</Pressable>
-					<TextInput
-						testID="search-input"
-						autoFocus
-						value={text}
-						onChangeText={(v) => {
-							setText(v);
-							setSubmitted(null);
-						}}
-						onSubmitEditing={() => text.trim().length >= 2 && setSubmitted(text.trim())}
-						returnKeyType="search"
-						placeholder={t('browse.searchPlaceholder')}
-						placeholderTextColor={colors.ink.subtle}
-						maxLength={80}
-						style={[styles.input, typeStyle('body', lang), { textAlign: rtl ? 'right' : 'left' }]}
+					<IconButton
+						icon={rtl ? 'arrow-forward' : 'arrow-back'}
+						label="back"
+						onPress={() => router.back()}
 					/>
+					<View style={[styles.field, shadow.card]}>
+						<Ionicons name="search" size={20} color={colors.brand[600]} />
+						<TextInput
+							testID="search-input"
+							autoFocus
+							value={text}
+							onChangeText={(v) => {
+								setText(v);
+								setSubmitted(null);
+							}}
+							onSubmitEditing={() => text.trim().length >= 2 && setSubmitted(text.trim())}
+							returnKeyType="search"
+							placeholder={t('browse.searchPlaceholder')}
+							placeholderTextColor={colors.ink.subtle}
+							maxLength={80}
+							style={[styles.input, typeStyle('body', lang), { textAlign: rtl ? 'right' : 'left' }]}
+						/>
+						{text ? (
+							<Pressable
+								accessibilityRole="button"
+								accessibilityLabel="clear"
+								hitSlop={8}
+								onPress={() => {
+									setText('');
+									setSubmitted(null);
+								}}>
+								<Ionicons name="close-circle" size={20} color={colors.ink.subtle} />
+							</Pressable>
+						) : null}
+					</View>
 				</View>
 
 				{submitted && address ? (
@@ -73,7 +83,12 @@ export default function SearchScreen() {
 				) : (
 					<>
 						{q.length < 2 ? (
-							<AppText color={colors.ink.muted}>{t('browse.searchHint')}</AppText>
+							<View style={styles.hint}>
+								<Ionicons name="search-outline" size={40} color={colors.ink.subtle} />
+								<AppText center color={colors.ink.muted}>
+									{t('browse.searchHint')}
+								</AppText>
+							</View>
 						) : null}
 						{suggest.isFetching ? <ActivityIndicator color={colors.brand[600]} /> : null}
 						{suggest.isError ? (
@@ -82,7 +97,7 @@ export default function SearchScreen() {
 						{suggest.data ? (
 							<>
 								{suggest.data.categories.length > 0 ? (
-									<View style={styles.chips}>
+									<ChipRow>
 										{suggest.data.categories.map((c) => (
 											<Chip
 												key={c.id}
@@ -96,25 +111,29 @@ export default function SearchScreen() {
 												}
 											/>
 										))}
+									</ChipRow>
+								) : null}
+								{suggest.data.products.length > 0 ? (
+									<View style={[styles.list, shadow.card]}>
+										{suggest.data.products.map((p) => (
+											<Pressable
+												key={p.id}
+												accessibilityRole="button"
+												onPress={() =>
+													router.push({ pathname: '/browse/product/[id]', params: { id: p.id } })
+												}
+												style={styles.suggestion}>
+												<Ionicons name="pricetag-outline" size={18} color={colors.ink.muted} />
+												<AppText style={styles.flex} numberOfLines={1}>
+													{lang === 'ur' && p.nameUr ? p.nameUr : p.name}
+												</AppText>
+												<AppText variant="small" color={colors.ink.muted} numberOfLines={1}>
+													{lang === 'ur' && p.shop.nameUr ? p.shop.nameUr : p.shop.name}
+												</AppText>
+											</Pressable>
+										))}
 									</View>
 								) : null}
-								{suggest.data.products.map((p) => (
-									<Pressable
-										key={p.id}
-										accessibilityRole="button"
-										onPress={() =>
-											router.push({ pathname: '/browse/product/[id]', params: { id: p.id } })
-										}
-										style={styles.suggestion}>
-										<Ionicons name="search" size={18} color={colors.ink.subtle} />
-										<AppText style={styles.flex} numberOfLines={1}>
-											{lang === 'ur' && p.nameUr ? p.nameUr : p.name}
-										</AppText>
-										<AppText variant="small" color={colors.ink.muted} numberOfLines={1}>
-											{lang === 'ur' && p.shop.nameUr ? p.shop.nameUr : p.shop.name}
-										</AppText>
-									</Pressable>
-								))}
 								{suggest.data.shops.map((s) => (
 									<ShopRow key={s.id} shop={s} />
 								))}
@@ -137,22 +156,25 @@ export default function SearchScreen() {
 const styles = StyleSheet.create({
 	flex: { flex: 1 },
 	bar: { flexDirection: 'row', alignItems: 'center', gap: space[3] },
-	input: {
+	field: {
 		flex: 1,
+		flexDirection: 'row',
+		alignItems: 'center',
+		gap: space[2],
 		minHeight: touch.primary,
 		paddingHorizontal: space[4],
-		borderRadius: radius.full,
-		borderWidth: 1,
-		borderColor: colors.surface.lineStrong,
-		color: colors.ink.DEFAULT,
+		borderRadius: 16,
+		backgroundColor: colors.surface.DEFAULT,
 	},
-	chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2] },
+	input: { flex: 1, color: colors.ink.strong, paddingVertical: space[2] },
+	hint: { alignItems: 'center', gap: space[3], paddingVertical: space[10] },
+	list: { borderRadius: 18, backgroundColor: colors.surface.DEFAULT, paddingHorizontal: space[4] },
 	suggestion: {
 		flexDirection: 'row',
 		alignItems: 'center',
 		gap: space[3],
-		minHeight: touch.min,
-		borderBottomWidth: 1,
-		borderBottomColor: colors.surface.line,
+		minHeight: touch.primary,
+		borderBottomWidth: StyleSheet.hairlineWidth,
+		borderBottomColor: colors.surface.lineStrong,
 	},
 });

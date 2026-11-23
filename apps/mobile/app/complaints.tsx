@@ -24,7 +24,7 @@ export default function ComplaintsScreen() {
 				title={t('money.complaints')}
 				onBack={() => (router.canGoBack() ? router.back() : router.replace('/shop/earnings'))}
 			/>
-			{list.isPending ? <ActivityIndicator color={colors.mode.shop} /> : null}
+			{list.isPending ? <ActivityIndicator color={colors.brand[600]} /> : null}
 			{list.isError ? <Notice tone="problem">{errorMessage(t, list.error)}</Notice> : null}
 			{list.data && !items.length ? (
 				<AppText color={colors.ink.muted}>{t('money.noComplaints')}</AppText>

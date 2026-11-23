@@ -107,7 +107,7 @@ export async function startTracking(mode: TrackingMode): Promise<void> {
 		foregroundService: {
 			notificationTitle: i18n.t('rider.trackingTitle'),
 			notificationBody: i18n.t('rider.trackingBody'),
-			notificationColor: colors.mode.rider,
+			notificationColor: colors.brand[600],
 			killServiceOnDestroy: false,
 		},
 	};

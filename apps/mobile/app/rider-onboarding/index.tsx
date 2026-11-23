@@ -149,7 +149,7 @@ export default function RiderOnboarding() {
 				title={t('riderOnboarding.title')}
 				onBack={() => (router.canGoBack() ? router.back() : router.replace('/'))}
 			/>
-			{me.isPending ? <ActivityIndicator color={colors.mode.rider} /> : null}
+			{me.isPending ? <ActivityIndicator color={colors.brand[600]} /> : null}
 			{me.isError ? <Notice tone="problem">{errorMessage(t, me.error)}</Notice> : null}
 			{error ? <Notice tone="problem">{error}</Notice> : null}
 

@@ -167,6 +167,9 @@ export const en = {
 		search: 'Search sugar, flour, fans…',
 	},
 	account: {
+		help: 'Help & support',
+		privacy: 'Privacy policy',
+		terms: 'Terms of use',
 		settings: 'Settings',
 		about: 'About',
 		switch: 'Switch',
@@ -308,6 +311,7 @@ export const en = {
 		},
 	},
 	products: {
+		count: '{{count}} products',
 		title: 'My products',
 		add: 'Add product',
 		search: 'Search my products',
@@ -383,6 +387,9 @@ export const en = {
 		PICKUP: 'pickup',
 	},
 	browse: {
+		categoriesSubtitle: 'Find what you need by department',
+		itemsCount: '{{count}} items',
+		price: 'Price',
 		nearbyShops: 'Shops near you',
 		popular: 'Popular near you',
 		categories: 'Shop by category',
@@ -420,6 +427,7 @@ export const en = {
 		from: 'from {{shop}}',
 	},
 	basket: {
+		view: 'View basket',
 		title: 'Basket',
 		emptyTitle: 'Your basket is empty',
 		emptyBody: 'Add items from a nearby shop.',
@@ -438,6 +446,9 @@ export const en = {
 		priceNote: 'Delivery fee is shown at checkout.',
 	},
 	checkout: {
+		payment: 'Payment',
+		placeShort: 'Place order',
+		summary: 'Your order',
 		title: 'Checkout',
 		deliverTo: 'Deliver to',
 		change: 'Change',
@@ -466,6 +477,14 @@ export const en = {
 		},
 	},
 	orders: {
+		active: 'In progress',
+		past: 'Past orders',
+		stage: {
+			placed: 'Placed',
+			packing: 'Packing',
+			onTheWay: 'On the way',
+			delivered: 'Delivered',
+		},
 		title: 'My orders',
 		emptyTitle: 'No orders yet',
 		emptyBody: 'Your orders will appear here.',
@@ -503,6 +522,8 @@ export const en = {
 		},
 	},
 	shopOrders: {
+		paused: 'Paused',
+		emptyNewBody: 'New orders ring here. Keep the app open and your phone on sound.',
 		title: 'Orders',
 		tabs: {
 			new: 'New',
@@ -592,6 +613,8 @@ export const en = {
 		},
 	},
 	inbox: {
+		new: 'New',
+		earlier: 'Earlier',
 		title: 'Notifications',
 		empty: 'No notifications yet.',
 		readAll: 'Mark all read',
@@ -658,6 +681,15 @@ export const en = {
 		packFirst: 'Mark the order “Packed” before the rider arrives.',
 	},
 	rider: {
+		cashTile: 'Cash with you',
+		limitTile: 'Limit {{limit}}',
+		levelTile: 'Your level',
+		offlineHelp: 'Go online to get delivery jobs near you.',
+		pickupIn: 'Pickup · {{distance}} from you',
+		dropLabel: 'Buyer',
+		dropIn: 'Drop · {{distance}} from the shop',
+		leg1: 'Step 1 of 2 · To the shop',
+		leg2: 'Step 2 of 2 · To the buyer',
 		notRider: 'You are not a rider yet',
 		notRiderBody: 'Apply to deliver with QareebGo in your district.',
 		apply: 'Become a rider',

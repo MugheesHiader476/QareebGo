@@ -1,23 +1,48 @@
-/** Product page: photos, price, shop, add to basket, similar items nearby. */
+/**
+ * Product page — the photo first, then price and what it is, the shop it comes from, and the
+ * "add to basket" action always in reach at the bottom.
+ */
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { formatPKR } from '@qareebgo/shared';
 import { useQuery } from '@tanstack/react-query';
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { useState } from 'react';
+import {
+	Pressable,
+	ScrollView,
+	StyleSheet,
+	useWindowDimensions,
+	View,
+	type NativeScrollEvent,
+	type NativeSyntheticEvent,
+} from 'react-native';
 import { api } from '@/api';
-import { BasketBar } from '@/buyer/basket-bar';
 import { formatDistance, useDeliveryAddress } from '@/buyer/point';
 import { BuyProductCard, OpenBadge, useLocalName } from '@/components/market';
-import { AppText, Button, Header, Notice, Screen, Stepper } from '@/components/ui';
+import {
+	ActionBar,
+	AppText,
+	Avatar,
+	Button,
+	Header,
+	Notice,
+	Screen,
+	SectionHeader,
+	Skeleton,
+	Stepper,
+} from '@/components/ui';
 import { errorMessage, useLang } from '@/i18n';
 import { useBasket, useBasketQuantity } from '@/state/basket';
-import { colors, radius, space } from '@/theme';
+import { colors, shadow, space } from '@/theme';
 
 export default function ProductScreen() {
-	const { t, lang } = useLang();
+	const { t, lang, rtl } = useLang();
 	const name = useLocalName();
+	const { width } = useWindowDimensions();
 	const { id } = useLocalSearchParams<{ id: string }>();
 	const { address } = useDeliveryAddress();
+	const [page, setPage] = useState(0);
 	const product = useQuery({
 		queryKey: ['browse', 'product', id, address?.id],
 		queryFn: () => api.browse.product(id, address!.lat, address!.lng),
@@ -26,6 +51,7 @@ export default function ProductScreen() {
 	const quantity = useBasketQuantity(id);
 	const setQuantity = useBasket((s) => s.setQuantity);
 	const p = product.data;
+	const photoWidth = width - space[4] * 2;
 
 	const change = (next: number) => {
 		if (!p) return;
@@ -42,69 +68,97 @@ export default function ProductScreen() {
 			next,
 		);
 	};
+	const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) =>
+		setPage(Math.round(e.nativeEvent.contentOffset.x / photoWidth));
 
 	return (
 		<View style={styles.flex}>
 			<Screen>
-				<Header title={p ? name(p) : ''} onBack={() => router.back()} />
-				{product.isPending ? <ActivityIndicator color={colors.brand[600]} /> : null}
+				<Header title="" onBack={() => router.back()} />
+				{product.isPending ? <Skeleton rows={2} height={160} /> : null}
 				{product.isError ? <Notice tone="problem">{errorMessage(t, product.error)}</Notice> : null}
 				{p ? (
 					<>
-						{p.images.length > 0 ? (
-							<ScrollView horizontal pagingEnabled showsHorizontalScrollIndicator={false}>
-								{p.images.map((uri) => (
-									<Image key={uri} source={{ uri }} style={styles.photo} contentFit="cover" />
-								))}
-							</ScrollView>
-						) : null}
-						<View style={styles.priceRow}>
-							<AppText variant="title" color={colors.brand[700]}>
-								{formatPKR(p.pricePaisa)}
-							</AppText>
-							{p.compareAtPaisa ? (
-								<AppText color={colors.ink.muted} style={styles.strike}>
-									{formatPKR(p.compareAtPaisa)}
-								</AppText>
+						<View style={[styles.gallery, { height: photoWidth * 0.8 }]}>
+							{p.images.length > 0 ? (
+								<ScrollView
+									horizontal
+									pagingEnabled
+									showsHorizontalScrollIndicator={false}
+									onMomentumScrollEnd={onScroll}>
+									{p.images.map((uri) => (
+										<Image
+											key={uri}
+											source={{ uri }}
+											style={{ width: photoWidth, height: photoWidth * 0.8 }}
+											contentFit="cover"
+											transition={150}
+										/>
+									))}
+								</ScrollView>
+							) : (
+								<View style={styles.noPhoto}>
+									<Ionicons name="image-outline" size={48} color={colors.ink.subtle} />
+								</View>
+							)}
+							{p.images.length > 1 ? (
+								<View style={styles.dots}>
+									{p.images.map((uri, i) => (
+										<View key={uri} style={[styles.dot, i === page && styles.dotOn]} />
+									))}
+								</View>
 							) : null}
-							{p.unitLabel ? <AppText color={colors.ink.muted}>{p.unitLabel}</AppText> : null}
 						</View>
-						<AppText variant="small" color={colors.ink.muted}>
-							{lang === 'ur' ? p.categoryNameUr : p.categoryNameEn}
-						</AppText>
-						{p.description ? <AppText>{p.description}</AppText> : null}
+
+						<View style={styles.info}>
+							<AppText variant="small" weight="semibold" color={colors.brand[700]}>
+								{lang === 'ur' ? p.categoryNameUr : p.categoryNameEn}
+							</AppText>
+							<AppText variant="title" color={colors.ink.strong}>
+								{name(p)}
+							</AppText>
+							<View style={styles.priceRow}>
+								<AppText variant="heading" color={colors.ink.strong}>
+									{formatPKR(p.pricePaisa)}
+								</AppText>
+								{p.compareAtPaisa ? (
+									<AppText color={colors.ink.subtle} style={styles.strike}>
+										{formatPKR(p.compareAtPaisa)}
+									</AppText>
+								) : null}
+								{p.unitLabel ? (
+									<AppText color={colors.ink.muted}>{`/ ${p.unitLabel}`}</AppText>
+								) : null}
+							</View>
+							{p.description ? <AppText color={colors.ink.DEFAULT}>{p.description}</AppText> : null}
+						</View>
 
 						<Pressable
 							accessibilityRole="button"
 							onPress={() =>
 								router.push({ pathname: '/browse/shop/[id]', params: { id: p.shop.id } })
 							}
-							style={styles.shop}>
+							style={({ pressed }) => [styles.shop, shadow.card, pressed && { opacity: 0.88 }]}>
+							<Avatar name={name(p.shop)} size={44} />
 							<View style={styles.flex}>
-								<AppText weight="semibold">{t('browse.from', { shop: name(p.shop) })}</AppText>
+								<AppText weight="bold" color={colors.ink.strong} numberOfLines={1}>
+									{name(p.shop)}
+								</AppText>
 								<AppText variant="small" color={colors.ink.muted}>
 									{t('browse.away', { distance: formatDistance(p.shop.distanceM) })}
 								</AppText>
 							</View>
 							<OpenBadge open={p.shop.isOpenNow} />
-						</Pressable>
-
-						{!p.inStock ? (
-							<Notice tone="problem">{t('browse.outOfStock')}</Notice>
-						) : quantity > 0 ? (
-							<Stepper value={quantity} onChange={change} />
-						) : (
-							<Button
-								testID="add-to-basket"
-								icon="add"
-								title={t('browse.add')}
-								onPress={() => change(1)}
+							<Ionicons
+								name={rtl ? 'chevron-back' : 'chevron-forward'}
+								size={18}
+								color={colors.ink.subtle}
 							/>
-						)}
+						</Pressable>
 
 						{p.similar.length > 0 ? (
 							<>
-								<AppText variant="heading">{t('browse.similar')}</AppText>
+								<SectionHeader title={t('browse.similar')} />
 								<View style={styles.grid}>
 									{p.similar.map((s) => (
 										<BuyProductCard key={s.id} product={s} />
@@ -115,25 +169,74 @@ export default function ProductScreen() {
 					</>
 				) : null}
 			</Screen>
-			<BasketBar />
+			{p ? (
+				<ActionBar>
+					<View style={styles.flex}>
+						<AppText variant="small" color={colors.ink.muted}>
+							{quantity > 0 ? t('basket.items', { count: quantity }) : t('browse.price')}
+						</AppText>
+						<AppText variant="heading" color={colors.ink.strong}>
+							{formatPKR(p.pricePaisa * Math.max(1, quantity))}
+						</AppText>
+					</View>
+					{!p.inStock ? (
+						<View style={styles.flex}>
+							<Notice tone="problem">{t('browse.outOfStock')}</Notice>
+						</View>
+					) : quantity > 0 ? (
+						<View style={styles.stepper}>
+							<Stepper value={quantity} onChange={change} />
+						</View>
+					) : (
+						<View style={styles.flex}>
+							<Button
+								testID="add-to-basket"
+								icon="bag-add-outline"
+								title={t('browse.add')}
+								onPress={() => change(1)}
+							/>
+						</View>
+					)}
+				</ActionBar>
+			) : null}
 		</View>
 	);
 }
 
 const styles = StyleSheet.create({
 	flex: { flex: 1 },
-	photo: { width: 320, height: 240, borderRadius: radius.lg, marginEnd: space[3] },
-	priceRow: { flexDirection: 'row', alignItems: 'baseline', gap: space[3], flexWrap: 'wrap' },
+	gallery: {
+		borderRadius: 22,
+		overflow: 'hidden',
+		backgroundColor: colors.surface.DEFAULT,
+		marginTop: -space[2],
+	},
+	noPhoto: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+	dots: {
+		position: 'absolute',
+		bottom: space[3],
+		alignSelf: 'center',
+		flexDirection: 'row',
+		gap: 6,
+		paddingHorizontal: space[2],
+		paddingVertical: 6,
+		borderRadius: 99,
+		backgroundColor: 'rgba(20,27,23,0.35)',
+	},
+	dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.6)' },
+	dotOn: { width: 16, backgroundColor: '#ffffff' },
+	info: { gap: space[1] },
+	priceRow: { flexDirection: 'row', alignItems: 'baseline', gap: space[2], flexWrap: 'wrap' },
 	strike: { textDecorationLine: 'line-through' },
 	shop: {
 		flexDirection: 'row',
 		alignItems: 'center',
 		gap: space[3],
 		padding: space[3],
-		borderRadius: radius.lg,
-		borderWidth: 1,
-		borderColor: colors.surface.line,
+		borderRadius: 18,
+		backgroundColor: colors.surface.DEFAULT,
 	},
+	stepper: { width: 160 },
 	grid: {
 		flexDirection: 'row',
 		flexWrap: 'wrap',

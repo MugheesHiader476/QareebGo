@@ -25,8 +25,8 @@ export const fonts = {
 export type TextVariant = 'title' | 'heading' | 'body' | 'label' | 'small';
 
 const SIZES: Record<TextVariant, number> = {
-	title: tokens.fontSize['3xl'],
-	heading: tokens.fontSize.xl,
+	title: 26,
+	heading: tokens.fontSize.lg,
 	body: tokens.fontSize.base,
 	label: tokens.fontSize.base,
 	small: tokens.fontSize.sm,
@@ -50,5 +50,9 @@ export function typeStyle(
 		fontSize: size,
 		lineHeight: Math.round(size * tokens.lineHeight[lang]),
 		fontFamily: fonts[lang][w],
+		// Tighter tracking on large English headings; Urdu script keeps its natural spacing.
+		...(lang === 'en' && (variant === 'title' || variant === 'heading')
+			? { letterSpacing: variant === 'title' ? -0.4 : -0.2 }
+			: null),
 	};
 }

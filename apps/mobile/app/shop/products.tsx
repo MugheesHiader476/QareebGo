@@ -8,28 +8,32 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Switch, View } from 'react-native';
+import { Pressable, StyleSheet, Switch, TextInput, View } from 'react-native';
 import { api } from '@/api';
-import { ModeBadge } from '@/components/mode';
+import { EmptyState } from '@/components/market';
 import {
 	AppText,
 	BottomSheet,
 	Button,
 	Chip,
+	ChipRow,
+	Divider,
 	Header,
+	IconButton,
 	Notice,
 	Screen,
+	Skeleton,
 	TextField,
 } from '@/components/ui';
 import { errorMessage, useLang } from '@/i18n';
 import { PRODUCTS_QUERY } from '@/shop/queries';
-import { colors, radius, space } from '@/theme';
+import { colors, radius, shadow, space, typeStyle } from '@/theme';
 
 const FILTERS = ['all', 'ACTIVE', 'PENDING_REVIEW', 'HIDDEN', 'REJECTED'] as const;
 type Filter = (typeof FILTERS)[number];
 
 export default function ProductsScreen() {
-	const { t, lang } = useLang();
+	const { t, lang, rtl } = useLang();
 	const queryClient = useQueryClient();
 	const [filter, setFilter] = useState<Filter>('all');
 	const [q, setQ] = useState('');
@@ -51,22 +55,34 @@ export default function ProductsScreen() {
 
 	return (
 		<Screen>
-			<ModeBadge mode="shop" />
-			<Header title={t('products.title')} />
-			<Button
-				testID="add-product"
-				icon="add-circle"
-				title={t('products.add')}
-				onPress={() => router.push('/shop-product/add')}
+			<Header
+				title={t('products.title')}
+				{...(list.data ? { subtitle: t('products.count', { count: list.data.items.length }) } : {})}
+				right={
+					<IconButton
+						icon="add"
+						label={t('products.add')}
+						color={colors.brand[600]}
+						onPress={() => router.push('/shop-product/add')}
+					/>
+				}
 			/>
-			<TextField
-				label={t('products.search')}
-				value={q}
-				onChangeText={setQ}
-				placeholder={t('products.search')}
-				maxLength={80}
-			/>
-			<View style={styles.chips}>
+			<View style={[styles.search, shadow.card]}>
+				<Ionicons name="search" size={20} color={colors.ink.subtle} />
+				<TextInput
+					value={q}
+					onChangeText={setQ}
+					placeholder={t('products.search')}
+					placeholderTextColor={colors.ink.subtle}
+					maxLength={80}
+					style={[
+						styles.searchInput,
+						typeStyle('body', lang),
+						{ textAlign: rtl ? 'right' : 'left' },
+					]}
+				/>
+			</View>
+			<ChipRow>
 				{FILTERS.map((f) => (
 					<Chip
 						key={f}
@@ -75,56 +91,71 @@ export default function ProductsScreen() {
 						onPress={() => setFilter(f)}
 					/>
 				))}
-			</View>
+			</ChipRow>
 
-			{list.isPending ? <ActivityIndicator color={colors.brand[600]} /> : null}
+			{list.isPending ? <Skeleton rows={4} height={84} /> : null}
 			{list.isError ? <Notice tone="problem">{errorMessage(t, list.error)}</Notice> : null}
 			{list.data && list.data.items.length === 0 ? (
-				<AppText center color={colors.ink.muted}>
-					{t('products.empty')}
-				</AppText>
+				<EmptyState
+					icon="cube-outline"
+					title={t('products.empty')}
+					action={{ label: t('products.add'), onPress: () => router.push('/shop-product/add') }}
+				/>
 			) : null}
-
-			{list.data?.items.map((p) => (
-				<Pressable
-					key={p.id}
-					accessibilityRole="button"
-					onPress={() => setEditing(p)}
-					style={styles.row}>
-					{p.images[0]?.thumbUrl ? (
-						<Image source={{ uri: p.images[0].thumbUrl }} style={styles.thumb} contentFit="cover" />
-					) : (
-						<View style={[styles.thumb, styles.noThumb]}>
-							<Ionicons name="image-outline" size={24} color={colors.ink.subtle} />
+			{list.data && list.data.items.length > 0 ? (
+				<View style={[styles.list, shadow.card]}>
+					{list.data.items.map((p, i) => (
+						<View key={p.id}>
+							{i > 0 ? <Divider /> : null}
+							<Pressable
+								accessibilityRole="button"
+								onPress={() => setEditing(p)}
+								style={({ pressed }) => [styles.row, pressed && { opacity: 0.85 }]}>
+								{p.images[0]?.thumbUrl ? (
+									<Image
+										source={{ uri: p.images[0].thumbUrl }}
+										style={styles.thumb}
+										contentFit="cover"
+									/>
+								) : (
+									<View style={[styles.thumb, styles.noThumb]}>
+										<Ionicons name="image-outline" size={24} color={colors.ink.subtle} />
+									</View>
+								)}
+								<View style={styles.flex}>
+									<AppText weight="semibold" numberOfLines={2}>
+										{lang === 'ur' && p.nameUr ? p.nameUr : p.name}
+									</AppText>
+									<AppText color={colors.ink.strong} weight="bold">
+										{formatPKR(p.pricePaisa)}
+										{p.unitLabel ? (
+											<AppText
+												variant="small"
+												color={colors.ink.muted}>{`  ${p.unitLabel}`}</AppText>
+										) : null}
+									</AppText>
+									<StatusLine product={p} />
+								</View>
+								<View style={styles.stock}>
+									<Switch
+										accessibilityLabel={t('products.inStock')}
+										value={p.inStock}
+										disabled={p.stockMode === 'TRACKED' || stock.isPending}
+										trackColor={{ true: colors.brand[500], false: colors.surface.lineStrong }}
+										thumbColor={colors.surface.DEFAULT}
+										onValueChange={(inStock) => stock.mutate({ id: p.id, inStock })}
+									/>
+									<AppText
+										variant="small"
+										color={p.inStock ? colors.status.done.fg : colors.ink.muted}>
+										{p.inStock ? t('products.inStock') : t('products.outOfStock')}
+									</AppText>
+								</View>
+							</Pressable>
 						</View>
-					)}
-					<View style={styles.flex}>
-						<AppText weight="semibold" numberOfLines={2}>
-							{lang === 'ur' && p.nameUr ? p.nameUr : p.name}
-						</AppText>
-						<AppText color={colors.brand[700]} weight="bold">
-							{formatPKR(p.pricePaisa)}
-							{p.unitLabel ? (
-								<AppText variant="small" color={colors.ink.muted}>{`  ${p.unitLabel}`}</AppText>
-							) : null}
-						</AppText>
-						<StatusLine product={p} />
-					</View>
-					<View style={styles.stock}>
-						<Switch
-							accessibilityLabel={t('products.inStock')}
-							value={p.inStock}
-							disabled={p.stockMode === 'TRACKED' || stock.isPending}
-							trackColor={{ true: colors.brand[500], false: colors.surface.lineStrong }}
-							thumbColor={colors.surface.DEFAULT}
-							onValueChange={(inStock) => stock.mutate({ id: p.id, inStock })}
-						/>
-						<AppText variant="small" color={p.inStock ? colors.status.done.fg : colors.ink.muted}>
-							{p.inStock ? t('products.inStock') : t('products.outOfStock')}
-						</AppText>
-					</View>
-				</Pressable>
-			))}
+					))}
+				</View>
+			) : null}
 
 			{editing ? <EditSheet product={editing} onClose={() => setEditing(null)} /> : null}
 		</Screen>
@@ -229,15 +260,22 @@ function EditSheet({ product, onClose }: { product: ProductView; onClose: () => 
 const styles = StyleSheet.create({
 	flex: { flex: 1, gap: 2 },
 	chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2] },
+	search: {
+		flexDirection: 'row',
+		alignItems: 'center',
+		gap: space[2],
+		minHeight: 52,
+		paddingHorizontal: space[4],
+		borderRadius: 16,
+		backgroundColor: colors.surface.DEFAULT,
+	},
+	searchInput: { flex: 1, color: colors.ink.strong, paddingVertical: space[2] },
+	list: { borderRadius: 18, backgroundColor: colors.surface.DEFAULT, paddingHorizontal: space[3] },
 	row: {
 		flexDirection: 'row',
 		alignItems: 'center',
 		gap: space[3],
-		padding: space[3],
-		borderRadius: radius.lg,
-		backgroundColor: colors.surface.DEFAULT,
-		borderWidth: 1,
-		borderColor: colors.surface.line,
+		paddingVertical: space[3],
 		minHeight: 72,
 	},
 	thumb: { width: 64, height: 64, borderRadius: radius.md },

@@ -8,9 +8,11 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { formatPKR, type Paisa } from '@qareebgo/shared';
 import { Image } from 'expo-image';
-import { useState, type ComponentProps, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react';
 import {
+	AccessibilityInfo,
 	ActivityIndicator,
+	Animated,
 	KeyboardAvoidingView,
 	Modal,
 	Pressable,
@@ -20,11 +22,12 @@ import {
 	View,
 	Text as RNText,
 	type StyleProp,
+	type TextInputInstance,
 	type TextInputProps,
 	type TextStyle,
 	type ViewStyle,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useLang } from '@/i18n';
 import logoSymbol from '../../assets/symbol.png';
 import { colors, radius, shadow, space, touch, typeStyle, type TextVariant } from '@/theme';
@@ -278,12 +281,12 @@ export function Chip({
 			onPress={onPress}
 			style={[styles.chip, selected ? styles.chipSelected : null]}>
 			{icon ? (
-				<Ionicons name={icon} size={16} color={selected ? colors.ink.inverse : colors.brand[700]} />
+				<Ionicons name={icon} size={16} color={selected ? colors.ink.inverse : colors.ink.muted} />
 			) : null}
 			<AppText
 				variant="small"
 				weight="semibold"
-				color={selected ? colors.ink.inverse : colors.brand[700]}>
+				color={selected ? colors.ink.inverse : colors.ink.strong}>
 				{label}
 			</AppText>
 		</Pressable>
@@ -428,15 +431,19 @@ export function Header({
 			{onBack ? (
 				<IconButton icon={rtl ? 'arrow-forward' : 'arrow-back'} label="back" onPress={onBack} />
 			) : null}
-			<View style={styles.headerRow}>
-				<View style={styles.flex}>
-					<AppText variant="title" color={colors.ink.strong}>
-						{title}
-					</AppText>
-					{subtitle ? <AppText color={colors.ink.muted}>{subtitle}</AppText> : null}
+			{title || subtitle || right ? (
+				<View style={styles.headerRow}>
+					<View style={styles.flex}>
+						{title ? (
+							<AppText variant="title" color={colors.ink.strong}>
+								{title}
+							</AppText>
+						) : null}
+						{subtitle ? <AppText color={colors.ink.muted}>{subtitle}</AppText> : null}
+					</View>
+					{right}
 				</View>
-				{right}
-			</View>
+			) : null}
 		</View>
 	);
 }
@@ -619,6 +626,217 @@ export function ListRow({
 	);
 }
 
+/** Horizontally scrolling row of chips (filters, categories, sort). */
+export function ChipRow({ children }: { children: ReactNode }) {
+	return (
+		<ScrollView
+			horizontal
+			showsHorizontalScrollIndicator={false}
+			contentContainerStyle={styles.chipRow}
+			style={styles.chipRowOuter}>
+			{children}
+		</ScrollView>
+	);
+}
+
+/** Two to four equal choices in one pill (order tabs, periods). */
+export function Segmented<T extends string>({
+	value,
+	options,
+	onChange,
+}: {
+	value: T;
+	options: { value: T; label: string; count?: number }[];
+	onChange: (next: T) => void;
+}) {
+	return (
+		<View style={styles.segmented} accessibilityRole="tablist">
+			{options.map((o) => {
+				const on = o.value === value;
+				return (
+					<Pressable
+						key={o.value}
+						accessibilityRole="tab"
+						accessibilityState={{ selected: on }}
+						onPress={() => onChange(o.value)}
+						style={[styles.segment, on && [styles.segmentOn, shadow.card]]}>
+						<AppText
+							variant="small"
+							weight={on ? 'bold' : 'semibold'}
+							color={on ? colors.ink.strong : colors.ink.muted}
+							numberOfLines={1}>
+							{o.label}
+						</AppText>
+						{o.count ? (
+							<View style={[styles.segmentCount, on && styles.segmentCountOn]}>
+								<AppText
+									variant="small"
+									weight="bold"
+									color={on ? colors.ink.inverse : colors.ink.strong}>
+									{String(o.count)}
+								</AppText>
+							</View>
+						) : null}
+					</Pressable>
+				);
+			})}
+		</View>
+	);
+}
+
+/** Sticky panel at the bottom of a screen for its main action (checkout, add to basket). */
+export function ActionBar({ children }: { children: ReactNode }) {
+	const insets = useSafeAreaInsets();
+	const { rtl } = useLang();
+	return (
+		<View
+			style={[
+				styles.actionBar,
+				{ paddingBottom: Math.max(insets.bottom, space[3]), direction: rtl ? 'rtl' : 'ltr' },
+			]}>
+			{children}
+		</View>
+	);
+}
+
+/** A number with its label — money and counts on dashboards. */
+export function StatTile({
+	label,
+	value,
+	icon,
+	hint,
+	tone,
+}: {
+	label: string;
+	value: string;
+	icon: IconName;
+	hint?: string;
+	tone?: 'problem' | 'done';
+}) {
+	const fg = tone ? colors.status[tone].fg : colors.ink.strong;
+	return (
+		<View style={[styles.stat, shadow.card]}>
+			<View style={styles.statHead}>
+				<Ionicons name={icon} size={16} color={colors.ink.muted} />
+				<AppText variant="small" color={colors.ink.muted} numberOfLines={1} style={styles.flex}>
+					{label}
+				</AppText>
+			</View>
+			<AppText variant="heading" color={fg} numberOfLines={1}>
+				{value}
+			</AppText>
+			{hint ? (
+				<AppText variant="small" color={colors.ink.subtle} numberOfLines={2}>
+					{hint}
+				</AppText>
+			) : null}
+		</View>
+	);
+}
+
+/** Grey placeholder blocks while data loads (gently pulses unless the phone asks for less motion). */
+export function Skeleton({ rows = 3, height = 72 }: { rows?: number; height?: number }) {
+	const pulse = useRef(new Animated.Value(0.55)).current;
+	useEffect(() => {
+		let loop: Animated.CompositeAnimation | undefined;
+		void AccessibilityInfo.isReduceMotionEnabled().then((reduce) => {
+			if (reduce) return;
+			loop = Animated.loop(
+				Animated.sequence([
+					Animated.timing(pulse, { toValue: 1, duration: 700, useNativeDriver: true }),
+					Animated.timing(pulse, { toValue: 0.55, duration: 700, useNativeDriver: true }),
+				]),
+			);
+			loop.start();
+		});
+		return () => loop?.stop();
+	}, [pulse]);
+	return (
+		<View style={styles.skeletonWrap} accessibilityLabel="loading" accessibilityRole="progressbar">
+			{Array.from({ length: rows }, (_, i) => (
+				<Animated.View key={i} style={[styles.skeleton, { height, opacity: pulse }]} />
+			))}
+		</View>
+	);
+}
+
+/** ★★★★☆ with the number — read-only. */
+export function Stars({ value, size = 14 }: { value: number; size?: number }) {
+	return (
+		<View style={styles.stars} accessibilityLabel={`${value.toFixed(1)} / 5`}>
+			{[1, 2, 3, 4, 5].map((n) => (
+				<Ionicons
+					key={n}
+					name={value >= n ? 'star' : value >= n - 0.5 ? 'star-half' : 'star-outline'}
+					size={size}
+					color="#c98a0b"
+				/>
+			))}
+		</View>
+	);
+}
+
+/** One box per digit over a hidden input (login code, delivery code); always left-to-right. */
+export function CodeBoxes({
+	value,
+	length,
+	onChange,
+	testID,
+	autoFocus,
+	error,
+}: {
+	value: string;
+	length: number;
+	onChange: (next: string) => void;
+	testID?: string;
+	autoFocus?: boolean;
+	error?: boolean;
+}) {
+	const input = useRef<TextInputInstance>(null);
+	const [focused, setFocused] = useState(false);
+	return (
+		<Pressable
+			accessibilityRole="none"
+			onPress={() => input.current?.focus()}
+			style={styles.codeRow}>
+			{Array.from({ length }, (_, i) => {
+				const current = focused && i === Math.min(value.length, length - 1);
+				return (
+					<View
+						key={i}
+						style={[
+							styles.codeBox,
+							value[i] ? styles.codeBoxFilled : null,
+							current ? styles.codeBoxCurrent : null,
+							error ? { borderColor: colors.status.problem.fg } : null,
+						]}>
+						<RNText style={styles.codeDigit}>{value[i] ?? ''}</RNText>
+					</View>
+				);
+			})}
+			<TextInput
+				ref={input}
+				testID={testID}
+				value={value}
+				onChangeText={(v) => onChange(v.replace(/[^0-9]/g, '').slice(0, length))}
+				onFocus={() => setFocused(true)}
+				onBlur={() => setFocused(false)}
+				keyboardType="number-pad"
+				autoComplete="sms-otp"
+				textContentType="oneTimeCode"
+				maxLength={length}
+				autoFocus={autoFocus}
+				caretHidden
+				style={styles.codeHidden}
+			/>
+		</Pressable>
+	);
+}
+
+export function Divider() {
+	return <View style={styles.divider} />;
+}
+
 export function Logo({ size = 72 }: { size?: number }) {
 	return (
 		<Image
@@ -677,22 +895,22 @@ export const styles = StyleSheet.create({
 		flexDirection: 'row',
 		alignItems: 'center',
 		gap: space[1],
-		minHeight: touch.min,
+		minHeight: 40,
 		paddingHorizontal: space[4],
 		borderRadius: radius.full,
 		borderWidth: 1,
-		borderColor: colors.brand[300],
-		backgroundColor: colors.brand[50],
+		borderColor: colors.surface.lineStrong,
+		backgroundColor: colors.surface.DEFAULT,
 	},
-	chipSelected: { backgroundColor: colors.brand[600], borderColor: colors.brand[600] },
+	chipSelected: { backgroundColor: colors.ink.strong, borderColor: colors.ink.strong },
 	stepper: {
 		flexDirection: 'row',
 		alignItems: 'center',
 		justifyContent: 'space-between',
-		borderRadius: radius.lg,
+		borderRadius: 14,
 		borderWidth: 1,
-		borderColor: colors.brand[300],
-		backgroundColor: colors.brand[50],
+		borderColor: colors.surface.lineStrong,
+		backgroundColor: colors.surface.DEFAULT,
 		direction: 'ltr',
 	},
 	stepperButton: {
@@ -730,6 +948,75 @@ export const styles = StyleSheet.create({
 		backgroundColor: colors.surface.lineStrong,
 	},
 	sheetBody: { gap: space[3] },
+	chipRowOuter: { flexGrow: 0, marginHorizontal: -space[4] },
+	chipRow: { gap: space[2], paddingHorizontal: space[4], paddingVertical: 2 },
+	segmented: {
+		flexDirection: 'row',
+		padding: 4,
+		gap: 4,
+		borderRadius: 14,
+		backgroundColor: '#ecece6',
+	},
+	segment: {
+		flex: 1,
+		flexDirection: 'row',
+		alignItems: 'center',
+		justifyContent: 'center',
+		gap: space[1],
+		minHeight: 40,
+		borderRadius: 10,
+		paddingHorizontal: space[2],
+	},
+	segmentOn: { backgroundColor: colors.surface.DEFAULT },
+	segmentCount: {
+		minWidth: 20,
+		paddingHorizontal: 5,
+		height: 20,
+		borderRadius: 10,
+		alignItems: 'center',
+		justifyContent: 'center',
+		backgroundColor: colors.surface.lineStrong,
+	},
+	segmentCountOn: { backgroundColor: colors.brand[600] },
+	actionBar: {
+		flexDirection: 'row',
+		alignItems: 'center',
+		gap: space[3],
+		paddingHorizontal: space[4],
+		paddingTop: space[3],
+		backgroundColor: colors.surface.DEFAULT,
+		borderTopWidth: StyleSheet.hairlineWidth,
+		borderTopColor: colors.surface.lineStrong,
+	},
+	stat: {
+		flex: 1,
+		gap: space[1],
+		padding: space[4],
+		borderRadius: 18,
+		backgroundColor: colors.surface.DEFAULT,
+		borderWidth: StyleSheet.hairlineWidth,
+		borderColor: colors.surface.line,
+	},
+	statHead: { flexDirection: 'row', alignItems: 'center', gap: space[1] },
+	skeletonWrap: { gap: space[3] },
+	skeleton: { borderRadius: 18, backgroundColor: '#e8e8e2' },
+	stars: { flexDirection: 'row', gap: 1, direction: 'ltr' },
+	divider: { height: StyleSheet.hairlineWidth, backgroundColor: colors.surface.lineStrong },
+	codeRow: { flexDirection: 'row', gap: space[2], direction: 'ltr' },
+	codeBox: {
+		flex: 1,
+		height: 60,
+		borderRadius: 14,
+		borderWidth: 1.5,
+		borderColor: colors.surface.lineStrong,
+		backgroundColor: colors.surface.DEFAULT,
+		alignItems: 'center',
+		justifyContent: 'center',
+	},
+	codeBoxFilled: { borderColor: colors.ink.subtle },
+	codeBoxCurrent: { borderColor: colors.brand[600], borderWidth: 2 },
+	codeDigit: { fontSize: 26, fontFamily: 'Inter_700Bold', color: colors.ink.strong },
+	codeHidden: { position: 'absolute', width: 1, height: 1, opacity: 0 },
 	header: { gap: space[3], paddingTop: space[1] },
 	headerRow: { flexDirection: 'row', alignItems: 'center', gap: space[3] },
 	iconButton: {

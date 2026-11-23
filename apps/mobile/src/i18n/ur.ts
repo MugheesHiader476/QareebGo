@@ -173,6 +173,9 @@ export const ur: Dictionary = {
 		search: 'چینی، آٹا، پنکھے تلاش کریں…',
 	},
 	account: {
+		help: 'مدد اور رابطہ',
+		privacy: 'رازداری کی پالیسی',
+		terms: 'استعمال کی شرائط',
 		settings: 'سیٹنگز',
 		about: 'معلومات',
 		switch: 'تبدیل کریں',
@@ -314,6 +317,7 @@ export const ur: Dictionary = {
 		},
 	},
 	products: {
+		count: '{{count}} اشیاء',
 		title: 'میری اشیاء',
 		add: 'چیز شامل کریں',
 		search: 'اپنی اشیاء تلاش کریں',
@@ -389,6 +393,9 @@ export const ur: Dictionary = {
 		PICKUP: 'پک اپ',
 	},
 	browse: {
+		categoriesSubtitle: 'شعبے کے حساب سے اپنی چیز تلاش کریں',
+		itemsCount: '{{count}} اشیاء',
+		price: 'قیمت',
 		nearbyShops: 'آپ کے قریب دکانیں',
 		popular: 'قریب میں مقبول',
 		categories: 'زمرے کے حساب سے خریدیں',
@@ -426,6 +433,7 @@ export const ur: Dictionary = {
 		from: '{{shop}} سے',
 	},
 	basket: {
+		view: 'ٹوکری دیکھیں',
 		title: 'ٹوکری',
 		emptyTitle: 'آپ کی ٹوکری خالی ہے',
 		emptyBody: 'قریبی دکان سے اشیاء شامل کریں۔',
@@ -444,6 +452,9 @@ export const ur: Dictionary = {
 		priceNote: 'ڈیلیوری فیس اگلے صفحے پر دکھائی جائے گی۔',
 	},
 	checkout: {
+		payment: 'ادائیگی',
+		placeShort: 'آرڈر کریں',
+		summary: 'آپ کا آرڈر',
 		title: 'آرڈر کی تصدیق',
 		deliverTo: 'ڈیلیوری کا پتہ',
 		change: 'بدلیں',
@@ -472,6 +483,14 @@ export const ur: Dictionary = {
 		},
 	},
 	orders: {
+		active: 'جاری آرڈر',
+		past: 'پچھلے آرڈر',
+		stage: {
+			placed: 'آرڈر ہوا',
+			packing: 'پیکنگ',
+			onTheWay: 'راستے میں',
+			delivered: 'پہنچ گیا',
+		},
 		title: 'میرے آرڈر',
 		emptyTitle: 'ابھی کوئی آرڈر نہیں',
 		emptyBody: 'آپ کے آرڈر یہاں نظر آئیں گے۔',
@@ -509,6 +528,8 @@ export const ur: Dictionary = {
 		},
 	},
 	shopOrders: {
+		paused: 'رکی ہوئی',
+		emptyNewBody: 'نئے آرڈر یہاں بجیں گے۔ ایپ کھلی رکھیں اور فون کی آواز آن رکھیں۔',
 		title: 'آرڈر',
 		tabs: {
 			new: 'نئے',
@@ -598,6 +619,8 @@ export const ur: Dictionary = {
 		},
 	},
 	inbox: {
+		new: 'نئی',
+		earlier: 'پرانی',
 		title: 'اطلاعات',
 		empty: 'ابھی کوئی اطلاع نہیں۔',
 		readAll: 'سب پڑھ لیا',
@@ -664,6 +687,15 @@ export const ur: Dictionary = {
 		packFirst: 'رائیڈر کے آنے سے پہلے آرڈر کو “پیک ہو گیا” کریں۔',
 	},
 	rider: {
+		cashTile: 'آپ کے پاس نقد',
+		limitTile: 'حد {{limit}}',
+		levelTile: 'آپ کا درجہ',
+		offlineHelp: 'قریبی ڈلیوری کے کام لینے کے لیے آن لائن ہوں۔',
+		pickupIn: 'پِک اپ · آپ سے {{distance}}',
+		dropLabel: 'خریدار',
+		dropIn: 'ڈراپ · دکان سے {{distance}}',
+		leg1: 'مرحلہ 1 از 2 · دکان کی طرف',
+		leg2: 'مرحلہ 2 از 2 · خریدار کی طرف',
 		notRider: 'آپ ابھی رائیڈر نہیں ہیں',
 		notRiderBody: 'اپنے ضلع میں QareebGo کے ساتھ ڈیلیوری کے لیے درخواست دیں۔',
 		apply: 'رائیڈر بنیں',

@@ -1,14 +1,27 @@
-/** Buyer → Basket: items from one shop, quantities, display subtotal, go to checkout. */
+/**
+ * Buyer → Basket: what you are buying and from which shop, quantities, and the total with
+ * "Checkout" always visible at the bottom.
+ */
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { formatPKR } from '@qareebgo/shared';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { EmptyState, MoneyRow, useLocalName } from '@/components/market';
-import { ModeBadge } from '@/components/mode';
-import { AppText, Button, Card, Header, Screen, Stepper } from '@/components/ui';
+import {
+	ActionBar,
+	AppText,
+	Avatar,
+	Button,
+	Card,
+	Divider,
+	Header,
+	Screen,
+	Stepper,
+} from '@/components/ui';
 import { useLang } from '@/i18n';
 import { basketSummary, useBasket } from '@/state/basket';
-import { colors, radius, space } from '@/theme';
+import { colors, radius, shadow, space } from '@/theme';
 
 export default function BasketScreen() {
 	const { t } = useLang();
@@ -19,10 +32,9 @@ export default function BasketScreen() {
 	if (!shop || lines.length === 0) {
 		return (
 			<Screen>
-				<ModeBadge mode="buyer" />
 				<Header title={t('basket.title')} />
 				<EmptyState
-					icon="basket-outline"
+					icon="bag-outline"
 					title={t('basket.emptyTitle')}
 					body={t('basket.emptyBody')}
 					action={{ label: t('basket.startShopping'), onPress: () => router.push('/buyer/home') }}
@@ -32,54 +44,115 @@ export default function BasketScreen() {
 	}
 
 	return (
-		<Screen>
-			<ModeBadge mode="buyer" />
-			<Header title={t('basket.title')} subtitle={t('basket.fromShop', { shop: name(shop) })} />
-			{lines.map((l) => (
-				<Card key={l.productId} style={styles.line}>
-					{l.thumbUrl ? (
-						<Image source={{ uri: l.thumbUrl }} style={styles.thumb} contentFit="cover" />
-					) : (
-						<View style={[styles.thumb, styles.noThumb]} />
-					)}
-					<View style={styles.flex}>
-						<AppText weight="semibold" numberOfLines={2}>
-							{name(l)}
-						</AppText>
-						<AppText variant="small" color={colors.ink.muted}>
-							{[l.unitLabel, formatPKR(l.pricePaisa)].filter(Boolean).join(' · ')}
-						</AppText>
-						<AppText weight="bold" color={colors.brand[700]}>
-							{formatPKR(l.pricePaisa * l.quantity)}
+		<View style={styles.flex}>
+			<Screen>
+				<Header
+					title={t('basket.title')}
+					right={
+						<Pressable accessibilityRole="button" onPress={clear} hitSlop={8} style={styles.clear}>
+							<Ionicons name="trash-outline" size={16} color={colors.status.problem.fg} />
+							<AppText variant="small" weight="semibold" color={colors.status.problem.fg}>
+								{t('basket.clear')}
+							</AppText>
+						</Pressable>
+					}
+				/>
+				<Pressable
+					accessibilityRole="button"
+					onPress={() => router.push({ pathname: '/browse/shop/[id]', params: { id: shop.id } })}
+					style={styles.shop}>
+					<Avatar name={name(shop)} size={36} />
+					<AppText weight="bold" color={colors.ink.strong} style={styles.flex} numberOfLines={1}>
+						{t('basket.fromShop', { shop: name(shop) })}
+					</AppText>
+				</Pressable>
+
+				<View style={[styles.list, shadow.card]}>
+					{lines.map((l, i) => (
+						<View key={l.productId}>
+							{i > 0 ? <Divider /> : null}
+							<View style={styles.line}>
+								{l.thumbUrl ? (
+									<Image source={{ uri: l.thumbUrl }} style={styles.thumb} contentFit="cover" />
+								) : (
+									<View style={[styles.thumb, styles.noThumb]}>
+										<Ionicons name="cube-outline" size={22} color={colors.ink.subtle} />
+									</View>
+								)}
+								<View style={styles.flex}>
+									<AppText weight="semibold" color={colors.ink.strong} numberOfLines={2}>
+										{name(l)}
+									</AppText>
+									<AppText variant="small" color={colors.ink.muted}>
+										{[l.unitLabel, formatPKR(l.pricePaisa)].filter(Boolean).join(' · ')}
+									</AppText>
+									<View style={styles.lineBottom}>
+										<AppText weight="bold" color={colors.ink.strong} style={styles.flex}>
+											{formatPKR(l.pricePaisa * l.quantity)}
+										</AppText>
+										<View style={styles.stepper}>
+											<Stepper
+												value={l.quantity}
+												onChange={(q) => setQuantity({ ...l, shop }, q)}
+											/>
+										</View>
+									</View>
+								</View>
+							</View>
+						</View>
+					))}
+				</View>
+
+				<Card>
+					<MoneyRow
+						label={`${t('basket.subtotal')} (${t('basket.items', { count })})`}
+						paisa={subtotalPaisa}
+						strong
+					/>
+					<View style={styles.note}>
+						<Ionicons name="information-circle-outline" size={16} color={colors.ink.muted} />
+						<AppText variant="small" color={colors.ink.muted} style={styles.flex}>
+							{t('basket.priceNote')}
 						</AppText>
 					</View>
-					<Stepper value={l.quantity} onChange={(q) => setQuantity({ ...l, shop }, q)} />
 				</Card>
-			))}
-			<Card>
-				<MoneyRow
-					label={`${t('basket.subtotal')} (${t('basket.items', { count })})`}
-					paisa={subtotalPaisa}
-					strong
-				/>
-				<AppText variant="small" color={colors.ink.muted}>
-					{t('basket.priceNote')}
-				</AppText>
-			</Card>
-			<Button
-				testID="go-checkout"
-				icon="arrow-forward-circle"
-				title={t('basket.checkout')}
-				onPress={() => router.push('/checkout')}
-			/>
-			<Button kind="danger" icon="trash" title={t('basket.clear')} onPress={clear} />
-		</Screen>
+			</Screen>
+			<ActionBar>
+				<View style={styles.flex}>
+					<AppText variant="small" color={colors.ink.muted}>
+						{t('basket.items', { count })}
+					</AppText>
+					<AppText variant="heading" color={colors.ink.strong}>
+						{formatPKR(subtotalPaisa)}
+					</AppText>
+				</View>
+				<View style={styles.flex}>
+					<Button
+						testID="go-checkout"
+						icon="arrow-forward"
+						title={t('basket.checkout')}
+						onPress={() => router.push('/checkout')}
+					/>
+				</View>
+			</ActionBar>
+		</View>
 	);
 }
 
 const styles = StyleSheet.create({
 	flex: { flex: 1 },
-	line: { flexDirection: 'row', alignItems: 'center', gap: space[3] },
-	thumb: { width: 56, height: 56, borderRadius: radius.md },
-	noThumb: { backgroundColor: colors.surface.tint },
+	clear: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 40 },
+	shop: { flexDirection: 'row', alignItems: 'center', gap: space[3] },
+	list: {
+		borderRadius: 18,
+		backgroundColor: colors.surface.DEFAULT,
+		paddingHorizontal: space[4],
+		overflow: 'hidden',
+	},
+	line: { flexDirection: 'row', gap: space[3], paddingVertical: space[4] },
+	lineBottom: { flexDirection: 'row', alignItems: 'center', gap: space[2], marginTop: space[2] },
+	thumb: { width: 64, height: 64, borderRadius: radius.lg },
+	noThumb: { backgroundColor: colors.surface.soft, alignItems: 'center', justifyContent: 'center' },
+	stepper: { width: 132 },
+	note: { flexDirection: 'row', gap: space[2], alignItems: 'flex-start' },
 });

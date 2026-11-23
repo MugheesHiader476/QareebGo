@@ -11,7 +11,17 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { api } from '@/api';
 import { formatWhen } from '@/components/market';
-import { AppText, BottomSheet, Button, Card, Chip, Notice, TextField } from '@/components/ui';
+import {
+	AppText,
+	Avatar,
+	BottomSheet,
+	Button,
+	Card,
+	Chip,
+	Notice,
+	Stars as StarsView,
+	TextField,
+} from '@/components/ui';
 import { errorMessage, useLang } from '@/i18n';
 import { colors, space } from '@/theme';
 import { PhotoError, takePhoto, uploadPhoto } from '@/upload';
@@ -252,17 +262,38 @@ export function ShopReviews({ shopId }: { shopId: string }) {
 	if (!r) return null;
 	return (
 		<Card style={styles.gap}>
-			<AppText variant="label">{t('reviews.title')}</AppText>
+			<AppText variant="heading" color={colors.ink.strong}>
+				{t('reviews.title')}
+			</AppText>
 			{r.ratingCount ? (
-				<AppText weight="semibold">
-					{t('reviews.count', { rating: r.ratingAvg.toFixed(1), count: r.ratingCount })}
-				</AppText>
+				<View style={styles.summary}>
+					<AppText variant="title" color={colors.ink.strong}>
+						{r.ratingAvg.toFixed(1)}
+					</AppText>
+					<View style={styles.gapSmall}>
+						<StarsView value={r.ratingAvg} size={16} />
+						<AppText variant="small" color={colors.ink.muted}>
+							{t('reviews.count', { rating: r.ratingAvg.toFixed(1), count: r.ratingCount })}
+						</AppText>
+					</View>
+				</View>
 			) : (
 				<AppText color={colors.ink.muted}>{t('reviews.none')}</AppText>
 			)}
 			{r.items.slice(0, 3).map((x) => (
 				<View key={x.id} style={styles.review}>
-					<AppText weight="semibold">{`${'★'.repeat(x.stars)} · ${x.author} · ${formatWhen(x.at, lang)}`}</AppText>
+					<View style={styles.reviewHead}>
+						<Avatar name={x.author} size={32} color={colors.ink.subtle} />
+						<View style={styles.flex1}>
+							<AppText weight="semibold" color={colors.ink.strong}>
+								{x.author}
+							</AppText>
+							<AppText variant="small" color={colors.ink.subtle}>
+								{formatWhen(x.at, lang)}
+							</AppText>
+						</View>
+						<StarsView value={x.stars} />
+					</View>
 					{x.tags.length ? (
 						<AppText variant="small" color={colors.ink.muted}>
 							{x.tags.map((tag) => t(`afterSales.shopTags.${tag}`)).join(' · ')}
@@ -277,6 +308,10 @@ export function ShopReviews({ shopId }: { shopId: string }) {
 
 const styles = StyleSheet.create({
 	gap: { gap: space[2] },
+	gapSmall: { gap: 2 },
+	flex1: { flex: 1 },
+	summary: { flexDirection: 'row', alignItems: 'center', gap: space[3] },
+	reviewHead: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
 	chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2] },
 	stars: { flexDirection: 'row', gap: space[1] },
 	star: { minWidth: 48, minHeight: 48, alignItems: 'center', justifyContent: 'center' },

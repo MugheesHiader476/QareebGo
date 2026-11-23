@@ -265,7 +265,7 @@ function CodeBox({ label, code, help }: { label: string; code: string; help: str
 			<AppText variant="label" center>
 				{label}
 			</AppText>
-			<AppText variant="title" center color={colors.mode.shop} style={styles.codeText}>
+			<AppText variant="title" center color={colors.brand[600]} style={styles.codeText}>
 				{code}
 			</AppText>
 			<AppText variant="small" center color={colors.ink.muted}>
@@ -283,7 +283,7 @@ const styles = StyleSheet.create({
 	code: {
 		gap: space[1],
 		borderWidth: 2,
-		borderColor: colors.mode.shop,
+		borderColor: colors.brand[600],
 		borderRadius: radius.lg,
 		padding: space[3],
 	},

@@ -64,7 +64,7 @@
 				{
 					"sounds": ["./assets/ring.wav"],
 					"defaultChannel": "updates",
-					"color": "#188342"
+					"color": "#0F766E"
 				}
 			],
 			"expo-dev-client"

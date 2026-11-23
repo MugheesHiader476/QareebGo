@@ -125,7 +125,7 @@ export default function BuyerHome() {
 								pressed && { opacity: 0.9 },
 							]}>
 							<View style={styles.categoriesIcon}>
-								<Ionicons name="grid" size={22} color={colors.accent.dark} />
+								<Ionicons name="grid-outline" size={22} color={colors.brand[700]} />
 							</View>
 							<View style={styles.flex}>
 								<AppText weight="bold" color={colors.ink.strong}>
@@ -206,7 +206,7 @@ const styles = StyleSheet.create({
 		borderRadius: 12,
 		alignItems: 'center',
 		justifyContent: 'center',
-		backgroundColor: colors.accent.cream,
+		backgroundColor: colors.surface.tint,
 	},
 	grid: {
 		flexDirection: 'row',

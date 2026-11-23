@@ -54,7 +54,7 @@ describe('phone-friendly sizes', () => {
 describe('outputs', () => {
 	it('flattens colour groups with DEFAULT and status fg/bg', () => {
 		const flat = flattenColors(colors);
-		expect(flat['brand-600']).toBe('#188342');
+		expect(flat['brand-600']).toBe('#0f766e');
 		expect(flat.logo).toBe('#16921b');
 		expect(flat.ink).toBe(colors.ink.DEFAULT);
 		expect(flat['status-done-fg']).toBe(colors.status.done.fg);
@@ -62,7 +62,7 @@ describe('outputs', () => {
 	});
 
 	it('NativeWind theme for the app', () => {
-		expect(nativewindTheme.colors['brand-600']).toBe('#188342');
+		expect(nativewindTheme.colors['brand-600']).toBe('#0f766e');
 		expect(nativewindTheme.borderRadius.lg).toBe('12px');
 		expect(nativewindTheme.spacing['4']).toBe('16px');
 		expect(nativewindTheme.fontSize.base).toEqual(['16px', { lineHeight: '22px' }]);
@@ -82,7 +82,7 @@ describe('outputs', () => {
 
 	it('Tailwind v4 @theme CSS for the admin panel', () => {
 		expect(tailwindThemeCss).toContain('@theme {');
-		expect(tailwindThemeCss).toContain('--color-brand-600: #188342;');
+		expect(tailwindThemeCss).toContain('--color-brand-600: #0f766e;');
 		expect(tailwindThemeCss).toContain('--radius-xl: 17px;');
 		expect(tailwindThemeCss).toContain('--text-base: 16px;');
 		expect(tailwindThemeCss).toContain("--font-sans: Inter, 'Segoe UI', Arial, sans-serif;");

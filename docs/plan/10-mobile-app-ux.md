@@ -46,7 +46,7 @@ SMS auto-fill — all core to QareebGo. The web template is used as the **visual
 
 One Android app, three **modes**: Buyer (default), My Shop, Rider. A user who has
 a shop or rider role sees a mode switcher on the Account tab; the app remembers
-the last mode. Each mode has its own bottom tabs and colour accent so users always
+the last mode. Each mode has its own bottom tabs, icon and name (one shared accent colour — D-080) so users always
 know where they are.
 
 ## 1. Design principles

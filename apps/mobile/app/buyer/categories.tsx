@@ -7,17 +7,46 @@ import type { CategoryView } from '@qareebgo/shared';
 import { useQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { api } from '@/api';
 import { useDeliveryAddress } from '@/buyer/point';
 import { EmptyState } from '@/components/market';
-import { ModeBadge } from '@/components/mode';
-import { AppText, Header, Notice, Screen } from '@/components/ui';
+import {
+	AppText,
+	BottomSheet,
+	Header,
+	ListGroup,
+	ListRow,
+	Notice,
+	Screen,
+	Skeleton,
+	type IconName,
+} from '@/components/ui';
 import { errorMessage, useLang } from '@/i18n';
-import { colors, radius, space, touch } from '@/theme';
+import { colors, shadow, space } from '@/theme';
 
+/** One clear picture per department so people find their aisle without reading. */
+const ICONS: Record<string, IconName> = {
+	grocery: 'basket-outline',
+	'fresh-food': 'nutrition-outline',
+	household: 'home-outline',
+	'personal-care': 'sparkles-outline',
+	health: 'medkit-outline',
+	'clothing-shoes': 'shirt-outline',
+	'mobiles-electronics': 'phone-portrait-outline',
+	'home-appliances': 'tv-outline',
+	furniture: 'bed-outline',
+	'hardware-building': 'hammer-outline',
+	agriculture: 'leaf-outline',
+	livestock: 'paw-outline',
+	'stationery-school': 'book-outline',
+	'kids-toys': 'happy-outline',
+	'bike-auto': 'car-sport-outline',
+};
+
+/** Categories — "Explore": every department as a picture tile; tap to pick an aisle. */
 export default function CategoriesScreen() {
-	const { t, lang, rtl } = useLang();
+	const { t, lang } = useLang();
 	const { address } = useDeliveryAddress();
 	const [openId, setOpenId] = useState<string | null>(null);
 	const tree = useQuery({
@@ -28,14 +57,17 @@ export default function CategoriesScreen() {
 	const roots = items.filter((c) => c.level === 1);
 	const childrenOf = (id: string) => items.filter((c) => c.parentId === id);
 	const name = (c: CategoryView) => (lang === 'ur' ? c.nameUr : c.nameEn);
-	const open = (c: CategoryView) =>
+	const open = (c: CategoryView) => {
+		setOpenId(null);
 		router.push({ pathname: '/browse/category/[id]', params: { id: c.id, title: name(c) } });
+	};
+	const current = roots.find((r) => r.id === openId);
+	const kids = current ? childrenOf(current.id) : [];
 
 	return (
 		<Screen>
-			<ModeBadge mode="buyer" />
-			<Header title={t('tabs.categories')} />
-			{tree.isPending ? <ActivityIndicator color={colors.brand[600]} /> : null}
+			<Header title={t('tabs.categories')} subtitle={t('browse.categoriesSubtitle')} />
+			{tree.isPending ? <Skeleton rows={3} height={120} /> : null}
 			{tree.isError ? <Notice tone="problem">{errorMessage(t, tree.error)}</Notice> : null}
 			{tree.data && roots.length === 0 ? (
 				<EmptyState
@@ -44,83 +76,85 @@ export default function CategoriesScreen() {
 					body={t('browse.noShopsBody')}
 				/>
 			) : null}
-			{roots.map((root) => {
-				const expanded = openId === root.id;
-				const kids = childrenOf(root.id);
-				return (
-					<View key={root.id} style={styles.group}>
-						<Pressable
-							accessibilityRole="button"
-							accessibilityState={{ expanded }}
-							onPress={() => (kids.length ? setOpenId(expanded ? null : root.id) : open(root))}
-							style={styles.row}>
-							<AppText weight="semibold" style={styles.flex}>
-								{name(root)}
-							</AppText>
-							{address ? (
-								<AppText variant="small" color={colors.ink.muted}>
-									{String(root.productCount)}
-								</AppText>
-							) : null}
+			<View style={styles.grid}>
+				{roots.map((root) => (
+					<Pressable
+						key={root.id}
+						accessibilityRole="button"
+						onPress={() => (childrenOf(root.id).length ? setOpenId(root.id) : open(root))}
+						style={({ pressed }) => [styles.tile, shadow.card, pressed && styles.pressed]}>
+						<View style={styles.tileIcon}>
 							<Ionicons
-								name={expanded ? 'chevron-up' : rtl ? 'chevron-back' : 'chevron-forward'}
-								size={20}
-								color={colors.ink.muted}
+								name={ICONS[root.slug] ?? 'pricetag-outline'}
+								size={26}
+								color={colors.brand[700]}
 							/>
-						</Pressable>
-						{expanded ? (
-							<View style={styles.kids}>
-								<Pressable accessibilityRole="button" onPress={() => open(root)} style={styles.kid}>
-									<AppText weight="semibold" color={colors.brand[700]}>
-										{t('browse.allProducts')}
-									</AppText>
-								</Pressable>
-								{kids.map((k) => (
-									<Pressable
-										key={k.id}
-										accessibilityRole="button"
-										onPress={() => open(k)}
-										style={styles.kid}>
-										<AppText style={styles.flex}>{name(k)}</AppText>
-										{address ? (
-											<AppText variant="small" color={colors.ink.muted}>
-												{String(k.productCount)}
-											</AppText>
-										) : null}
-									</Pressable>
-								))}
-							</View>
+						</View>
+						<AppText weight="bold" color={colors.ink.strong} numberOfLines={2}>
+							{name(root)}
+						</AppText>
+						{address ? (
+							<AppText variant="small" color={colors.ink.muted}>
+								{t('browse.itemsCount', { count: root.productCount })}
+							</AppText>
 						) : null}
-					</View>
-				);
-			})}
+					</Pressable>
+				))}
+			</View>
+
+			<BottomSheet
+				visible={Boolean(current)}
+				onClose={() => setOpenId(null)}
+				title={current ? name(current) : ''}>
+				{current ? (
+					<ListGroup>
+						<ListRow
+							icon="apps-outline"
+							title={t('browse.allProducts')}
+							onPress={() => open(current)}
+							last={kids.length === 0}
+						/>
+						{kids.map((k, i) => (
+							<ListRow
+								key={k.id}
+								icon={ICONS[current.slug] ?? 'pricetag-outline'}
+								iconColor={colors.ink.muted}
+								title={name(k)}
+								{...(address ? { value: String(k.productCount) } : {})}
+								onPress={() => open(k)}
+								last={i === kids.length - 1}
+							/>
+						))}
+					</ListGroup>
+				) : null}
+			</BottomSheet>
 		</Screen>
 	);
 }
 
 const styles = StyleSheet.create({
-	flex: { flex: 1 },
-	group: {
-		borderRadius: radius.lg,
-		borderWidth: 1,
-		borderColor: colors.surface.line,
-		overflow: 'hidden',
-	},
-	row: {
+	grid: {
 		flexDirection: 'row',
-		alignItems: 'center',
-		gap: space[3],
-		minHeight: touch.primary,
-		paddingHorizontal: space[4],
+		flexWrap: 'wrap',
+		justifyContent: 'space-between',
+		rowGap: space[3],
+	},
+	tile: {
+		width: '48%',
+		minHeight: 132,
+		gap: space[2],
+		padding: space[4],
+		borderRadius: 18,
 		backgroundColor: colors.surface.DEFAULT,
 	},
-	kids: { backgroundColor: colors.surface.tint },
-	kid: {
-		flexDirection: 'row',
+	pressed: { opacity: 0.88, transform: [{ scale: 0.98 }] },
+	tileIcon: {
+		width: 48,
+		height: 48,
+		borderRadius: 14,
 		alignItems: 'center',
-		minHeight: touch.min,
-		paddingHorizontal: space[6],
-		borderTopWidth: 1,
-		borderTopColor: colors.surface.line,
+		justifyContent: 'center',
+		backgroundColor: colors.surface.tint,
+		marginBottom: space[1],
 	},
 });

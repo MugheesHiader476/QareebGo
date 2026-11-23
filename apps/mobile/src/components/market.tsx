@@ -15,7 +15,7 @@ import { formatDistance } from '@/buyer/point';
 import { useLang } from '@/i18n';
 import { useBasket, useBasketQuantity } from '@/state/basket';
 import { colors, radius, shadow, space, touch } from '@/theme';
-import { AppText, BottomSheet, Button, Card, ProductCard } from './ui';
+import { AppText, Avatar, BottomSheet, Button, Card, ProductCard } from './ui';
 
 type Tone = keyof typeof colors.status;
 
@@ -39,9 +39,49 @@ export function StatusPill({ status }: { status: OrderStatus }) {
 	const tone = colors.status[STATUS_TONE[status]];
 	return (
 		<View style={[styles.pill, { backgroundColor: tone.bg }]}>
+			<View style={[styles.pillDot, { backgroundColor: tone.fg }]} />
 			<AppText variant="small" weight="semibold" color={tone.fg}>
 				{t(`status.${status}`)}
 			</AppText>
+		</View>
+	);
+}
+
+const STAGES = ['placed', 'packing', 'onTheWay', 'delivered'] as const;
+const STAGE_OF: Partial<Record<OrderStatus, number>> = {
+	PLACED: 0,
+	CONFIRMED: 1,
+	READY_FOR_PICKUP: 1,
+	OUT_FOR_DELIVERY: 2,
+	DELIVERED: 3,
+	COMPLETED: 3,
+};
+
+/** Four-step progress bar (placed → packing → on the way → delivered) for an order. */
+export function OrderProgress({ status }: { status: OrderStatus }) {
+	const { t } = useLang();
+	const at = STAGE_OF[status];
+	if (at === undefined) return null;
+	return (
+		<View style={styles.progress}>
+			<View style={styles.bars}>
+				{STAGES.map((s, i) => (
+					<View key={s} style={[styles.bar, i <= at && styles.barOn]} />
+				))}
+			</View>
+			<View style={styles.stageRow}>
+				{STAGES.map((s, i) => (
+					<AppText
+						key={s}
+						variant="small"
+						weight={i === at ? 'bold' : 'regular'}
+						color={i <= at ? colors.ink.strong : colors.ink.subtle}
+						style={styles.stage}
+						numberOfLines={1}>
+						{t(`orders.stage.${s}`)}
+					</AppText>
+				))}
+			</View>
 		</View>
 	);
 }
@@ -61,13 +101,19 @@ export function ShopRow({ shop }: { shop: ShopCard }) {
 			accessibilityRole="button"
 			onPress={() => router.push({ pathname: '/browse/shop/[id]', params: { id: shop.id } })}
 			style={({ pressed }) => [styles.shopRow, shadow.card, pressed && { opacity: 0.88 }]}>
-			<View style={styles.shopIcon}>
-				<Ionicons name="storefront" size={26} color={colors.brand[600]} />
-			</View>
+			<Avatar name={name(shop)} size={52} />
 			<View style={styles.flex}>
 				<AppText weight="semibold" numberOfLines={1}>
 					{name(shop)}
 				</AppText>
+				{shop.ratingCount > 0 ? (
+					<View style={styles.rating}>
+						<Ionicons name="star" size={13} color="#c98a0b" />
+						<AppText variant="small" weight="semibold" color={colors.ink.strong}>
+							{`${shop.ratingAvg.toFixed(1)} (${shop.ratingCount})`}
+						</AppText>
+					</View>
+				) : null}
 				<AppText variant="small" color={colors.ink.muted} numberOfLines={1}>
 					{[
 						t('browse.away', { distance: formatDistance(shop.distanceM) }),
@@ -96,6 +142,7 @@ export function OpenBadge({ open }: { open: boolean }) {
 	const tone = open ? colors.status.done : colors.status.problem;
 	return (
 		<View style={[styles.pill, { backgroundColor: tone.bg }]}>
+			<View style={[styles.pillDot, { backgroundColor: tone.fg }]} />
 			<AppText variant="small" weight="semibold" color={tone.fg}>
 				{open ? t('browse.openNow') : t('browse.closedNow')}
 			</AppText>
@@ -217,9 +264,16 @@ export function Timeline({
 		<View style={styles.timeline}>
 			{events.map((e, i) => (
 				<View key={`${e.at}-${i}`} style={styles.step}>
-					<View
-						style={[styles.dot, { backgroundColor: colors.status[STATUS_TONE[e.toStatus]].fg }]}
-					/>
+					<View style={styles.rail}>
+						<View
+							style={[
+								styles.dot,
+								{ backgroundColor: colors.status[STATUS_TONE[e.toStatus]].fg },
+								i === events.length - 1 && styles.dotLast,
+							]}
+						/>
+						{i < events.length - 1 ? <View style={styles.railLine} /> : null}
+					</View>
 					<View style={styles.flex}>
 						<AppText weight="semibold">{t(`status.${e.toStatus}`)}</AppText>
 						<AppText variant="small" color={colors.ink.muted}>
@@ -278,10 +332,14 @@ const styles = StyleSheet.create({
 	gridItem: { width: '48%' },
 	pill: {
 		alignSelf: 'flex-start',
-		paddingHorizontal: space[3],
-		paddingVertical: space[1],
+		flexDirection: 'row',
+		alignItems: 'center',
+		gap: 6,
+		paddingHorizontal: 10,
+		paddingVertical: 3,
 		borderRadius: radius.full,
 	},
+	pillDot: { width: 6, height: 6, borderRadius: 3 },
 	shopRow: {
 		flexDirection: 'row',
 		alignItems: 'center',
@@ -293,18 +351,27 @@ const styles = StyleSheet.create({
 		borderColor: colors.surface.line,
 		backgroundColor: colors.surface.DEFAULT,
 	},
-	shopIcon: {
-		width: 52,
-		height: 52,
-		borderRadius: 14,
-		backgroundColor: colors.surface.tint,
-		alignItems: 'center',
-		justifyContent: 'center',
-	},
+	rating: { flexDirection: 'row', alignItems: 'center', gap: 3 },
+	progress: { gap: space[2] },
+	bars: { flexDirection: 'row', gap: 4 },
+	bar: { flex: 1, height: 6, borderRadius: 3, backgroundColor: colors.surface.lineStrong },
+	barOn: { backgroundColor: colors.brand[600] },
+	stageRow: { flexDirection: 'row', gap: 4 },
+	stage: { flex: 1 },
 	moneyRow: { flexDirection: 'row', alignItems: 'center', gap: space[2], minHeight: 28 },
-	timeline: { gap: space[3] },
-	step: { flexDirection: 'row', gap: space[3], alignItems: 'flex-start' },
-	dot: { width: 12, height: 12, borderRadius: 6, marginTop: 6 },
+	timeline: { gap: 0 },
+	step: { flexDirection: 'row', gap: space[3], alignItems: 'stretch', minHeight: 52 },
+	rail: { width: 16, alignItems: 'center' },
+	railLine: { flex: 1, width: 2, backgroundColor: colors.surface.lineStrong, marginVertical: 2 },
+	dot: { width: 10, height: 10, borderRadius: 5, marginTop: 7 },
+	dotLast: {
+		width: 14,
+		height: 14,
+		borderRadius: 7,
+		marginTop: 5,
+		borderWidth: 3,
+		borderColor: colors.surface.DEFAULT,
+	},
 	empty: {
 		alignItems: 'center',
 		paddingVertical: space[8],

@@ -77,7 +77,7 @@ export default function BillScreen() {
 				title={b ? t('money.bill', { from: b.periodStart, to: b.periodEnd }) : ''}
 				onBack={() => (router.canGoBack() ? router.back() : router.replace('/shop/earnings'))}
 			/>
-			{bill.isPending ? <ActivityIndicator color={colors.mode.shop} /> : null}
+			{bill.isPending ? <ActivityIndicator color={colors.brand[600]} /> : null}
 			{bill.isError ? <Notice tone="problem">{errorMessage(t, bill.error)}</Notice> : null}
 			{b ? (
 				<>

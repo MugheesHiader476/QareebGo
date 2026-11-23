@@ -16,12 +16,13 @@ import { usePreventScreenCapture } from 'expo-screen-capture';
 import * as Location from 'expo-location';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Linking, StyleSheet, View } from 'react-native';
+import { Linking, StyleSheet, View } from 'react-native';
 import { api } from '@/api';
 import { openDirections } from '@/components/directions';
-import { ModeBadge } from '@/components/mode';
+import { EmptyState } from '@/components/market';
 import {
 	AppText,
+	Avatar,
 	BottomSheet,
 	Button,
 	Card,
@@ -29,11 +30,12 @@ import {
 	Header,
 	Notice,
 	Screen,
+	Skeleton,
 	TextField,
 } from '@/components/ui';
 import { errorMessage, useLang } from '@/i18n';
 import { RIDER_KEYS } from '@/rider/queries';
-import { colors, radius, space } from '@/theme';
+import { colors, space } from '@/theme';
 import { PhotoError, takePhoto, uploadPhoto } from '@/upload';
 
 type Sheet = 'pickup' | 'deliver' | 'fail' | 'returned' | 'drop' | null;
@@ -156,76 +158,110 @@ export default function ActiveJobScreen() {
 
 	return (
 		<Screen>
-			<ModeBadge mode="rider" />
 			<Header title={job ? t('rider.jobStatus', { orderNo: job.orderNo }) : t('tabs.active')} />
-			{active.isPending ? <ActivityIndicator color={colors.mode.rider} /> : null}
+			{active.isPending ? <Skeleton rows={3} height={110} /> : null}
 			{active.isError ? <Notice tone="problem">{errorMessage(t, active.error)}</Notice> : null}
 			{step.isError && sheet === null ? (
 				<Notice tone="problem">{errorMessage(t, step.error)}</Notice>
 			) : null}
 
 			{active.data && !job ? (
-				<Card style={styles.gap}>
-					<AppText variant="heading">{t('rider.noActive')}</AppText>
-					<AppText color={colors.ink.muted}>{t('rider.noActiveBody')}</AppText>
-					<Button
-						kind="secondary"
-						icon="radio"
-						title={t('tabs.jobs')}
-						onPress={() => router.replace('/rider/jobs')}
-					/>
-				</Card>
+				<EmptyState
+					icon="navigate-outline"
+					title={t('rider.noActive')}
+					body={t('rider.noActiveBody')}
+					action={{ label: t('tabs.jobs'), onPress: () => router.replace('/rider/jobs') }}
+				/>
 			) : null}
 
 			{job ? (
 				<>
 					<View style={styles.stepBanner}>
+						<AppText variant="small" weight="semibold" color="rgba(255,255,255,0.8)">
+							{toShop ? t('rider.leg1') : t('rider.leg2')}
+						</AppText>
 						<AppText variant="heading" color={colors.ink.inverse}>
 							{t(`rider.steps.${job.status}`, { defaultValue: t(`deliveryStatus.${job.status}`) })}
 						</AppText>
+						<View style={styles.legs}>
+							<View style={[styles.leg, styles.legOn]} />
+							<View style={[styles.leg, !toShop && styles.legOn]} />
+						</View>
 					</View>
 
 					{toShop ? (
 						<Card style={styles.gap}>
-							<AppText variant="label">{t('map.shop')}</AppText>
-							<AppText variant="heading">{job.shop.name}</AppText>
-							{job.shop.landmarkText ? (
-								<AppText color={colors.ink.muted}>{job.shop.landmarkText}</AppText>
-							) : null}
-							<Button
-								kind="secondary"
-								icon="navigate"
-								title={t('rider.navigate')}
-								onPress={() => openDirections(job.shop, job.shop.name)}
-							/>
-							{job.shop.phone ? (
-								<Button
-									kind="secondary"
-									icon="call"
-									title={t('rider.callShop')}
-									onPress={() => void call('SHOP', job.shop.phone)}
-								/>
-							) : null}
+							<View style={styles.row}>
+								<Avatar name={job.shop.name} size={48} />
+								<View style={styles.flex}>
+									<AppText variant="small" color={colors.ink.muted}>
+										{t('map.shop')}
+									</AppText>
+									<AppText variant="heading" color={colors.ink.strong}>
+										{job.shop.name}
+									</AppText>
+									{job.shop.landmarkText ? (
+										<AppText variant="small" color={colors.ink.muted}>
+											{job.shop.landmarkText}
+										</AppText>
+									) : null}
+								</View>
+							</View>
+							<View style={styles.actions}>
+								<View style={styles.flex}>
+									<Button
+										icon="navigate"
+										title={t('rider.navigate')}
+										onPress={() => openDirections(job.shop, job.shop.name)}
+									/>
+								</View>
+								{job.shop.phone ? (
+									<View style={styles.flex}>
+										<Button
+											kind="secondary"
+											icon="call"
+											title={t('rider.callShop')}
+											onPress={() => void call('SHOP', job.shop.phone)}
+										/>
+									</View>
+								) : null}
+							</View>
 						</Card>
 					) : (
 						<Card style={styles.gap}>
-							<AppText variant="label">{t('map.you')}</AppText>
-							<AppText variant="heading">{job.buyer.firstName}</AppText>
-							<AppText color={colors.ink.muted}>{job.buyer.addressText}</AppText>
-							<Button
-								kind="secondary"
-								icon="navigate"
-								title={t('rider.navigate')}
-								onPress={() => openDirections(job.buyer, job.buyer.firstName)}
-							/>
-							{job.buyer.phone ? (
-								<Button
-									kind="secondary"
-									icon="call"
-									title={t('rider.callBuyer')}
-									onPress={() => void call('BUYER', job.buyer.phone)}
-								/>
-							) : null}
+							<View style={styles.row}>
+								<Avatar name={job.buyer.firstName} size={48} color={colors.ink.subtle} />
+								<View style={styles.flex}>
+									<AppText variant="small" color={colors.ink.muted}>
+										{t('map.you')}
+									</AppText>
+									<AppText variant="heading" color={colors.ink.strong}>
+										{job.buyer.firstName}
+									</AppText>
+									<AppText variant="small" color={colors.ink.muted}>
+										{job.buyer.addressText}
+									</AppText>
+								</View>
+							</View>
+							<View style={styles.actions}>
+								<View style={styles.flex}>
+									<Button
+										icon="navigate"
+										title={t('rider.navigate')}
+										onPress={() => openDirections(job.buyer, job.buyer.firstName)}
+									/>
+								</View>
+								{job.buyer.phone ? (
+									<View style={styles.flex}>
+										<Button
+											kind="secondary"
+											icon="call"
+											title={t('rider.callBuyer')}
+											onPress={() => void call('BUYER', job.buyer.phone)}
+										/>
+									</View>
+								) : null}
+							</View>
 							{job.status === 'AT_DROP' ? (
 								<AppText variant="small" color={colors.ink.muted}>
 									{t('rider.callsMade', { count: job.buyerCallCount })}
@@ -235,9 +271,18 @@ export default function ActiveJobScreen() {
 					)}
 
 					<Card style={styles.gap}>
-						<AppText variant="label">{t('rider.items')}</AppText>
+						<View style={styles.row}>
+							<AppText variant="heading" color={colors.ink.strong} style={styles.flex}>
+								{t('rider.items')}
+							</AppText>
+							<AppText variant="heading" color={colors.brand[700]}>
+								{formatPKR(job.riderFeePaisa)}
+							</AppText>
+						</View>
 						{job.items.map((i, n) => (
-							<AppText key={`${i.name}-${n}`}>{`${i.quantity} × ${i.name}`}</AppText>
+							<AppText key={`${i.name}-${n}`} color={colors.ink.DEFAULT}>
+								{`${i.quantity} × ${i.name}`}
+							</AppText>
 						))}
 						<AppText color={colors.ink.muted}>
 							{[
@@ -249,9 +294,7 @@ export default function ActiveJobScreen() {
 								.filter(Boolean)
 								.join(' · ')}
 						</AppText>
-						<AppText weight="semibold" color={colors.mode.rider}>
-							{t('rider.offerFee', { fee: formatPKR(job.riderFeePaisa) })}
-						</AppText>
+
 						{job.cashToCollectPaisa > 0 ? (
 							<Notice tone="info">
 								{t('rider.offerCash', { amount: formatPKR(job.cashToCollectPaisa) })}
@@ -487,9 +530,16 @@ function PhotoButton({
 
 const styles = StyleSheet.create({
 	gap: { gap: space[2] },
+	flex: { flex: 1 },
+	row: { flexDirection: 'row', alignItems: 'center', gap: space[3] },
+	actions: { flexDirection: 'row', gap: space[3] },
 	stepBanner: {
-		backgroundColor: colors.mode.rider,
-		borderRadius: radius.lg,
+		gap: space[1],
+		backgroundColor: colors.brand[700],
+		borderRadius: 22,
 		padding: space[4],
 	},
+	legs: { flexDirection: 'row', gap: 4, marginTop: space[2] },
+	leg: { flex: 1, height: 5, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.25)' },
+	legOn: { backgroundColor: colors.surface.DEFAULT },
 });

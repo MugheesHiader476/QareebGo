@@ -4,8 +4,11 @@ import type { Lang } from '@qareebgo/shared';
 import { useQueryClient } from '@tanstack/react-query';
 import { Redirect, router, Tabs } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Linking, Pressable, StyleSheet, View } from 'react-native';
 import { api, APP_VERSION, clearLocalData } from '@/api';
+
+/** Public pages (privacy, terms, support) — EXPO_PUBLIC_WEB_URL, e.g. https://qareebgo.pk. */
+const WEB_URL = (process.env.EXPO_PUBLIC_WEB_URL ?? '').replace(/\/$/, '');
 import { errorMessage, useLang } from '@/i18n';
 import { useSession, type Mode } from '@/state/session';
 import { colors, radius, shadow, space, touch, typeStyle } from '@/theme';
@@ -26,9 +29,9 @@ import {
 } from './ui';
 
 export const MODE_COLOR: Record<Mode, string> = {
-	buyer: colors.mode.buyer,
-	shop: colors.mode.shop,
-	rider: colors.mode.rider,
+	buyer: colors.brand[600],
+	shop: colors.brand[600],
+	rider: colors.brand[600],
 };
 
 export type TabDef = { name: string; titleKey: string; icon: IconName };
@@ -55,7 +58,7 @@ export function ModeTabs({ mode, tabs }: { mode: Mode; tabs: TabDef[] }) {
 					backgroundColor: colors.surface.DEFAULT,
 					borderTopWidth: 0,
 					elevation: 12,
-					shadowColor: '#182e20',
+					shadowColor: '#06302d',
 					shadowOpacity: 0.08,
 					shadowRadius: 16,
 					shadowOffset: { width: 0, height: -4 },
@@ -272,13 +275,17 @@ export function AccountScreen({ mode }: { mode: Mode }) {
 			<ListGroup title={t('account.settings')}>
 				<ListRow
 					testID="open-inbox"
-					icon="notifications"
+					icon="notifications-outline"
 					title={t('account.notifications')}
 					onPress={() => router.push('/inbox')}
 				/>
 				<ListRow
-					icon="language"
-					iconColor={colors.mode.shop}
+					icon="location-outline"
+					title={t('account.addresses')}
+					onPress={() => router.push('/onboarding/location')}
+				/>
+				<ListRow
+					icon="language-outline"
 					title={t('account.language')}
 					value={lang === 'ur' ? 'اردو' : 'English'}
 					onPress={() => setSheet('lang')}
@@ -286,15 +293,36 @@ export function AccountScreen({ mode }: { mode: Mode }) {
 				/>
 			</ListGroup>
 
-			{__DEV__ ? (
+			{WEB_URL || __DEV__ ? (
 				<ListGroup title={t('account.about')}>
-					<ListRow
-						icon="color-palette"
-						iconColor={colors.accent.dark}
-						title={t('account.designKit')}
-						onPress={() => router.push('/kit')}
-						last
-					/>
+					{WEB_URL ? (
+						<>
+							<ListRow
+								icon="help-buoy-outline"
+								title={t('account.help')}
+								onPress={() => void Linking.openURL(`${WEB_URL}/support`)}
+							/>
+							<ListRow
+								icon="shield-checkmark-outline"
+								title={t('account.privacy')}
+								onPress={() => void Linking.openURL(`${WEB_URL}/privacy`)}
+							/>
+							<ListRow
+								icon="document-text-outline"
+								title={t('account.terms')}
+								onPress={() => void Linking.openURL(`${WEB_URL}/terms`)}
+								last={!__DEV__}
+							/>
+						</>
+					) : null}
+					{__DEV__ ? (
+						<ListRow
+							icon="color-palette-outline"
+							title={t('account.designKit')}
+							onPress={() => router.push('/kit')}
+							last
+						/>
+					) : null}
 				</ListGroup>
 			) : null}
 

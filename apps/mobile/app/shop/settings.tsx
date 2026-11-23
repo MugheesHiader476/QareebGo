@@ -8,7 +8,6 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, StyleSheet, Switch, View } from 'react-native';
 import { api } from '@/api';
 import { OpenBadge } from '@/components/market';
-import { ModeBadge } from '@/components/mode';
 import { AppText, Button, Card, Chip, Header, Notice, Screen, TextField } from '@/components/ui';
 import { errorMessage, useLang } from '@/i18n';
 import { SHOP_QUERY } from '@/shop/queries';
@@ -86,7 +85,6 @@ export default function ShopSettingsScreen() {
 	if (!s) {
 		return (
 			<Screen>
-				<ModeBadge mode="shop" />
 				<Header title={t('shopSettings.title')} />
 				{shop.isPending ? <ActivityIndicator color={colors.brand[600]} /> : null}
 				{shop.isError ? <Notice tone="problem">{errorMessage(t, shop.error)}</Notice> : null}
@@ -96,7 +94,6 @@ export default function ShopSettingsScreen() {
 
 	return (
 		<Screen>
-			<ModeBadge mode="shop" />
 			<Header title={t('shopSettings.title')} subtitle={s.name} />
 
 			<Card style={styles.gap}>
