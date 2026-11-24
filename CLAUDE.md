@@ -23,7 +23,7 @@ which tells you which plan docs to read for the task and the rules to follow.
 - **M0–M5 done and pushed. M6 Hardening & launch in progress:** 6.1 security pass done (D-079,
   `docs/security/review-2026-11.md`); 6.2–6.4 built but waiting on the owner's accounts (VPS, domain, Cloudflare,
   managed DB/Redis, R2, SMS provider, Play Console — `docs/runbooks/launch-checklist.md`); 6.5 pilot not started.
-  Hosting = one VPS + Docker Compose behind a Cloudflare Tunnel (D-078). Owner's rider phone check still needs a new dev build (D-071). Launch district: Jhang (D-046). Commission 5 %, plan delivery prices (D-059);
+  Hosting = one VPS + Docker Compose behind a Cloudflare Tunnel (D-078). **One phone number = one account type** (buyer / shop owner / rider, chosen on the welcome screen — D-082); design language D-080 (Pine Green `#0F766E`). Owner's rider phone check still needs a new dev build (D-071). Launch district: Jhang (D-046). Commission 5 %, plan delivery prices (D-059);
   shops may deliver themselves (D-060). **Money model (D-074): buyers pay shops directly; the shop pays the rider in cash
   at pickup; cash a rider collects goes back to the shop (shop confirms); every Monday each shop gets a bill for
   QareebGo's commission + delivery cut, paid by Easypaisa/JazzCash and confirmed by the owner alone.** Open: QareebGo's

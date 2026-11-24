@@ -1,6 +1,9 @@
 /**
- * Decides where to go on start-up (docs/plan/10 §2 onboarding order):
- * language → phone → code → name → location → the current mode's home.
+ * Decides where to go on start-up (docs/plan/10 §2, D-082):
+ * language → welcome (buy / sell / deliver) → phone → code → name → the account's own area:
+ *   buyer → delivery location → buyer home
+ *   shop owner → shop application until approved → shop orders
+ *   rider → rider application until approved → rider jobs
  */
 import { Redirect } from 'expo-router';
 import { ActivityIndicator, View } from 'react-native';
@@ -17,7 +20,7 @@ export default function Gate() {
 	const me = useMe();
 
 	if (!prefs.lang) return <Redirect href="/onboarding/language" />;
-	if (!loggedIn) return <Redirect href="/onboarding/phone" />;
+	if (!loggedIn) return <Redirect href="/onboarding/welcome" />;
 
 	if (me.isPending) {
 		return (
@@ -41,16 +44,19 @@ export default function Gate() {
 
 	const user = me.data;
 	if (user.needsProfile) return <Redirect href="/onboarding/name" />;
+	if (user.accountType === 'SHOP_OWNER')
+		return user.capabilities.includes('shop:active') ? (
+			<Redirect href="/shop/orders" />
+		) : (
+			<Redirect href="/shop-onboarding" />
+		);
+	if (user.accountType === 'RIDER')
+		return user.capabilities.includes('rider:active') ? (
+			<Redirect href="/rider/jobs" />
+		) : (
+			<Redirect href="/rider-onboarding" />
+		);
 	if (!user.defaultAddressId && !prefs.addressSkipped)
 		return <Redirect href="/onboarding/location" />;
-
-	const mode =
-		prefs.mode === 'shop' && user.roles.includes('SHOP_OWNER')
-			? 'shop'
-			: prefs.mode === 'rider' && user.roles.includes('RIDER')
-				? 'rider'
-				: 'buyer';
-	if (mode === 'shop') return <Redirect href="/shop/orders" />;
-	if (mode === 'rider') return <Redirect href="/rider/jobs" />;
 	return <Redirect href="/buyer/home" />;
 }

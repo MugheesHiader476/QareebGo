@@ -1,6 +1,6 @@
 /** Users, capabilities and the /me view (docs/plan/05 §2.1). */
 import { Injectable } from '@nestjs/common';
-import type { Capability, MeResponse, Role } from '@qareebgo/shared';
+import { accountTypeOf, type Capability, type MeResponse, type Role } from '@qareebgo/shared';
 import { AppError } from '../common/app-error.js';
 import { type Db, PrismaService } from '../prisma/prisma.service.js';
 
@@ -13,14 +13,14 @@ type CapabilityInput = {
 
 /**
  * What a person may do right now:
- *   buyer            — any active user
+ *   buyer            — an active BUYER account (shop owners and riders never buy — D-082)
  *   shop:onboarding  — has SHOP_OWNER role, shop not yet approved (can edit their application)
  *   shop:active      — shop ACTIVE (list products, take orders)
  *   rider:onboarding / rider:active — same for riders
  */
 export function computeCapabilities(input: CapabilityInput): Capability[] {
 	if (input.status !== 'ACTIVE') return [];
-	const caps: Capability[] = ['buyer'];
+	const caps: Capability[] = accountTypeOf(input.roles) === 'BUYER' ? ['buyer'] : [];
 	if (input.roles.includes('SHOP_OWNER'))
 		caps.push(input.shopStatus === 'ACTIVE' ? 'shop:active' : 'shop:onboarding');
 	if (input.roles.includes('RIDER'))
@@ -63,6 +63,7 @@ export class UsersService {
 			preferredLang: user.preferredLang,
 			status: user.status,
 			roles,
+			accountType: accountTypeOf(roles),
 			capabilities,
 			needsProfile: !user.fullName,
 			defaultAddressId: user.addresses[0]?.id ?? null,

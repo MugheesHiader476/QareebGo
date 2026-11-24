@@ -22,6 +22,7 @@ import {
 } from '@qareebgo/shared';
 import type { z } from 'zod';
 import type { AuthUser } from '../auth/auth-context.js';
+import { requireAccountType } from '../auth/account-type.js';
 import { AppError } from '../common/app-error.js';
 import { encrypt } from '../common/crypto.js';
 import { InjectEnv } from '../config/config.module.js';
@@ -61,6 +62,7 @@ export class RiderOnboardingService {
 	}
 
 	async create(user: AuthUser, body: z.output<typeof createRiderBody>): Promise<MyRiderResponse> {
+		requireAccountType(user, 'RIDER');
 		if (await this.find(user.id))
 			throw AppError.conflict(
 				'RIDER_EXISTS',

@@ -11,6 +11,7 @@ import { api, APP_VERSION, clearLocalData } from '@/api';
 const WEB_URL = (process.env.EXPO_PUBLIC_WEB_URL ?? '').replace(/\/$/, '');
 import { errorMessage, useLang } from '@/i18n';
 import { useSession, type Mode } from '@/state/session';
+import { type PermissionKind, usePermissions } from './permissions';
 import { colors, radius, shadow, space, touch, typeStyle } from '@/theme';
 import {
 	AppText,
@@ -126,25 +127,39 @@ export function ModeBadge({ mode }: { mode: Mode }) {
 	);
 }
 
-const MODE_HOME: Record<Mode, '/buyer/home' | '/shop/orders' | '/rider/jobs'> = {
-	buyer: '/buyer/home',
-	shop: '/shop/orders',
-	rider: '/rider/jobs',
+const MODE_ICON: Record<Mode, IconName> = {
+	buyer: 'bag-handle',
+	shop: 'storefront',
+	rider: 'bicycle',
 };
-const MODE_ICON: Record<Mode, IconName> = { buyer: 'basket', shop: 'storefront', rider: 'bicycle' };
 
-/** Account tab, shared by all modes: language, mode switcher, design kit, log out. */
-export function AccountScreen({ mode }: { mode: Mode }) {
+/** Which permissions each kind of account needs, and why (shown under each row). */
+const NEEDS: Record<Mode, PermissionKind[]> = {
+	buyer: ['location', 'notifications', 'camera'],
+	shop: ['notifications', 'camera', 'location'],
+	rider: ['location', 'notifications', 'camera'],
+};
+const PERMISSION_ICON: Record<PermissionKind, IconName> = {
+	location: 'location-outline',
+	notifications: 'notifications-outline',
+	camera: 'camera-outline',
+};
+
+/**
+ * Account (all account types, D-082): who you are, what the app may use (permissions),
+ * notifications, language, help and legal pages, log out, delete the account.
+ */
+export function AccountScreen({ mode, onBack }: { mode: Mode; onBack?: () => void }) {
 	const { t, lang } = useLang();
 	const user = useSession((s) => s.user);
 	const setLang = useSession((s) => s.setLang);
-	const setMode = useSession((s) => s.setMode);
 	const signedOut = useSession((s) => s.signedOut);
 	const queryClient = useQueryClient();
-	const [sheet, setSheet] = useState<'shop' | 'rider' | 'delete' | 'lang' | null>(null);
+	const [sheet, setSheet] = useState<'delete' | 'lang' | null>(null);
 	const [typed, setTyped] = useState('');
 	const [deleteError, setDeleteError] = useState<string | null>(null);
 	const [busy, setBusy] = useState(false);
+	const permissions = usePermissions(NEEDS[mode]);
 
 	const changeLang = async (next: Lang) => {
 		await setLang(next);
@@ -154,18 +169,9 @@ export function AccountScreen({ mode }: { mode: Mode }) {
 			.catch(() => undefined);
 	};
 
-	const switchTo = async (next: Mode) => {
-		await setMode(next);
-		router.replace(MODE_HOME[next]);
-	};
-
-	const hasRole = (m: Mode) =>
-		m === 'buyer' ||
-		(m === 'shop' ? user?.roles.includes('SHOP_OWNER') : user?.roles.includes('RIDER'));
-
 	const logout = async () => {
 		setBusy(true);
-		await api.auth.logout();
+		await api.auth.logout().catch(() => undefined);
 		await clearLocalData();
 		await signedOut();
 		router.replace('/');
@@ -186,19 +192,34 @@ export function AccountScreen({ mode }: { mode: Mode }) {
 		}
 	};
 
-	const roles = (['shop', 'rider'] as Mode[]).filter((m) => hasRole(m));
+	const permissionRight = (kind: PermissionKind) => {
+		const state = permissions.states[kind];
+		if (state === 'granted')
+			return (
+				<View style={[styles.pill, { backgroundColor: colors.status.done.bg }]}>
+					<Ionicons name="checkmark" size={14} color={colors.status.done.fg} />
+					<AppText variant="small" weight="semibold" color={colors.status.done.fg}>
+						{t('permissions.allowed')}
+					</AppText>
+				</View>
+			);
+		return (
+			<View style={[styles.pill, styles.pillAction]}>
+				<AppText variant="small" weight="bold" color={colors.ink.inverse}>
+					{state === 'blocked' ? t('permissions.openSettings') : t('permissions.allow')}
+				</AppText>
+			</View>
+		);
+	};
 
 	return (
 		<Screen>
-			<Header title={t('account.title')} />
+			<Header title={t('account.title')} {...(onBack ? { onBack } : {})} />
 
-			<View style={[styles.profile, shadow.raised]}>
-				<View style={[styles.profileBand, { backgroundColor: MODE_COLOR[mode] }]} />
-				<View style={styles.profileBody}>
-					<View style={styles.avatarRing}>
-						<Avatar name={user?.fullName} size={76} color={MODE_COLOR[mode]} />
-					</View>
-					<AppText variant="heading" center color={colors.ink.strong}>
+			<View style={[styles.profile, shadow.card]}>
+				<Avatar name={user?.fullName} size={64} />
+				<View style={styles.flex}>
+					<AppText variant="heading" color={colors.ink.strong} numberOfLines={1}>
 						{user?.fullName ?? '—'}
 					</AppText>
 					<View style={styles.phoneRow}>
@@ -207,83 +228,52 @@ export function AccountScreen({ mode }: { mode: Mode }) {
 							{user?.phone ?? ''}
 						</AppText>
 					</View>
-					<View style={styles.roleRow}>
-						<ModeBadge mode="buyer" />
-						{roles.map((m) => (
-							<ModeBadge key={m} mode={m} />
-						))}
+					<View style={styles.typeRow}>
+						<ModeBadge mode={mode} />
 					</View>
 				</View>
 			</View>
 
-			<AppText variant="small" weight="semibold" color={colors.ink.muted} style={styles.groupTitle}>
-				{t('modes.switchTitle')}
-			</AppText>
-			<View style={styles.modeGrid}>
-				{(['buyer', 'shop', 'rider'] as Mode[]).map((m) => {
-					const active = m === mode;
-					return (
-						<Pressable
-							key={m}
-							testID={`mode-${m}`}
-							accessibilityRole="button"
-							accessibilityState={{ selected: active }}
-							onPress={() =>
-								active
-									? undefined
-									: hasRole(m)
-										? void switchTo(m)
-										: setSheet(m === 'shop' ? 'shop' : 'rider')
-							}
-							style={({ pressed }) => [
-								styles.modeTile,
-								shadow.card,
-								active && { borderColor: MODE_COLOR[m], backgroundColor: `${MODE_COLOR[m]}0F` },
-								pressed && { opacity: 0.85 },
-							]}>
-							<View
-								style={[
-									styles.modeIcon,
-									{ backgroundColor: active ? MODE_COLOR[m] : `${MODE_COLOR[m]}1A` },
-								]}>
-								<Ionicons
-									name={MODE_ICON[m]}
-									size={22}
-									color={active ? colors.ink.inverse : MODE_COLOR[m]}
-								/>
-							</View>
-							<AppText
-								variant="small"
-								weight="bold"
-								center
-								color={colors.ink.strong}
-								numberOfLines={1}>
-								{t(`modes.${m}`)}
-							</AppText>
-							<AppText
-								variant="small"
-								center
-								color={active ? MODE_COLOR[m] : colors.ink.subtle}
-								numberOfLines={1}>
-								{active ? t('modes.current') : hasRole(m) ? t('account.switch') : t('account.join')}
-							</AppText>
-						</Pressable>
-					);
-				})}
-			</View>
+			<ListGroup title={t('permissions.title')}>
+				{NEEDS[mode].map((kind, i) => (
+					<ListRow
+						key={kind}
+						testID={`permission-${kind}`}
+						icon={PERMISSION_ICON[kind]}
+						title={t(`permissions.${kind}.title`)}
+						subtitle={t(`permissions.${kind}.${mode}`)}
+						right={permissionRight(kind)}
+						onPress={
+							permissions.states[kind] === 'granted'
+								? undefined
+								: () => void permissions.allow(kind)
+						}
+						last={i === NEEDS[mode].length - 1}
+					/>
+				))}
+			</ListGroup>
 
 			<ListGroup title={t('account.settings')}>
 				<ListRow
 					testID="open-inbox"
 					icon="notifications-outline"
 					title={t('account.notifications')}
+					subtitle={t('account.notificationsHint')}
 					onPress={() => router.push('/inbox')}
 				/>
 				<ListRow
-					icon="location-outline"
-					title={t('account.addresses')}
-					onPress={() => router.push('/onboarding/location')}
+					icon="volume-high-outline"
+					title={t('account.alertSettings')}
+					subtitle={t('account.alertSettingsHint')}
+					onPress={() => void Linking.openSettings()}
 				/>
+				{mode === 'buyer' ? (
+					<ListRow
+						icon="location-outline"
+						title={t('account.addresses')}
+						onPress={() => router.push('/onboarding/location')}
+					/>
+				) : null}
 				<ListRow
 					icon="language-outline"
 					title={t('account.language')}
@@ -293,38 +283,40 @@ export function AccountScreen({ mode }: { mode: Mode }) {
 				/>
 			</ListGroup>
 
-			{WEB_URL || __DEV__ ? (
-				<ListGroup title={t('account.about')}>
-					{WEB_URL ? (
-						<>
-							<ListRow
-								icon="help-buoy-outline"
-								title={t('account.help')}
-								onPress={() => void Linking.openURL(`${WEB_URL}/support`)}
-							/>
-							<ListRow
-								icon="shield-checkmark-outline"
-								title={t('account.privacy')}
-								onPress={() => void Linking.openURL(`${WEB_URL}/privacy`)}
-							/>
-							<ListRow
-								icon="document-text-outline"
-								title={t('account.terms')}
-								onPress={() => void Linking.openURL(`${WEB_URL}/terms`)}
-								last={!__DEV__}
-							/>
-						</>
-					) : null}
-					{__DEV__ ? (
+			<ListGroup title={t('account.about')}>
+				{WEB_URL ? (
+					<>
 						<ListRow
-							icon="color-palette-outline"
-							title={t('account.designKit')}
-							onPress={() => router.push('/kit')}
-							last
+							icon="help-buoy-outline"
+							title={t('account.help')}
+							onPress={() => void Linking.openURL(`${WEB_URL}/support`)}
 						/>
-					) : null}
-				</ListGroup>
-			) : null}
+						<ListRow
+							icon="shield-checkmark-outline"
+							title={t('account.privacy')}
+							onPress={() => void Linking.openURL(`${WEB_URL}/privacy`)}
+						/>
+						<ListRow
+							icon="document-text-outline"
+							title={t('account.terms')}
+							onPress={() => void Linking.openURL(`${WEB_URL}/terms`)}
+						/>
+					</>
+				) : null}
+				{__DEV__ ? (
+					<ListRow
+						icon="color-palette-outline"
+						title={t('account.designKit')}
+						onPress={() => router.push('/kit')}
+					/>
+				) : null}
+				<ListRow
+					icon="information-circle-outline"
+					title={t('account.versionLabel')}
+					value={APP_VERSION}
+					last
+				/>
+			</ListGroup>
 
 			<ListGroup>
 				<ListRow
@@ -353,7 +345,7 @@ export function AccountScreen({ mode }: { mode: Mode }) {
 			<View style={styles.footer}>
 				<Logo size={28} />
 				<AppText variant="small" center color={colors.ink.subtle}>
-					{`QareebGo · ${t('account.version', { version: APP_VERSION })}`}
+					{t('account.oneNumber')}
 				</AppText>
 			</View>
 
@@ -404,45 +396,12 @@ export function AccountScreen({ mode }: { mode: Mode }) {
 					onPress={() => void deleteAccount()}
 				/>
 			</BottomSheet>
-
-			<BottomSheet
-				visible={sheet === 'shop' || sheet === 'rider'}
-				onClose={() => setSheet(null)}
-				title={t(sheet === 'shop' ? 'account.openShop' : 'account.becomeRider')}>
-				<AppText color={colors.ink.muted}>
-					{t(sheet === 'shop' ? 'account.openShopBody' : 'account.becomeRiderBody')}
-				</AppText>
-				{sheet === 'shop' ? (
-					<Button
-						testID="open-shop"
-						icon="storefront"
-						title={t('account.openShop')}
-						onPress={() => {
-							setSheet(null);
-							router.push('/shop-onboarding');
-						}}
-					/>
-				) : null}
-				{sheet === 'rider' ? (
-					<Button
-						testID="become-rider"
-						icon="bicycle"
-						title={t('account.becomeRider')}
-						onPress={() => {
-							setSheet(null);
-							router.push('/rider-onboarding');
-						}}
-					/>
-				) : null}
-				<Button title={t('common.done')} onPress={() => setSheet(null)} />
-			</BottomSheet>
 		</Screen>
 	);
 }
 
 const styles = StyleSheet.create({
 	flex: { flex: 1 },
-	row: { flexDirection: 'row', gap: space[2] },
 	placeholder: { alignItems: 'center', paddingVertical: space[8], gap: space[4] },
 	placeholderIcon: {
 		width: 72,
@@ -462,53 +421,25 @@ const styles = StyleSheet.create({
 	},
 	ltr: { writingDirection: 'ltr' },
 	profile: {
-		backgroundColor: colors.surface.DEFAULT,
+		flexDirection: 'row',
+		alignItems: 'center',
+		gap: space[4],
+		padding: space[4],
 		borderRadius: 22,
-		overflow: 'hidden',
-	},
-	profileBand: { height: 72, opacity: 0.92 },
-	profileBody: { alignItems: 'center', gap: space[1], paddingBottom: space[5], marginTop: -42 },
-	avatarRing: {
-		padding: 4,
-		borderRadius: 999,
 		backgroundColor: colors.surface.DEFAULT,
-		marginBottom: space[2],
 	},
 	phoneRow: { flexDirection: 'row', alignItems: 'center', gap: space[1] },
-	roleRow: {
+	typeRow: { flexDirection: 'row', marginTop: space[2] },
+	pill: {
 		flexDirection: 'row',
-		flexWrap: 'wrap',
-		justifyContent: 'center',
-		gap: space[2],
-		marginTop: space[3],
-	},
-	groupTitle: {
-		paddingHorizontal: space[2],
-		textTransform: 'uppercase',
-		letterSpacing: 0.6,
-		marginBottom: -space[2],
-	},
-	modeGrid: { flexDirection: 'row', gap: space[3] },
-	modeTile: {
-		flex: 1,
 		alignItems: 'center',
-		gap: space[1],
-		paddingVertical: space[4],
-		paddingHorizontal: space[2],
-		borderRadius: 18,
-		borderWidth: 1.5,
-		borderColor: 'transparent',
-		backgroundColor: colors.surface.DEFAULT,
+		gap: 4,
+		paddingHorizontal: 10,
+		paddingVertical: 4,
+		borderRadius: 99,
 	},
-	modeIcon: {
-		width: 44,
-		height: 44,
-		borderRadius: 22,
-		alignItems: 'center',
-		justifyContent: 'center',
-		marginBottom: space[1],
-	},
-	footer: { alignItems: 'center', gap: space[2], paddingTop: space[2], opacity: 0.8 },
+	pillAction: { backgroundColor: colors.brand[600] },
+	footer: { alignItems: 'center', gap: space[2], paddingTop: space[2], opacity: 0.85 },
 	langOption: {
 		flexDirection: 'row',
 		alignItems: 'center',

@@ -57,7 +57,11 @@ export class AuthController {
 		summary: 'Check the code and log in (creates the account on first login)',
 		body: otpVerifyBody,
 		response: otpVerifyResponse,
-		errors: { 400: 'OTP_INVALID / OTP_EXPIRED', 429: 'OTP_LOCKED after 5 wrong tries' },
+		errors: {
+			400: 'OTP_INVALID / OTP_EXPIRED',
+			409: 'ACCOUNT_TYPE_MISMATCH (details.registeredAs) — the code stays valid',
+			429: 'OTP_LOCKED after 5 wrong tries',
+		},
 	})
 	verify(
 		@ZBody(otpVerifyBody) body: z.output<typeof otpVerifyBody>,
@@ -72,6 +76,7 @@ export class AuthController {
 				ip,
 				userAgent,
 			},
+			body.accountType,
 		);
 	}
 

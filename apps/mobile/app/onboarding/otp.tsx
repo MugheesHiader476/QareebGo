@@ -1,5 +1,5 @@
 /** Step 3: 6-digit code with a resend countdown. SMS auto-fill arrives with the development build (M3). */
-import { maskPhone } from '@qareebgo/shared';
+import { type AccountType, maskPhone } from '@qareebgo/shared';
 import { useQueryClient } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
@@ -8,7 +8,8 @@ import { NoScreenshots } from '@/components/no-screenshots';
 import { AppText, Button, CodeBoxes, Header, Notice, Screen } from '@/components/ui';
 import { errorMessage, useLang } from '@/i18n';
 import { api, APP_VERSION } from '@/api';
-import { useSession } from '@/state/session';
+import { ICON_OF } from '@/onboarding/account-types';
+import { ACCOUNT_TYPE_OF, MODE_OF, useSession, type Mode } from '@/state/session';
 import { colors, space } from '@/theme';
 import { getLocales } from 'expo-localization';
 
@@ -17,6 +18,9 @@ export default function OtpScreen() {
 	const params = useLocalSearchParams<{ requestId: string; phone: string; resendAfter: string }>();
 	const [requestId, setRequestId] = useState(params.requestId);
 	const [code, setCode] = useState('');
+	const [registeredAs, setRegisteredAs] = useState<Mode | null>(null);
+	const mode = useSession((s) => s.prefs.mode);
+	const setMode = useSession((s) => s.setMode);
 	const [error, setError] = useState<string | null>(null);
 	const [busy, setBusy] = useState(false);
 	const [wait, setWait] = useState(Number(params.resendAfter ?? 60));
@@ -29,14 +33,16 @@ export default function OtpScreen() {
 		return () => clearTimeout(timer);
 	}, [wait]);
 
-	const verify = async (value = code) => {
+	const verify = async (value = code, as: Mode = mode) => {
 		if (!/^\d{6}$/.test(value)) return;
 		setBusy(true);
 		setError(null);
+		setRegisteredAs(null);
 		try {
 			const result = await api.auth.verifyOtp({
 				requestId,
 				code: value,
+				accountType: ACCOUNT_TYPE_OF[as],
 				device: {
 					platform: 'android',
 					appVersion: APP_VERSION,
@@ -54,11 +60,22 @@ export default function OtpScreen() {
 			}
 			router.replace('/');
 		} catch (e) {
-			setError(errorMessage(t, e));
-			setCode('');
+			const err = e as { code?: string; details?: { registeredAs?: AccountType } };
+			if (err.code === 'ACCOUNT_TYPE_MISMATCH' && err.details?.registeredAs) {
+				// The code is still valid: offer to continue as the type this number already has.
+				setRegisteredAs(MODE_OF[err.details.registeredAs]);
+			} else {
+				setError(errorMessage(t, e));
+				setCode('');
+			}
 		} finally {
 			setBusy(false);
 		}
+	};
+
+	const continueAs = async (next: Mode) => {
+		await setMode(next);
+		await verify(code, next);
 	};
 
 	const resend = async () => {
@@ -97,6 +114,29 @@ export default function OtpScreen() {
 				/>
 			</View>
 			{error ? <Notice tone="problem">{error}</Notice> : null}
+			{registeredAs ? (
+				<View style={styles.mismatch}>
+					<Notice tone="info">
+						{t('otp.registeredAs', {
+							type: t(`welcome.${registeredAs}.title`),
+							chosen: t(`welcome.${mode}.title`),
+						})}
+					</Notice>
+					<Button
+						testID="continue-as"
+						icon={ICON_OF[registeredAs]}
+						title={t('otp.continueAs', { type: t(`welcome.${registeredAs}.title`) })}
+						loading={busy}
+						onPress={() => void continueAs(registeredAs)}
+					/>
+					<Button
+						kind="secondary"
+						icon="call-outline"
+						title={t('otp.otherNumber')}
+						onPress={() => router.replace('/onboarding/phone')}
+					/>
+				</View>
+			) : null}
 			<Button
 				testID="verify-code"
 				title={t('otp.verify')}
@@ -121,4 +161,4 @@ export default function OtpScreen() {
 	);
 }
 
-const styles = StyleSheet.create({ code: { gap: space[2] } });
+const styles = StyleSheet.create({ code: { gap: space[2] }, mismatch: { gap: space[3] } });

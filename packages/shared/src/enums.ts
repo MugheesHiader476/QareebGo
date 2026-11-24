@@ -19,6 +19,17 @@ export type UserStatus = (typeof UserStatus.values)[number];
 export const Role = list(['BUYER', 'SHOP_OWNER', 'RIDER']);
 export type Role = (typeof Role.values)[number];
 
+/**
+ * One phone number = one account type (D-082): a buyer, a shop owner or a rider — never two.
+ * Older rows holding several roles resolve by SHOP_OWNER > RIDER > BUYER.
+ */
+export type AccountType = Role;
+export function accountTypeOf(roles: readonly Role[]): AccountType {
+	if (roles.includes('SHOP_OWNER')) return 'SHOP_OWNER';
+	if (roles.includes('RIDER')) return 'RIDER';
+	return 'BUYER';
+}
+
 export const AdminRole = list(['SUPER_ADMIN', 'OPS', 'FINANCE', 'CATALOG', 'SUPPORT']);
 export type AdminRole = (typeof AdminRole.values)[number];
 

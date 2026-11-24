@@ -1,5 +1,49 @@
 /** English strings. Every key must also exist in ur.ts (checked by i18n.test.ts). */
 export const en = {
+	welcome: {
+		title: 'Your bazaar, delivered',
+		subtitle: 'Verified shops of your district, at your door.',
+		question: 'How will you use QareebGo?',
+		buyer: {
+			title: 'Buyer',
+			body: 'Order from verified shops near you',
+		},
+		shop: {
+			title: 'Shop owner',
+			body: 'Open your shop and get orders from your area',
+		},
+		rider: {
+			title: 'Rider',
+			body: 'Earn by delivering with your bike, rickshaw or pickup',
+		},
+		oneNumber:
+			'One phone number = one account. A buyer, a shop owner and a rider each need their own number.',
+		agree: 'By continuing you agree to our',
+	},
+	permissions: {
+		title: 'Permissions',
+		allow: 'Allow',
+		allowed: 'Allowed',
+		openSettings: 'Settings',
+		location: {
+			title: 'Location',
+			buyer: 'Find shops near you and deliver to your door',
+			shop: 'Pin where your shop is',
+			rider: 'Get nearby jobs and guide you to the buyer',
+		},
+		notifications: {
+			title: 'Notifications',
+			buyer: 'Order updates and delivery codes',
+			shop: 'New orders ring — do not miss them',
+			rider: 'New job offers ring',
+		},
+		camera: {
+			title: 'Camera',
+			buyer: 'Photos for complaints',
+			shop: 'Product and ID photos',
+			rider: 'Parcel, ID and licence photos',
+		},
+	},
 	common: {
 		continue: 'Continue',
 		back: 'Back',
@@ -12,6 +56,8 @@ export const en = {
 		comingSoon: 'Coming soon',
 	},
 	errors: {
+		ACCOUNT_TYPE_MISMATCH:
+			'This number already has another kind of account. One number = one account.',
 		NETWORK_ERROR: 'No internet connection. Please check and try again.',
 		OTP_INVALID: 'Wrong code. {{attemptsLeft}} tries left.',
 		OTP_EXPIRED: 'This code has expired. Please ask for a new one.',
@@ -98,6 +144,8 @@ export const en = {
 		subtitle: 'You can change it later in Account.',
 	},
 	phone: {
+		as: 'Logging in as {{type}}',
+		changeType: 'Change',
 		title: 'Your mobile number',
 		subtitle: 'We will send you a 6-digit code by SMS.',
 		label: 'Mobile number',
@@ -107,6 +155,9 @@ export const en = {
 		note: 'We only use your number to log you in and for your orders.',
 	},
 	otp: {
+		registeredAs: 'This number already has a {{type}} account, so it cannot be used as {{chosen}}.',
+		continueAs: 'Continue as {{type}}',
+		otherNumber: 'Use another number',
 		title: 'Enter the code',
 		subtitle: 'We sent a 6-digit code to {{phone}}',
 		label: '6-digit code',
@@ -167,6 +218,11 @@ export const en = {
 		search: 'Search sugar, flour, fans…',
 	},
 	account: {
+		notificationsHint: 'Everything that happened to your orders',
+		alertSettings: 'Sound & alerts',
+		alertSettingsHint: 'Ringtone, vibration and lock-screen alerts in phone settings',
+		versionLabel: 'App version',
+		oneNumber: 'One phone number = one account',
 		help: 'Help & support',
 		privacy: 'Privacy policy',
 		terms: 'Terms of use',

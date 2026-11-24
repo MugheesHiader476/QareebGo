@@ -16,7 +16,7 @@ export async function setupMarket(
 	const ids = await seedCategories(t.prisma);
 	const district = await createDistrict(t.prisma);
 	await t.prisma.commissionRule.create({ data: { scope: 'GLOBAL', rateBps: 500 } });
-	const owner = await loginAs(t, phones.owner);
+	const owner = await loginAs(t, phones.owner, 'SHOP_OWNER');
 	const shop = await createShop(t.prisma, owner.userId, district.id);
 	await t.prisma.shop.update({
 		where: { id: shop.id },

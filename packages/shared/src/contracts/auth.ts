@@ -43,6 +43,12 @@ export const otpVerifyBody = z
 		requestId: z.uuid(),
 		code: z.string().regex(/^\d{6}$/, 'The code has 6 digits'),
 		device: deviceInfo.default({ platform: 'android' }),
+		/**
+		 * Which account the person is logging in to (D-082). A new number is created as this type;
+		 * an existing number of another type is refused (409 ACCOUNT_TYPE_MISMATCH) and the code
+		 * stays valid, so the app can retry with the right type. Omitted = buyer for new numbers.
+		 */
+		accountType: Role.schema.optional(),
 	})
 	.strict();
 export type OtpVerifyBody = z.input<typeof otpVerifyBody>;
@@ -73,6 +79,8 @@ export const meResponse = z.object({
 	preferredLang: Lang.schema,
 	status: UserStatus.schema,
 	roles: z.array(Role.schema),
+	/** The one kind of account this number is (D-082). */
+	accountType: Role.schema,
 	capabilities: z.array(Capability),
 	/** True until the person has entered their name (onboarding step). */
 	needsProfile: z.boolean(),

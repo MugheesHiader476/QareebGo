@@ -29,6 +29,7 @@ import {
 import { createHash } from 'node:crypto';
 import { v7 as uuidv7 } from 'uuid';
 import type { AuthUser } from '../auth/auth-context.js';
+import { requireAccountType } from '../auth/account-type.js';
 import { AppError } from '../common/app-error.js';
 import { decrypt, encrypt, randomDigits, safeEqual } from '../common/crypto.js';
 import { InjectEnv } from '../config/config.module.js';
@@ -215,6 +216,7 @@ export class OrdersService implements OnModuleInit {
 	// ───────────────────────────── checkout ─────────────────────────────
 
 	async quote(user: AuthUser, body: QuoteBody): Promise<QuoteResponse> {
+		requireAccountType(user, 'BUYER');
 		const priced = await this.pricing.price(this.prisma, user.id, body);
 		const quoteId = uuidv7();
 		const stored: StoredQuote = {
@@ -248,6 +250,7 @@ export class OrdersService implements OnModuleInit {
 		key: string,
 		body: { quoteId: string; note?: string },
 	): Promise<OrderView> {
+		requireAccountType(user, 'BUYER');
 		const requestHash = createHash('sha256').update(JSON.stringify(body)).digest('hex');
 		const existing = await this.prisma.idempotencyKey.findUnique({
 			where: { userId_route_key: { userId: user.id, route: PLACE_ROUTE, key } },

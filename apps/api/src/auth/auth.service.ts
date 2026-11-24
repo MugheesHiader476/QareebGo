@@ -1,6 +1,13 @@
 /** Phone login: verify code → find or create the user → device + session → tokens. */
 import { Injectable } from '@nestjs/common';
-import type { AuthTokens, DeviceInfo, OtpVerifyResponse } from '@qareebgo/shared';
+import {
+	type AccountType,
+	accountTypeOf,
+	type AuthTokens,
+	type DeviceInfo,
+	type OtpVerifyResponse,
+} from '@qareebgo/shared';
+import { mismatch } from './account-type.js';
 import { OutboxService } from '../events/outbox.service.js';
 import { type Db, PrismaService } from '../prisma/prisma.service.js';
 import { OtpService } from './otp.service.js';
@@ -26,8 +33,21 @@ export class AuthService {
 		code: string,
 		device: DeviceInfo,
 		meta: Meta,
+		accountType?: AccountType,
 	): Promise<OtpVerifyResponse> {
-		const phone = await this.otp.verify(requestId, code);
+		// A number of another account type is refused BEFORE the code is used up, so the app can
+		// retry with the right type without a new SMS (D-082). Only checked after the code matched:
+		// nobody learns what a number is registered as without owning it.
+		const phone = await this.otp.verify(requestId, code, async (verified) => {
+			if (!accountType) return;
+			const existing = await this.prisma.user.findUnique({
+				where: { phoneE164: verified },
+				select: { status: true, roles: { select: { role: true } } },
+			});
+			if (!existing || existing.status === 'DELETED') return;
+			const registeredAs = accountTypeOf(existing.roles.map((r) => r.role));
+			if (registeredAs !== accountType) throw mismatch(registeredAs);
+		});
 
 		const result = await this.prisma.$transaction(async (tx) => {
 			let user = await tx.user.findUnique({ where: { phoneE164: phone } });
@@ -37,7 +57,7 @@ export class AuthService {
 					data: {
 						phoneE164: phone,
 						phoneVerifiedAt: new Date(),
-						roles: { create: { role: 'BUYER' } },
+						roles: { create: { role: accountType ?? 'BUYER' } },
 					},
 				});
 				await this.outbox.add(tx, {

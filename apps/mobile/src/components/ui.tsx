@@ -75,9 +75,12 @@ export function AppText({
 	style,
 	numberOfLines,
 	testID,
+	onPress,
 }: {
 	children: ReactNode;
 	testID?: string;
+	/** Makes the text an inline link (e.g. "Terms" inside a sentence). */
+	onPress?: () => void;
 	variant?: TextVariant;
 	weight?: 'regular' | 'semibold' | 'bold';
 	color?: string;
@@ -90,6 +93,7 @@ export function AppText({
 		<RNText
 			testID={testID}
 			numberOfLines={numberOfLines}
+			{...(onPress ? { onPress, accessibilityRole: 'link' as const } : {})}
 			style={[
 				typeStyle(variant, lang, weight),
 				{

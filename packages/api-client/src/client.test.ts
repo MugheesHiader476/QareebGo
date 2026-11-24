@@ -37,6 +37,7 @@ const me = {
 	preferredLang: 'ur',
 	status: 'ACTIVE',
 	roles: ['BUYER'],
+	accountType: 'BUYER',
 	capabilities: ['buyer'],
 	needsProfile: true,
 	defaultAddressId: null,

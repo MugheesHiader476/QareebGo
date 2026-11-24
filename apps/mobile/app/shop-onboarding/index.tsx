@@ -9,6 +9,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { api } from '@/api';
+import { AccountButton } from '@/components/account-button';
 import { AppText, Button, Card, Header, Notice, Screen } from '@/components/ui';
 import { errorMessage, useLang } from '@/i18n';
 import { SHOP_QUERY } from '@/shop/queries';
@@ -22,7 +23,6 @@ export default function ShopOnboardingStatus() {
 	const shop = useQuery({ queryKey: SHOP_QUERY, queryFn: () => api.shop.get() });
 	const [busy, setBusy] = useState(false);
 	const [error, setError] = useState<string | null>(null);
-	const back = () => (router.canGoBack() ? router.back() : router.replace('/'));
 
 	if (shop.isPending) {
 		return (
@@ -34,7 +34,7 @@ export default function ShopOnboardingStatus() {
 	if (shop.isError) {
 		return (
 			<Screen>
-				<Header title={t('shopOnboarding.title')} onBack={back} />
+				<Header title={t('shopOnboarding.title')} right={<AccountButton />} />
 				<Notice tone="problem">{errorMessage(t, shop.error)}</Notice>
 				<Button title={t('common.retry')} icon="refresh" onPress={() => void shop.refetch()} />
 			</Screen>
@@ -72,7 +72,7 @@ export default function ShopOnboardingStatus() {
 
 	return (
 		<Screen>
-			<Header title={shop.data.shop?.name ?? t('shopOnboarding.title')} onBack={back} />
+			<Header title={shop.data.shop?.name ?? t('shopOnboarding.title')} right={<AccountButton />} />
 
 			{!status ? (
 				<Card style={styles.card}>
@@ -180,14 +180,6 @@ export default function ShopOnboardingStatus() {
 			) : null}
 
 			{error ? <Notice tone="problem">{error}</Notice> : null}
-			{status !== 'APPROVED' ? (
-				<Button
-					kind="ghost"
-					icon="basket"
-					title={t('shopOnboarding.backToBuying')}
-					onPress={() => void setMode('buyer').then(() => router.replace('/buyer/home'))}
-				/>
-			) : null}
 		</Screen>
 	);
 }

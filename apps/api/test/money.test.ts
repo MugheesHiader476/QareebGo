@@ -772,12 +772,13 @@ describe('money (M5)', () => {
 			expect(row.status === 'PAID' ? paid : 1 - paid).toBe(1);
 		});
 
-		it('a shop owner cannot order from (and so cannot rate) their own shop', async () => {
+		it('a shop owner cannot order at all (and so cannot rate their own shop) — D-082', async () => {
 			const address = await request(t.http)
 				.post('/v1/me/addresses')
 				.set(m.owner.auth)
 				.send({ landmarkText: 'Home of the owner', lat: 31.53, lng: 74.35, isDefault: true })
-				.expect(201);
+				.expect(409);
+			expect(address.body.error.code).toBe('ACCOUNT_TYPE_MISMATCH');
 			const oil = await m.product('cooking-oil');
 			const q = await request(t.http)
 				.post('/v1/checkout/quote')
@@ -785,18 +786,15 @@ describe('money (M5)', () => {
 				.send({
 					shopId: m.shop.id,
 					items: [{ productId: oil.id, quantity: 1 }],
-					addressId: address.body.id,
+					addressId: m.addressId,
 				})
-				.expect(200);
-			expect(q.body).toMatchObject({
-				canOrder: false,
-				problems: expect.arrayContaining(['OWN_SHOP']),
-			});
+				.expect(409);
+			expect(q.body.error.details).toEqual({ registeredAs: 'SHOP_OWNER' });
 			await request(t.http)
 				.post('/v1/orders')
 				.set(m.owner.auth)
-				.set('Idempotency-Key', `self-${q.body.quoteId}`)
-				.send({ quoteId: q.body.quoteId, paymentMethod: 'COD' })
+				.set('Idempotency-Key', 'self-order-00000000-0000-4000-8000-000000000001')
+				.send({ quoteId: '00000000-0000-4000-8000-000000000000', paymentMethod: 'COD' })
 				.expect(409);
 		});
 

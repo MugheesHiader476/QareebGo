@@ -13,6 +13,7 @@ import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { api } from '@/api';
+import { AccountButton } from '@/components/account-button';
 import { AppText, Button, Card, Chip, Header, Notice, Screen, TextField } from '@/components/ui';
 import { errorMessage, useLang } from '@/i18n';
 import { RIDER_KEYS } from '@/rider/queries';
@@ -145,10 +146,7 @@ export default function RiderOnboarding() {
 
 	return (
 		<Screen>
-			<Header
-				title={t('riderOnboarding.title')}
-				onBack={() => (router.canGoBack() ? router.back() : router.replace('/'))}
-			/>
+			<Header title={t('riderOnboarding.title')} right={<AccountButton />} />
 			{me.isPending ? <ActivityIndicator color={colors.brand[600]} /> : null}
 			{me.isError ? <Notice tone="problem">{errorMessage(t, me.error)}</Notice> : null}
 			{error ? <Notice tone="problem">{error}</Notice> : null}

@@ -35,7 +35,7 @@ describe('shop onboarding and verification', () => {
 	beforeEach(async () => {
 		await resetDatabase(t.prisma, t.redis);
 		districtId = (await createDistrict(t.prisma)).id;
-		owner = await loginAs(t, '03001110001');
+		owner = await loginAs(t, '03001110001', 'SHOP_OWNER');
 	});
 
 	const start = (auth = owner.auth, body: object = {}) =>
@@ -216,7 +216,7 @@ describe('shop onboarding and verification', () => {
 
 		it('one CNIC = one shop, and a banned CNIC is refused', async () => {
 			await submitted();
-			const second = await loginAs(t, '03001110002');
+			const second = await loginAs(t, '03001110002', 'SHOP_OWNER');
 			await start(second.auth).expect(201);
 			await details(second.auth).expect(200);
 			await attachAll(second.auth);
@@ -226,7 +226,7 @@ describe('shop onboarding and verification', () => {
 				.expect(409);
 			expect(dup.body.error.code).toBe('CNIC_IN_USE');
 
-			const third = await loginAs(t, '03001110003');
+			const third = await loginAs(t, '03001110003', 'SHOP_OWNER');
 			await t.prisma.bannedIdentity.create({
 				data: {
 					cnicHmac: hmac(process.env.CNIC_HMAC_SECRET as string, '3740512345671'),
@@ -307,7 +307,7 @@ describe('shop onboarding and verification', () => {
 		it('the queue pages through results and ignores a malformed cursor', async () => {
 			const ops = await loginAdmin(t, 'ops@qareebgo.test', 'OPS');
 			await submitted();
-			const second = await loginAs(t, '03001110002');
+			const second = await loginAs(t, '03001110002', 'SHOP_OWNER');
 			await submitted(second.auth, '37405-7654321-9');
 			const first = await request(t.http)
 				.get('/v1/admin/verifications?limit=1')

@@ -29,19 +29,19 @@ const prisma = new PrismaClient({
 	adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL as string }),
 });
 
-async function user(phoneE164: string, fullName: string, role: 'SHOP_OWNER' | 'RIDER' | null) {
+/** One number = one account type (D-082): the account gets exactly this one role. */
+async function user(phoneE164: string, fullName: string, role: 'BUYER' | 'SHOP_OWNER' | 'RIDER') {
 	const u = await prisma.user.upsert({
 		where: { phoneE164 },
 		create: { phoneE164, fullName },
 		update: { fullName, status: 'ACTIVE' },
 	});
-	const roles = ['BUYER', ...(role ? [role] : [])] as const;
-	for (const r of roles)
-		await prisma.userRole.upsert({
-			where: { userId_role: { userId: u.id, role: r } },
-			create: { userId: u.id, role: r },
-			update: {},
-		});
+	await prisma.userRole.deleteMany({ where: { userId: u.id, role: { not: role } } });
+	await prisma.userRole.upsert({
+		where: { userId_role: { userId: u.id, role } },
+		create: { userId: u.id, role },
+		update: {},
+	});
 	return u;
 }
 
@@ -57,7 +57,7 @@ try {
 		throw new Error('Usage: accounts:test -- --lat <latitude> --lng <longitude>');
 
 	// Buyer: saved address ~500 m from the shop.
-	const buyer = await user(PHONES.buyer, 'Test Buyer', null);
+	const buyer = await user(PHONES.buyer, 'Test Buyer', 'BUYER');
 	const point = { lat: lat + 0.0045, lng };
 	const address = await prisma.address.findFirst({ where: { userId: buyer.id, deletedAt: null } });
 	if (address)

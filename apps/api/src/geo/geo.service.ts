@@ -14,6 +14,7 @@ import {
 import type { z } from 'zod';
 import type { AuthUser } from '../auth/auth-context.js';
 import { foundOr404, ownedBy } from '../auth/ownership.js';
+import { requireAccountType } from '../auth/account-type.js';
 import { AppError } from '../common/app-error.js';
 import { InjectEnv } from '../config/config.module.js';
 import type { Env } from '../config/env.js';
@@ -112,6 +113,7 @@ export class GeoService {
 		user: AuthUser,
 		body: z.output<typeof createAddressBody>,
 	): Promise<AddressView> {
+		requireAccountType(user, 'BUYER'); // delivery addresses are for buyers (D-082)
 		const districtId = await this.districtForPoint(body.lat, body.lng);
 		return this.prisma.$transaction(async (tx) => {
 			const count = await tx.address.count({ where: { ...ownedBy(user), deletedAt: null } });

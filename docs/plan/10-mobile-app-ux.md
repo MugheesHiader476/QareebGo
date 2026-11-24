@@ -44,10 +44,12 @@ SMS auto-fill — all core to QareebGo. The web template is used as the **visual
 
 ## Modes
 
-One Android app, three **modes**: Buyer (default), My Shop, Rider. A user who has
-a shop or rider role sees a mode switcher on the Account tab; the app remembers
-the last mode. Each mode has its own bottom tabs, icon and name (one shared accent colour — D-080) so users always
-know where they are.
+One Android app, three **account types**: Buyer, Shop owner, Rider — **one phone number = one
+account type** (D-082). The first screen after language asks "How will you use QareebGo?" (Buyer /
+Shop owner / Rider); the number is created as that type and always opens into that part of the app.
+A number that already has another type is refused at login (the app offers "Continue as …" or
+"Use another number"). There is no mode switcher. Each part has its own bottom tabs, icon and name
+(one shared accent colour — D-080).
 
 ## 1. Design principles
 
@@ -83,15 +85,15 @@ RIDER tabs:      Jobs (online toggle) | Active job | Earnings | Account
 
 ### 3.1 Common
 
-| Screen              | Key elements                                                                                                                                     |
-| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Language picker     | Two huge buttons "اردو" / "English"                                                                                                              |
-| Phone entry         | +92 prefix fixed, numeric keypad, "Send code"                                                                                                    |
-| OTP                 | 6 boxes, auto-fill via SMS Retriever, resend timer, "Call me instead" (R2)                                                                       |
-| Location            | "Use my location" (GPS) → map pin confirm → landmark text (required, with examples) → saved                                                      |
-| Account             | Name, language, addresses, mode switcher, "Open your shop", "Become a rider", help (WhatsApp/call support), privacy, delete account, app version |
-| Forced update       | When API returns 426                                                                                                                             |
-| Notifications inbox | Grouped by day                                                                                                                                   |
+| Screen              | Key elements                                                                                                                                                                                                                       |
+| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Language picker     | Two huge buttons "اردو" / "English"                                                                                                                                                                                                |
+| Phone entry         | +92 prefix fixed, numeric keypad, "Send code"                                                                                                                                                                                      |
+| OTP                 | 6 boxes, auto-fill via SMS Retriever, resend timer, "Call me instead" (R2)                                                                                                                                                         |
+| Location            | "Use my location" (GPS) → map pin confirm → landmark text (required, with examples) → saved                                                                                                                                        |
+| Account             | Name, phone, account type; permissions (location, notifications, camera — status + allow / open settings); notifications, sound & alerts, addresses (buyers), language; help, privacy, terms, app version; log out, delete account |
+| Forced update       | When API returns 426                                                                                                                                                                                                               |
+| Notifications inbox | Grouped by day                                                                                                                                                                                                                     |
 
 ### 3.2 Buyer
 

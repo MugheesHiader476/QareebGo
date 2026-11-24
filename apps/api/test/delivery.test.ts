@@ -181,7 +181,7 @@ describe('delivery (M4)', () => {
 
 	describe('rider onboarding & KYC (4.1)', () => {
 		it('apply → photos incl. driving licence → submit → owner approves → rider can go online', async () => {
-			const u = await loginAs(t, nextPhone());
+			const u = await loginAs(t, nextPhone(), 'RIDER');
 			await request(t.http)
 				.post('/v1/rider/availability')
 				.set(u.auth)
@@ -331,7 +331,7 @@ describe('delivery (M4)', () => {
 
 		it('one CNIC = one rider account', async () => {
 			const apply = async (phone: string) => {
-				const u = await loginAs(t, phone);
+				const u = await loginAs(t, phone, 'RIDER');
 				await request(t.http)
 					.post('/v1/rider/onboarding')
 					.set(u.auth)

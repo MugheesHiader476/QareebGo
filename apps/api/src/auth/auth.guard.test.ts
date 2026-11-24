@@ -87,7 +87,7 @@ describe('capabilities and admin permissions', () => {
 				roles: ['BUYER', 'SHOP_OWNER'],
 				shopStatus: 'PENDING_VERIFICATION',
 			}),
-		).toEqual(['buyer', 'shop:onboarding']);
+		).toEqual(['shop:onboarding']); // a shop owner never buys (D-082)
 		expect(
 			computeCapabilities({
 				status: 'ACTIVE',
@@ -95,7 +95,7 @@ describe('capabilities and admin permissions', () => {
 				shopStatus: 'ACTIVE',
 				riderStatus: 'ACTIVE',
 			}),
-		).toEqual(['buyer', 'shop:active', 'rider:active']);
+		).toEqual(['shop:active', 'rider:active']);
 		expect(computeCapabilities({ status: 'SUSPENDED', roles: ['BUYER'] })).toEqual([]);
 	});
 

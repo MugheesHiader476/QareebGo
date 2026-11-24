@@ -26,6 +26,7 @@ import {
 } from '@qareebgo/shared';
 import type { z } from 'zod';
 import type { AuthUser } from '../auth/auth-context.js';
+import { requireAccountType } from '../auth/account-type.js';
 import { AppError } from '../common/app-error.js';
 import { decrypt, encrypt, hmac } from '../common/crypto.js';
 import { InjectEnv } from '../config/config.module.js';
@@ -92,6 +93,7 @@ export class OnboardingService {
 	}
 
 	async create(user: AuthUser, body: z.output<typeof createShopBody>): Promise<MyShopResponse> {
+		requireAccountType(user, 'SHOP_OWNER');
 		if (await findMyShop(this.prisma, user))
 			throw AppError.conflict(
 				'SHOP_EXISTS',

@@ -98,8 +98,16 @@ export class OtpService {
 		return { requestId, resendAfterSec: cfg.resendAfterSeconds, expiresInSec: cfg.ttlSeconds };
 	}
 
-	/** Returns the verified phone number, or throws. A correct code can be used only once. */
-	async verify(requestId: string, code: string): Promise<string> {
+	/**
+	 * Returns the verified phone number, or throws. A correct code can be used only once.
+	 * `beforeUse` runs after the code matched and before it is used up: if it throws, the code
+	 * stays valid (the try still counts towards the limit).
+	 */
+	async verify(
+		requestId: string,
+		code: string,
+		beforeUse?: (phone: string) => Promise<void>,
+	): Promise<string> {
 		const cfg = await this.settings.get('auth.otp');
 		const key = otpKey(requestId);
 		const raw = await this.redis.client.get(key);
@@ -137,6 +145,7 @@ export class OtpService {
 				attemptsLeft: cfg.maxAttempts - attempt,
 			});
 		}
+		if (beforeUse) await beforeUse(stored.phone);
 		// Single use: delete atomically; if someone else consumed it first, treat as expired.
 		const deleted = await this.redis.client.del(key);
 		if (deleted !== 1)

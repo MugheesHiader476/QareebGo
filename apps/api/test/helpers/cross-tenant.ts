@@ -24,7 +24,11 @@ export async function expectNotYours(
 }
 
 /** Logs a test user in through the real API and returns their tokens and id. */
-export async function loginAs(t: TestApp, phone: string) {
+export async function loginAs(
+	t: TestApp,
+	phone: string,
+	accountType?: 'BUYER' | 'SHOP_OWNER' | 'RIDER',
+) {
 	const e164 = `+92${phone.replace(/^0/, '')}`;
 	await t.redis.client.del(`otp:resend:${e164}`);
 	const allow = (process.env.DEV_OTP_ALLOWLIST ?? '').split(',');
@@ -32,7 +36,11 @@ export async function loginAs(t: TestApp, phone: string) {
 	const req = await request(t.http).post('/v1/auth/otp/request').send({ phone }).expect(200);
 	const res = await request(t.http)
 		.post('/v1/auth/otp/verify')
-		.send({ requestId: req.body.requestId, code: '123456' })
+		.send({
+			requestId: req.body.requestId,
+			code: '123456',
+			...(accountType ? { accountType } : {}),
+		})
 		.expect(200);
 	return {
 		userId: res.body.user.id as string,
