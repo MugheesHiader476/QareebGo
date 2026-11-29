@@ -16,7 +16,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { usePreventScreenCapture } from 'expo-screen-capture';
 import * as Location from 'expo-location';
 import { router } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Linking, StyleSheet, View } from 'react-native';
 import { api } from '@/api';
 import { openDirections } from '@/components/directions';
@@ -39,6 +39,7 @@ import { errorMessage, useLang } from '@/i18n';
 import { startTracking } from '@/rider/location';
 import { RIDER_KEYS } from '@/rider/queries';
 import { useMyPosition } from '@/rider/use-my-position';
+import { useRoute } from '@/rider/use-route';
 import { colors, shadow, space } from '@/theme';
 import { PhotoError, takePhoto, uploadPhoto } from '@/upload';
 
@@ -166,9 +167,18 @@ export default function ActiveJobScreen() {
 		if (jobId) void startTracking('job').catch(() => undefined);
 	}, [jobId]);
 	const next = job ? (toShop ? job.shop : job.buyer) : null;
-	const metres = me && next ? haversineMeters(me, next) : null;
-	// Town riding ≈ 20 km/h (≈ 333 m a minute); always at least 1 minute.
-	const minutes = metres === null ? null : Math.max(1, Math.round(metres / 333));
+	const nextLat = next?.lat;
+	const nextLng = next?.lng;
+	const nextPoint = useMemo(
+		() => (nextLat !== undefined && nextLng !== undefined ? { lat: nextLat, lng: nextLng } : null),
+		[nextLat, nextLng],
+	);
+	// Road route when a routing service is set (D-086); else straight-line distance.
+	const road = useRoute(me, nextPoint);
+	const metres = road ? road.distanceM : me && next ? haversineMeters(me, next) : null;
+	// Without a route: town riding ≈ 20 km/h (≈ 333 m a minute); always at least 1 minute.
+	const minutes =
+		metres === null ? null : Math.max(1, Math.round(road ? road.durationS / 60 : metres / 333));
 	const busy = step.isPending;
 
 	return (
@@ -211,6 +221,7 @@ export default function ActiveJobScreen() {
 							rider={me}
 							focus={toShop ? 'shop' : 'drop'}
 							follow
+							route={road?.points ?? null}
 							height={300}
 						/>
 						<View style={styles.eta}>
