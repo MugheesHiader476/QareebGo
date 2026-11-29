@@ -94,6 +94,16 @@ export async function sendCurrentPosition(): Promise<void> {
 	await flush();
 }
 
+/**
+ * The moment a job is accepted (like inDrive): switch to fast job tracking (a point every 10 s,
+ * foreground service with its notification) and send the current position at once, so the shop
+ * and buyer see the rider on their map straight away — without waiting for the next status check.
+ */
+export async function startJobTracking(): Promise<void> {
+	await startTracking('job');
+	await sendCurrentPosition().catch(() => undefined);
+}
+
 export async function startTracking(mode: TrackingMode): Promise<void> {
 	if (current === mode) return;
 	if (!(await ensureLocationPermission())) throw new Error('LOCATION_PERMISSION');

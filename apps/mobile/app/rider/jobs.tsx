@@ -26,7 +26,12 @@ import {
 	StatTile,
 } from '@/components/ui';
 import { errorMessage, useLang } from '@/i18n';
-import { ensureLocationPermission, sendCurrentPosition, stopTracking } from '@/rider/location';
+import {
+	ensureLocationPermission,
+	sendCurrentPosition,
+	startJobTracking,
+	stopTracking,
+} from '@/rider/location';
 import { km, useDismissedOffers } from '@/rider/offer-alarm';
 import { RIDER_KEYS } from '@/rider/queries';
 import { useRider } from '@/rider/use-rider';
@@ -74,6 +79,8 @@ export default function JobsScreen() {
 		onSuccess: (job) => {
 			dismiss(job.deliveryId);
 			queryClient.setQueryData(RIDER_KEYS.active, { job });
+			// Like inDrive: location sharing switches to job mode the moment the job is accepted.
+			void startJobTracking().catch(() => undefined);
 			void queryClient.invalidateQueries({ queryKey: RIDER_KEYS.me });
 			router.push('/rider/active');
 		},

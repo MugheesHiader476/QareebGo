@@ -701,6 +701,7 @@ export const ur: Dictionary = {
 		lastSeen: '{{minutes}} منٹ پہلے دیکھا گیا',
 	},
 	map: {
+		recenter: 'واپس مرکز پر',
 		shop: 'دکان',
 		you: 'ڈیلیوری کی جگہ',
 		rider: 'رائیڈر',
@@ -742,6 +743,10 @@ export const ur: Dictionary = {
 		packFirst: 'رائیڈر کے آنے سے پہلے آرڈر کو “پیک ہو گیا” کریں۔',
 	},
 	rider: {
+		toShop: 'دکان تک',
+		toBuyer: 'خریدار تک',
+		findingYou: 'آپ کا مقام ڈھونڈ رہے ہیں…',
+		eta: '{{distance}} · تقریباً {{minutes}} منٹ',
 		cashTile: 'آپ کے پاس نقد',
 		limitTile: 'حد {{limit}}',
 		levelTile: 'آپ کا درجہ',

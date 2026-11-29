@@ -19,6 +19,7 @@ import { errorMessage, useLang } from '@/i18n';
 import { useSession } from '@/state/session';
 import { colors, radius, space } from '@/theme';
 import ringSound from '../../assets/ring.wav';
+import { startJobTracking } from './location';
 import { RIDER_KEYS } from './queries';
 
 const VIBRATION = [0, 500, 300, 500, 300];
@@ -71,6 +72,8 @@ export function OfferAlarm() {
 		onSuccess: (job) => {
 			dismiss(job.deliveryId);
 			queryClient.setQueryData(RIDER_KEYS.active, { job });
+			// Like inDrive: location sharing switches to job mode the moment the job is accepted.
+			void startJobTracking().catch(() => undefined);
 			void queryClient.invalidateQueries({ queryKey: RIDER_KEYS.me });
 			router.push('/rider/active');
 		},

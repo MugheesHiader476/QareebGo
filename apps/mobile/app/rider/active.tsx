@@ -9,16 +9,18 @@ import {
 	DELIVERY_FAIL_REASONS,
 	DROP_JOB_REASONS,
 	formatPKR,
+	haversineMeters,
 	type RiderJobView,
 } from '@qareebgo/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { usePreventScreenCapture } from 'expo-screen-capture';
 import * as Location from 'expo-location';
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Linking, StyleSheet, View } from 'react-native';
 import { api } from '@/api';
 import { openDirections } from '@/components/directions';
+import { LiveMap } from '@/components/map';
 import { EmptyState } from '@/components/market';
 import {
 	AppText,
@@ -34,8 +36,10 @@ import {
 	TextField,
 } from '@/components/ui';
 import { errorMessage, useLang } from '@/i18n';
+import { startTracking } from '@/rider/location';
 import { RIDER_KEYS } from '@/rider/queries';
-import { colors, space } from '@/theme';
+import { useMyPosition } from '@/rider/use-my-position';
+import { colors, shadow, space } from '@/theme';
 import { PhotoError, takePhoto, uploadPhoto } from '@/upload';
 
 type Sheet = 'pickup' | 'deliver' | 'fail' | 'returned' | 'drop' | null;
@@ -154,6 +158,17 @@ export default function ActiveJobScreen() {
 	};
 	const can = (a: RiderJobView['actions'][number]) => job?.actions.includes(a) ?? false;
 	const toShop = job && ['ASSIGNED', 'AT_PICKUP', 'RETURNING'].includes(job.status);
+	// On a job the map follows the rider live (like inDrive); fast location sharing is already on
+	// from the moment of accepting — this also restarts it if the app was closed meanwhile.
+	const me = useMyPosition(Boolean(job));
+	const jobId = job?.deliveryId;
+	useEffect(() => {
+		if (jobId) void startTracking('job').catch(() => undefined);
+	}, [jobId]);
+	const next = job ? (toShop ? job.shop : job.buyer) : null;
+	const metres = me && next ? haversineMeters(me, next) : null;
+	// Town riding ≈ 20 km/h (≈ 333 m a minute); always at least 1 minute.
+	const minutes = metres === null ? null : Math.max(1, Math.round(metres / 333));
 	const busy = step.isPending;
 
 	return (
@@ -186,6 +201,44 @@ export default function ActiveJobScreen() {
 						<View style={styles.legs}>
 							<View style={[styles.leg, styles.legOn]} />
 							<View style={[styles.leg, !toShop && styles.legOn]} />
+						</View>
+					</View>
+
+					<View style={[styles.mapCard, shadow.card]}>
+						<LiveMap
+							shop={{ lat: job.shop.lat, lng: job.shop.lng }}
+							drop={{ lat: job.buyer.lat, lng: job.buyer.lng }}
+							rider={me}
+							focus={toShop ? 'shop' : 'drop'}
+							follow
+							height={300}
+						/>
+						<View style={styles.eta}>
+							<View style={styles.flex}>
+								<AppText variant="small" color={colors.ink.muted}>
+									{toShop ? t('rider.toShop') : t('rider.toBuyer')}
+								</AppText>
+								<AppText variant="heading" color={colors.ink.strong}>
+									{metres === null
+										? t('rider.findingYou')
+										: t('rider.eta', {
+												distance:
+													metres >= 1000 ? `${(metres / 1000).toFixed(1)} km` : `${metres} m`,
+												minutes,
+											})}
+								</AppText>
+							</View>
+							<Button
+								compact
+								icon="navigate"
+								title={t('rider.navigate')}
+								onPress={() =>
+									openDirections(
+										toShop ? job.shop : job.buyer,
+										toShop ? job.shop.name : job.buyer.firstName,
+									)
+								}
+							/>
 						</View>
 					</View>
 
@@ -533,6 +586,8 @@ const styles = StyleSheet.create({
 	flex: { flex: 1 },
 	row: { flexDirection: 'row', alignItems: 'center', gap: space[3] },
 	actions: { flexDirection: 'row', gap: space[3] },
+	mapCard: { borderRadius: 22, overflow: 'hidden', backgroundColor: colors.surface.DEFAULT },
+	eta: { flexDirection: 'row', alignItems: 'center', gap: space[3], padding: space[4] },
 	stepBanner: {
 		gap: space[1],
 		backgroundColor: colors.brand[700],

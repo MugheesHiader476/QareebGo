@@ -42,18 +42,26 @@ function html(shop: MapPoint | null, drop: MapPoint | null, labels: Record<strin
 	return `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <link rel="stylesheet" href="${LEAFLET}/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
 <script src="${LEAFLET}/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
-<style>html,body,#m{height:100%;margin:0}.dot{border-radius:50%;border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4)}</style>
+<style>html,body,#m{height:100%;margin:0}.dot{border-radius:50%;border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4)}#rc{position:absolute;right:12px;bottom:28px;z-index:1000;border:0;border-radius:20px;padding:9px 14px;background:#fff;color:#141b17;font:600 14px sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.25)}</style>
 </head><body><div id="m"></div><script>
 var D=${data};
 var map=L.map('m',{zoomControl:false,attributionControl:true});
 L.tileLayer(D.tiles,{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map);
 function dot(c,s){return L.divIcon({className:'',html:'<div class="dot" style="width:'+s+'px;height:'+s+'px;background:'+c+'"></div>',iconSize:[s,s],iconAnchor:[s/2,s/2]});}
 var pts=[];
-if(D.shop){L.marker([D.shop.lat,D.shop.lng],{icon:dot('${colors.brand[600]}',18)}).addTo(map).bindTooltip(D.labels.shop);pts.push([D.shop.lat,D.shop.lng]);}
+if(D.shop){L.marker([D.shop.lat,D.shop.lng],{icon:dot('${colors.ink.strong}',18)}).addTo(map).bindTooltip(D.labels.shop);pts.push([D.shop.lat,D.shop.lng]);}
 if(D.drop){L.marker([D.drop.lat,D.drop.lng],{icon:dot('${colors.brand[600]}',18)}).addTo(map).bindTooltip(D.labels.drop);pts.push([D.drop.lat,D.drop.lng]);}
-var rider=null;
-function fit(){var all=pts.slice();if(rider)all.push(rider.getLatLng());if(all.length>1)map.fitBounds(all,{padding:[36,36],maxZoom:17});else if(all.length)map.setView(all[0],16);}
-function onMsg(e){try{var p=JSON.parse(e.data);if(!rider){rider=L.marker([p.lat,p.lng],{icon:dot('${colors.brand[600]}',22)}).addTo(map).bindTooltip(D.labels.rider);fit();}else{rider.setLatLng([p.lat,p.lng]);}}catch(x){}}
+var rider=null,line=null,focus=null,follow=false,userMoved=false;
+var btn=document.createElement('button');btn.id='rc';btn.textContent=D.labels.recenter;btn.style.display='none';document.body.appendChild(btn);
+function target(){return focus==='shop'&&D.shop?[D.shop.lat,D.shop.lng]:focus==='drop'&&D.drop?[D.drop.lat,D.drop.lng]:null;}
+function fit(){var all=pts.slice();if(rider)all.push(rider.getLatLng());var t=target();if(rider&&t)all=[rider.getLatLng(),t];if(all.length>1)map.fitBounds(all,{padding:[48,48],maxZoom:17});else if(all.length)map.setView(all[0],16);}
+function draw(){var t=target();if(!rider||!t){if(line){map.removeLayer(line);line=null;}return;}var ll=[rider.getLatLng(),t];if(line)line.setLatLngs(ll);else line=L.polyline(ll,{color:'#141b17',weight:4,opacity:.7,dashArray:'8 10'}).addTo(map);}
+map.on('dragstart',function(){if(follow){userMoved=true;btn.style.display='block';}});
+btn.onclick=function(){userMoved=false;btn.style.display='none';fit();};
+function onMsg(e){try{var p=JSON.parse(e.data);var changed=p.focus!==undefined&&p.focus!==focus;if(p.focus!==undefined)focus=p.focus;follow=!!p.follow;
+if(!rider){rider=L.marker([p.lat,p.lng],{icon:dot('${colors.brand[600]}',24),zIndexOffset:1000}).addTo(map).bindTooltip(D.labels.rider);draw();fit();return;}
+rider.setLatLng([p.lat,p.lng]);draw();
+if(changed&&!userMoved)fit();else if(follow&&!userMoved)map.panTo([p.lat,p.lng],{animate:true});}catch(x){}}
 document.addEventListener('message',onMsg);window.addEventListener('message',onMsg);
 fit();
 </script></body></html>`;
@@ -64,11 +72,17 @@ export function LiveMap({
 	drop,
 	rider,
 	height = 220,
+	focus,
+	follow,
 }: {
 	shop: MapPoint | null;
 	drop: MapPoint | null;
 	rider: MapPoint | null;
 	height?: number;
+	/** Rider's view: the next stop — the map draws a line to it and keeps both in view. */
+	focus?: 'shop' | 'drop';
+	/** Rider's view: keep the map on the rider as they move (stops when they drag the map). */
+	follow?: boolean;
 }) {
 	const { t } = useLang();
 	const ref = useRef<WebViewHandle>(null);
@@ -77,15 +91,28 @@ export function LiveMap({
 	// The page is built once per shop/drop pair; the rider moves by message.
 	const source = useMemo(
 		() => ({
-			html: html(shop, drop, { shop: t('map.shop'), drop: t('map.you'), rider: t('map.rider') }),
+			html: html(shop, drop, {
+				shop: t('map.shop'),
+				drop: t('map.you'),
+				rider: t('map.rider'),
+				recenter: t('map.recenter'),
+			}),
 			baseUrl: PAGE_BASE,
 		}),
 		[shop?.lat, shop?.lng, drop?.lat, drop?.lng, t],
 	);
 
 	useEffect(() => {
-		if (loaded && rider) ref.current?.postMessage(JSON.stringify(rider));
-	}, [loaded, rider?.lat, rider?.lng, rider]);
+		if (loaded && rider)
+			ref.current?.postMessage(
+				JSON.stringify({
+					lat: rider.lat,
+					lng: rider.lng,
+					focus: focus ?? null,
+					follow: Boolean(follow),
+				}),
+			);
+	}, [loaded, rider?.lat, rider?.lng, rider, focus, follow]);
 
 	if (failed || !WebView)
 		return (

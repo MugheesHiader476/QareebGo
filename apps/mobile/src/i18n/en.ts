@@ -696,6 +696,7 @@ export const en = {
 		lastSeen: 'Last seen {{minutes}} min ago',
 	},
 	map: {
+		recenter: 'Re-centre',
 		shop: 'Shop',
 		you: 'Delivery point',
 		rider: 'Rider',
@@ -737,6 +738,10 @@ export const en = {
 		packFirst: 'Mark the order “Packed” before the rider arrives.',
 	},
 	rider: {
+		toShop: 'To the shop',
+		toBuyer: 'To the buyer',
+		findingYou: 'Finding your location…',
+		eta: '{{distance}} · about {{minutes}} min',
 		cashTile: 'Cash with you',
 		limitTile: 'Limit {{limit}}',
 		levelTile: 'Your level',
