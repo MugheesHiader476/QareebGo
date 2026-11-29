@@ -16,15 +16,15 @@ export function SidebarNav({ items }: { items: NavItem[] }) {
 						key={item.href}
 						href={item.href}
 						aria-current={active ? 'page' : undefined}
-						className={`flex min-h-touch items-center gap-3 rounded-lg px-3 text-sm font-medium transition-colors ${
+						className={`flex min-h-touch items-center gap-3 rounded-xl px-3 text-sm font-medium transition-colors ${
 							active
-								? 'bg-brand-50 text-brand-700'
-								: 'text-ink hover:bg-surface-soft hover:text-ink-strong'
+								? 'bg-brand-600 text-white shadow-sm'
+								: 'text-white/70 hover:bg-white/10 hover:text-white'
 						}`}>
 						<Icon name={item.icon} />
 						<span className="flex-1">{item.label}</span>
 						{item.milestone ? (
-							<span className="rounded-full bg-surface-tint px-2 py-0.5 text-[11px] font-semibold text-ink-muted">
+							<span className="rounded-full bg-white/10 px-2 py-0.5 text-[11px] font-semibold text-white/60">
 								{item.milestone}
 							</span>
 						) : null}

@@ -8,6 +8,17 @@
 	strategy: 'class';
 }
 
+/* Touch-size controls (48 px, design tokens `touch.min`) — used by every button. */
+@utility min-h-touch {
+	min-height: 48px;
+}
+@utility min-w-touch {
+	min-width: 48px;
+}
+@utility min-h-touch-primary {
+	min-height: 56px;
+}
+
 @layer base {
 	html {
 		-webkit-font-smoothing: antialiased;
