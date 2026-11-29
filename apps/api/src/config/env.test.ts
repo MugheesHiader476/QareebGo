@@ -45,6 +45,31 @@ describe('parseEnv', () => {
 		);
 	});
 
+	it('a real SMS provider needs its settings (D-088)', () => {
+		expect(() => parseEnv({ ...base, SMS_PROVIDER: 'twilio' })).toThrow(/TWILIO_ACCOUNT_SID/);
+		expect(() =>
+			parseEnv({
+				...base,
+				SMS_PROVIDER: 'http',
+				SMS_HTTP_URL: 'http://gw.pk/send?to={to}&msg={text}',
+			}),
+		).toThrow(/SMS_HTTP_URL/);
+		expect(() =>
+			parseEnv({
+				...base,
+				SMS_PROVIDER: 'http',
+				SMS_HTTP_URL: 'https://gw.pk/send?k={key}&to={to}&m={text}',
+			}),
+		).toThrow(/SMS_HTTP_API_KEY/);
+		const ok = parseEnv({
+			...base,
+			SMS_PROVIDER: 'http',
+			SMS_HTTP_URL: 'https://gw.pk/send?k={key}&to={to}&m={text}',
+			SMS_HTTP_API_KEY: 'k',
+		});
+		expect(ok.SMS_PROVIDER).toBe('http');
+	});
+
 	it('blocks development shortcuts and placeholder secrets in production', () => {
 		const prod = { ...base, NODE_ENV: 'production', SMS_PROVIDER: 'console' };
 		expect(() => parseEnv({ ...prod, DEV_FIXED_OTP: '123456' })).toThrow(/DEV_FIXED_OTP/);
