@@ -23,8 +23,11 @@ import { useRealtime } from '@/realtime';
 import '@/rider/location';
 import { OfferAlarm } from '@/rider/offer-alarm';
 import { RingOverlay } from '@/shop/ring';
+import { initSentry, wrapRoot } from '@/sentry';
 import { useSession } from '@/state/session';
 import { colors } from '@/theme';
+
+initSentry();
 
 void SplashScreen.preventAutoHideAsync();
 
@@ -45,7 +48,7 @@ const persistOptions = {
 	},
 };
 
-export default function RootLayout() {
+function RootLayout() {
 	const [fontsLoaded] = useFonts({
 		Inter_400Regular,
 		Inter_600SemiBold,
@@ -87,3 +90,5 @@ export default function RootLayout() {
 		</SafeAreaProvider>
 	);
 }
+
+export default wrapRoot(RootLayout);

@@ -16,6 +16,7 @@ import { InvalidTransitionError, MoneyError } from '@qareebgo/shared';
 import type { Request, Response } from 'express';
 import { ZodError } from 'zod';
 import { AppError } from './app-error.js';
+import { reportError } from './sentry.js';
 
 type ErrorBody = {
 	error: { code: string; message: string; details?: unknown; requestId?: string };
@@ -34,6 +35,7 @@ export class AllExceptionsFilter implements ExceptionFilter {
 		body.error.requestId = requestId;
 
 		if (status >= 500) {
+			reportError(exception, { requestId, route: req.route?.path, method: req.method });
 			this.logger.error(
 				{ err: exception, requestId, method: req.method, path: req.route?.path ?? req.path },
 				'Unhandled error',

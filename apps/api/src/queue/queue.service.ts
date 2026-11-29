@@ -4,6 +4,7 @@
  */
 import { Global, Injectable, Module, type OnModuleDestroy } from '@nestjs/common';
 import { type JobsOptions, Queue, Worker, type Processor } from 'bullmq';
+import { reportError } from '../common/sentry.js';
 import { RedisService } from '../redis/redis.service.js';
 
 export const QUEUES = {
@@ -62,6 +63,8 @@ export class QueueService implements OnModuleDestroy {
 			prefix: PREFIX,
 			concurrency,
 		});
+		// A background job that throws is retried by BullMQ; report each failure (job name only).
+		worker.on('failed', (job, error) => reportError(error, { queue: name, job: job?.name }));
 		this.workers.push(worker);
 		return worker;
 	}
