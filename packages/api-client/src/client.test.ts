@@ -870,6 +870,18 @@ describe('api client: every M5 money & after-sales call uses the right method an
 		],
 		['shopOrders.chat', (a) => a.shopOrders.chat(id), 'GET', `/shop/orders/${id}/messages`],
 		[
+			'orders.reportChat',
+			(a) => a.orders.reportChat(id, id, { reason: 'SPAM' }),
+			'POST',
+			`/orders/${id}/messages/${id}/report`,
+		],
+		[
+			'shopOrders.reportChat',
+			(a) => a.shopOrders.reportChat(id, id, { reason: 'ABUSE' }),
+			'POST',
+			`/shop/orders/${id}/messages/${id}/report`,
+		],
+		[
 			'shopOrders.sendChat',
 			(a) => a.shopOrders.sendChat(id, { message: 'hi' }),
 			'POST',

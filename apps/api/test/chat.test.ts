@@ -11,6 +11,7 @@ import { createShop } from './helpers/catalog.js';
 import { expectNotYours, loginAs } from './helpers/cross-tenant.js';
 import { resetDatabase } from './helpers/db.js';
 import { uploadPhoto } from './helpers/files.js';
+import { loginAdmin } from './helpers/admin.js';
 import { setupMarket } from './helpers/market.js';
 
 describe('order chat', () => {
@@ -144,5 +145,85 @@ describe('order chat', () => {
 		expect(closed.body.error.code).toBe('CHAT_CLOSED');
 		await t.prisma.order.update({ where: { id: orderId }, data: { completedAt: new Date() } });
 		await buyerSend('Thanks!').expect(200);
+	});
+
+	it('report the other side (D-085): staff see the chat (audited) and can lock it', async () => {
+		const sent = await shopSend('Pay me double or no delivery').expect(200);
+		const msgId = sent.body.items[0].id;
+		// The shop cannot report its own message; the buyer can (a repeat is harmless).
+		const own = await request(t.http)
+			.post(`/v1/shop/orders/${orderId}/messages/${msgId}/report`)
+			.set(m.owner.auth)
+			.send({ reason: 'SCAM' })
+			.expect(422);
+		expect(own.body.error.code).toBe('CANNOT_REPORT_OWN');
+		for (let i = 0; i < 2; i += 1) {
+			const r = await request(t.http)
+				.post(`/v1/orders/${orderId}/messages/${msgId}/report`)
+				.set(m.buyer.auth)
+				.send({ reason: 'SCAM', note: 'asking for more money' })
+				.expect(200);
+			expect(r.body.items[0].reportedByMe).toBe(true);
+		}
+		const intruder = await loginAs(t, '03001110003');
+		await expectNotYours(
+			t,
+			'post',
+			`/v1/orders/${orderId}/messages/${msgId}/report`,
+			intruder.accessToken,
+			{
+				reason: 'SPAM',
+			},
+		);
+
+		const catalog = await loginAdmin(t, 'catalog@qareebgo.test', 'CATALOG');
+		await request(t.http).get('/v1/admin/chat-reports').set(catalog.auth).expect(403);
+		const support = await loginAdmin(t, 'support@qareebgo.test', 'SUPPORT');
+		const list = await request(t.http).get('/v1/admin/chat-reports').set(support.auth).expect(200);
+		expect(list.body.items).toEqual([
+			expect.objectContaining({
+				orderId,
+				messageId: msgId,
+				reason: 'SCAM',
+				from: 'SHOP',
+				status: 'OPEN',
+			}),
+		]);
+		const chat = await request(t.http)
+			.get(`/v1/admin/orders/${orderId}/messages`)
+			.set(support.auth)
+			.expect(200);
+		expect(chat.body).toMatchObject({
+			locked: false,
+			items: [expect.objectContaining({ reports: 1 })],
+		});
+		expect(
+			await t.prisma.auditLog.count({ where: { action: 'chat.view', entityId: orderId } }),
+		).toBe(1);
+
+		await request(t.http)
+			.post(`/v1/admin/chat-reports/${list.body.items[0].id}/resolve`)
+			.set(support.auth)
+			.send({ action: 'LOCK_CHAT' })
+			.expect(200);
+		await request(t.http)
+			.post(`/v1/admin/chat-reports/${list.body.items[0].id}/resolve`)
+			.set(support.auth)
+			.send({ action: 'DISMISS' })
+			.expect(409);
+		const locked = await buyerSend('hello?').expect(409);
+		expect(locked.body.error.code).toBe('CHAT_LOCKED');
+		const view = await request(t.http)
+			.get(`/v1/orders/${orderId}/messages`)
+			.set(m.buyer.auth)
+			.expect(200);
+		expect(view.body).toMatchObject({ locked: true, canSend: false });
+		// Staff can unlock it again.
+		await request(t.http)
+			.post(`/v1/admin/orders/${orderId}/chat-lock`)
+			.set(support.auth)
+			.send({ locked: false })
+			.expect(200);
+		await buyerSend('Thanks, sorted').expect(200);
 	});
 });

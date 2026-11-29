@@ -43,7 +43,7 @@
 		"expo-splash-screen": "~58.0.14",
 		"expo-status-bar": "~58.0.5",
 		"expo-system-ui": "~58.0.7",
-		"expo-task-manager": "58.0.13",
+		"expo-task-manager": "58.0.14",
 		"i18next": "27.1.2",
 		"react": "19.3.0",
 		"react-dom": "19.3.0",

@@ -4,7 +4,7 @@
  * 5-second refresh as a fallback; read-only 3 days after the order ended.
  */
 import Ionicons from '@expo/vector-icons/Ionicons';
-import type { ChatView } from '@qareebgo/shared';
+import { CHAT_REPORT_REASONS, type ChatView } from '@qareebgo/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -22,7 +22,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { api } from '@/api';
 import { formatWhen } from '@/components/market';
-import { AppText, Avatar, IconButton, Notice } from '@/components/ui';
+import { AppText, Avatar, BottomSheet, Button, IconButton, Notice } from '@/components/ui';
 import { errorMessage, useLang } from '@/i18n';
 import { ORDER_KEYS, invalidateOrder } from '@/realtime';
 import { colors, space, typeStyle } from '@/theme';
@@ -38,6 +38,7 @@ export default function ChatScreen() {
 	const [text, setText] = useState('');
 	const [photoBusy, setPhotoBusy] = useState(false);
 	const [photoError, setPhotoError] = useState<string | null>(null);
+	const [reporting, setReporting] = useState<string | null>(null);
 
 	const key = ORDER_KEYS.chat(orderId, as);
 	const chat = useQuery({
@@ -51,6 +52,17 @@ export default function ChatScreen() {
 		onSuccess: (view: ChatView) => {
 			queryClient.setQueryData(key, view);
 			setText('');
+		},
+	});
+
+	const report = useMutation({
+		mutationFn: (v: { messageId: string; reason: (typeof CHAT_REPORT_REASONS)[number] }) =>
+			as === 'shop'
+				? api.shopOrders.reportChat(orderId, v.messageId, { reason: v.reason })
+				: api.orders.reportChat(orderId, v.messageId, { reason: v.reason }),
+		onSuccess: (view: ChatView) => {
+			queryClient.setQueryData(key, view);
+			setReporting(null);
 		},
 	});
 
@@ -121,7 +133,18 @@ export default function ChatScreen() {
 					) : null}
 					{c?.items.map((m) => (
 						<View key={m.id} style={[styles.row, m.mine ? styles.rowMine : styles.rowTheirs]}>
-							<View style={[styles.bubble, m.mine ? styles.mine : styles.theirs]}>
+							<Pressable
+								accessibilityHint={m.mine ? undefined : t('chat.reportHint')}
+								delayLongPress={350}
+								onLongPress={
+									m.mine || m.reportedByMe
+										? undefined
+										: () => {
+												report.reset();
+												setReporting(m.id);
+											}
+								}
+								style={[styles.bubble, m.mine ? styles.mine : styles.theirs]}>
 								{m.photoUrl ? (
 									<Image source={{ uri: m.photoUrl }} style={styles.photo} contentFit="cover" />
 								) : m.message === '' ? (
@@ -138,9 +161,10 @@ export default function ChatScreen() {
 									variant="small"
 									color={m.mine ? 'rgba(255,255,255,0.75)' : colors.ink.subtle}
 									style={styles.time}>
+									{m.reportedByMe ? `${t('chat.reported')} · ` : ''}
 									{formatWhen(m.at, lang)}
 								</AppText>
-							</View>
+							</Pressable>
 						</View>
 					))}
 				</ScrollView>
@@ -160,7 +184,7 @@ export default function ChatScreen() {
 					<View style={styles.closed}>
 						<Ionicons name="lock-closed-outline" size={16} color={colors.ink.muted} />
 						<AppText variant="small" color={colors.ink.muted}>
-							{t('chat.closed')}
+							{c.locked ? t('chat.locked') : t('chat.closed')}
 						</AppText>
 					</View>
 				) : (
@@ -208,6 +232,24 @@ export default function ChatScreen() {
 					</View>
 				)}
 			</KeyboardAvoidingView>
+
+			<BottomSheet
+				visible={reporting !== null}
+				onClose={() => setReporting(null)}
+				title={t('chat.reportTitle')}>
+				<AppText color={colors.ink.muted}>{t('chat.reportBody')}</AppText>
+				{report.isError ? <Notice tone="problem">{errorMessage(t, report.error)}</Notice> : null}
+				{CHAT_REPORT_REASONS.map((r) => (
+					<Button
+						key={r}
+						kind="secondary"
+						title={t(`chat.reasons.${r}`)}
+						loading={report.isPending && report.variables?.reason === r}
+						disabled={report.isPending}
+						onPress={() => reporting && report.mutate({ messageId: reporting, reason: r })}
+					/>
+				))}
+			</BottomSheet>
 		</SafeAreaView>
 	);
 }

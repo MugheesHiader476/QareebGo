@@ -44,6 +44,11 @@ export default async function SupportPage({
 				active={tab.key}
 				items={TABS.map((t) => ({ key: t.key, label: t.label, href: `/support?status=${t.key}` }))}
 			/>
+			<p className="text-sm">
+				<Link href="/support/chat-reports" className="font-semibold text-brand-700 hover:underline">
+					Reported chat messages →
+				</Link>
+			</p>
 			<div className="overflow-x-auto rounded-xl border border-surface-line bg-white shadow-card">
 				<table className="min-w-full divide-y divide-surface-line text-sm">
 					<thead className="bg-surface-soft text-left text-xs font-semibold uppercase tracking-wider text-ink-muted">

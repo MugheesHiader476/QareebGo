@@ -1,6 +1,18 @@
 /** English strings. Every key must also exist in ur.ts (checked by i18n.test.ts). */
 export const en = {
 	chat: {
+		reportHint: 'Long-press to report',
+		reported: 'Reported',
+		locked: 'QareebGo closed this chat after a report.',
+		reportTitle: 'Report this message?',
+		reportBody:
+			'QareebGo staff will read this chat and act. The other side is not told who reported.',
+		reasons: {
+			ABUSE: 'Abusive or rude',
+			SPAM: 'Spam',
+			SCAM: 'Scam or asking for extra money',
+			OTHER: 'Something else',
+		},
 		withShop: 'Chat with the shop',
 		withBuyer: 'Chat with the buyer',
 		hint: 'Payment, size, timing — no need to share numbers',
@@ -73,6 +85,8 @@ export const en = {
 		comingSoon: 'Coming soon',
 	},
 	errors: {
+		CHAT_LOCKED: 'QareebGo closed this chat after a report.',
+		CANNOT_REPORT_OWN: 'You cannot report your own message.',
 		CHAT_CLOSED: 'This chat is closed — the order ended more than 3 days ago.',
 		ACCOUNT_TYPE_MISMATCH:
 			'This number already has another kind of account. One number = one account.',

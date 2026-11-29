@@ -1,5 +1,6 @@
 import type { AdminOrderDetail } from '@qareebgo/shared';
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { AutoRefresh } from '@/components/auto-refresh';
 import { OsmMap } from '@/components/osm-map';
@@ -37,6 +38,7 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
 		throw error;
 	}
 	const canManage = session.admin.permissions.includes('orders.manage');
+	const canReadChat = session.admin.permissions.includes('tickets.manage');
 	const d = o.delivery;
 	// Free riders for manual assign: online, in this district (the API re-checks vehicle and busy).
 	const freeRiders =
@@ -66,6 +68,16 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
 					<>
 						<StatusBadge status={o.status} /> · {o.districtName} · placed{' '}
 						{pkTime.format(new Date(o.placedAt))}
+						{canReadChat ? (
+							<>
+								{' · '}
+								<Link
+									href={`/orders/${o.id}/chat`}
+									className="font-semibold text-brand-700 hover:underline">
+									View chat
+								</Link>
+							</>
+						) : null}
 					</>
 				}
 			/>

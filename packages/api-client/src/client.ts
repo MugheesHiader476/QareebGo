@@ -9,6 +9,8 @@
  */
 import {
 	chatMessageBody,
+	chatReportBody,
+	type ChatReportBody,
 	chatView,
 	type ChatMessageBody,
 	type ChatView,
@@ -534,6 +536,12 @@ export function createApiClient(options: ApiClientOptions) {
 					body: chatMessageBody.parse(body),
 					response: chatView,
 				}),
+			reportChat: (id: string, messageId: string, body: ChatReportBody): Promise<ChatView> =>
+				request(
+					'POST',
+					`/orders/${encodeURIComponent(id)}/messages/${encodeURIComponent(messageId)}/report`,
+					{ body: chatReportBody.parse(body), response: chatView },
+				),
 			cancel: (
 				id: string,
 				reasonCode: 'CHANGED_MIND' | 'ORDERED_BY_MISTAKE' | 'TOO_SLOW' | 'OTHER',
@@ -558,6 +566,12 @@ export function createApiClient(options: ApiClientOptions) {
 					body: chatMessageBody.parse(body),
 					response: chatView,
 				}),
+			reportChat: (id: string, messageId: string, body: ChatReportBody): Promise<ChatView> =>
+				request(
+					'POST',
+					`/shop/orders/${encodeURIComponent(id)}/messages/${encodeURIComponent(messageId)}/report`,
+					{ body: chatReportBody.parse(body), response: chatView },
+				),
 			accept: (id: string, prepMinutes: number): Promise<ShopOrderView> =>
 				request('POST', `/shop/orders/${encodeURIComponent(id)}/accept`, {
 					body: acceptOrderBody.parse({ prepMinutes }),

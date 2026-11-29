@@ -357,6 +357,19 @@ enum ChatSide {
   SHOP
 }
 
+enum ChatReportReason {
+  ABUSE
+  SPAM
+  SCAM
+  OTHER
+}
+
+enum ChatReportStatus {
+  OPEN
+  DISMISSED
+  CHAT_LOCKED
+}
+
 enum FileStatus {
   PENDING_UPLOAD
   READY
@@ -948,6 +961,8 @@ model Order {
   deliveredAt        DateTime?                              @map("delivered_at") @db.Timestamptz(6)
   completedAt        DateTime?                              @map("completed_at") @db.Timestamptz(6)
   cancelledAt        DateTime?                              @map("cancelled_at") @db.Timestamptz(6)
+  /// Staff closed this order's chat (abuse) — read-only from then on (D-085).
+  chatLockedAt       DateTime?                              @map("chat_locked_at") @db.Timestamptz(6)
   createdAt          DateTime                               @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt          DateTime                               @updatedAt @map("updated_at") @db.Timestamptz(6)
 
@@ -1555,10 +1570,32 @@ model OrderMessage {
   photoFileId String?  @map("photo_file_id") @db.Uuid
   createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
 
-  order Order @relation(fields: [orderId], references: [id])
+  order   Order                @relation(fields: [orderId], references: [id])
+  reports OrderMessageReport[]
 
   @@index([orderId, createdAt])
   @@map("order_messages")
+}
+
+/// A buyer or shop reporting the other side's chat message (D-085); staff dismiss or lock the chat.
+model OrderMessageReport {
+  id             String           @id @default(uuid(7)) @db.Uuid
+  messageId      String           @map("message_id") @db.Uuid
+  orderId        String           @map("order_id") @db.Uuid
+  reporterSide   ChatSide         @map("reporter_side")
+  reporterUserId String           @map("reporter_user_id") @db.Uuid
+  reason         ChatReportReason
+  note           String?
+  status         ChatReportStatus @default(OPEN)
+  resolvedBy     String?          @map("resolved_by") @db.Uuid
+  resolvedAt     DateTime?        @map("resolved_at") @db.Timestamptz(6)
+  createdAt      DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  message OrderMessage @relation(fields: [messageId], references: [id])
+
+  @@unique([messageId, reporterUserId])
+  @@index([status, createdAt])
+  @@map("order_message_reports")
 }
 
 /// When each side last read an order's chat (unread counts).
