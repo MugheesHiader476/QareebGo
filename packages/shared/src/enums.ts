@@ -195,5 +195,12 @@ export type TicketStatus = (typeof TicketStatus.values)[number];
 export const ReviewTarget = list(['SHOP', 'RIDER', 'PRODUCT']);
 export type ReviewTarget = (typeof ReviewTarget.values)[number];
 
-export const FilePurpose = list(['PRODUCT_IMAGE', 'KYC', 'PROOF', 'DEPOSIT_PROOF', 'TICKET']);
+export const FilePurpose = list([
+	'PRODUCT_IMAGE',
+	'KYC',
+	'PROOF',
+	'DEPOSIT_PROOF',
+	'TICKET',
+	'CHAT',
+]);
 export type FilePurpose = (typeof FilePurpose.values)[number];

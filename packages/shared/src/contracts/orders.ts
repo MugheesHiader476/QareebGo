@@ -118,6 +118,8 @@ export const orderEventView = z.object({
 export const orderView = z.object({
 	id: z.uuid(),
 	orderNo: z.string(),
+	/** Chat messages from the other side not read yet (order detail only — D-084). */
+	chatUnread: z.number().int().optional(),
 	status: OrderStatus.schema,
 	fulfilment: z.enum(['PLATFORM_DELIVERY', 'SHOP_DELIVERY', 'PICKUP_BY_BUYER']),
 	shop: z.object({

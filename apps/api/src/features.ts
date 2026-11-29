@@ -6,6 +6,7 @@ import { AdminModule } from './admin/admin.module.js';
 import { AuthModule } from './auth/auth.module.js';
 import { BrowseModule } from './browse/browse.module.js';
 import { CatalogModule } from './catalog/catalog.module.js';
+import { ChatModule } from './chat/chat.module.js';
 import { DeliveryModule } from './delivery/delivery.module.js';
 import { MoneyModule } from './money/money.module.js';
 import { FilesModule } from './files/files.module.js';
@@ -32,4 +33,5 @@ export const FEATURE_MODULES = [
 	NotificationsModule,
 	DeliveryModule,
 	MoneyModule,
+	ChatModule,
 ];

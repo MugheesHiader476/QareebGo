@@ -30,6 +30,7 @@ import { createHash } from 'node:crypto';
 import { v7 as uuidv7 } from 'uuid';
 import type { AuthUser } from '../auth/auth-context.js';
 import { requireAccountType } from '../auth/account-type.js';
+import { chatUnread } from '../chat/chat.service.js';
 import { AppError } from '../common/app-error.js';
 import { decrypt, encrypt, randomDigits, safeEqual } from '../common/crypto.js';
 import { InjectEnv } from '../config/config.module.js';
@@ -570,6 +571,7 @@ export class OrdersService implements OnModuleInit {
 			(o.status === 'READY_FOR_PICKUP' && o.fulfilment === 'SHOP_DELIVERY');
 		return {
 			...this.baseView(o),
+			chatUnread: await chatUnread(this.prisma, o.id, 'BUYER'),
 			delivery:
 				o.fulfilment === 'PLATFORM_DELIVERY' ? await this.deliveryOf('forBuyer', o.id) : null,
 			deliveryCode:
@@ -738,7 +740,11 @@ export class OrdersService implements OnModuleInit {
 	}
 
 	async shopGet(user: AuthUser, orderId: string) {
-		return this.shopView((await this.myShopOrder(user, orderId)).order);
+		const { order } = await this.myShopOrder(user, orderId);
+		return {
+			...(await this.shopView(order)),
+			chatUnread: await chatUnread(this.prisma, order.id, 'SHOP'),
+		};
 	}
 
 	async shopAct(

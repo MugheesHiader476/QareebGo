@@ -25,6 +25,7 @@ import { colors, shadow, space } from '@/theme';
 function iconFor(type: string): IconName {
 	const t = type.toLowerCase();
 	if (t.includes('bill') || t.includes('payment')) return 'wallet-outline';
+	if (t.includes('chat')) return 'chatbubble-ellipses-outline';
 	if (t.includes('ticket') || t.includes('complain')) return 'chatbubbles-outline';
 	if (t.includes('rider') || t.includes('delivery') || t.includes('job')) return 'bicycle-outline';
 	if (t.includes('shop') && t.includes('verif')) return 'shield-checkmark-outline';
@@ -55,6 +56,13 @@ export default function InboxScreen() {
 		if (!n.readAt) void api.notifications.read(n.id).then(() => invalidateOrder());
 		const orderId = typeof n.data?.orderId === 'string' ? n.data.orderId : null;
 		if (!orderId) return;
+		if (n.data?.chat) {
+			router.push({
+				pathname: '/chat/[orderId]',
+				params: { orderId, as: n.data.as === 'shop' ? 'shop' : 'buyer' },
+			});
+			return;
+		}
 		if (n.type.endsWith('Shop') && mode === 'shop')
 			router.push({ pathname: '/shop-order/[id]', params: { id: orderId } });
 		else if (n.type.endsWith('Buyer'))

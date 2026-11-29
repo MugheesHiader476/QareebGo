@@ -848,6 +848,20 @@ describe('api client: every M5 money & after-sales call uses the right method an
 	][] = [
 		['money.overview', (a) => a.money.overview(), 'GET', '/shop/money'],
 		['me.deleteAccount', (a) => a.me.deleteAccount(), 'POST', '/me/delete'],
+		['orders.chat', (a) => a.orders.chat(id), 'GET', `/orders/${id}/messages`],
+		[
+			'orders.sendChat',
+			(a) => a.orders.sendChat(id, { message: 'hi' }),
+			'POST',
+			`/orders/${id}/messages`,
+		],
+		['shopOrders.chat', (a) => a.shopOrders.chat(id), 'GET', `/shop/orders/${id}/messages`],
+		[
+			'shopOrders.sendChat',
+			(a) => a.shopOrders.sendChat(id, { message: 'hi' }),
+			'POST',
+			`/shop/orders/${id}/messages`,
+		],
 		['money.bill', (a) => a.money.bill(id), 'GET', `/shop/bills/${id}`],
 		[
 			'money.payBill',

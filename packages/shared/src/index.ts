@@ -30,6 +30,7 @@ export * from './i18n/notifications';
 export * from './orders/shop-hours';
 
 export * from './contracts/auth';
+export * from './contracts/chat';
 export * from './contracts/files';
 export * from './contracts/admin';
 export * from './contracts/geo';

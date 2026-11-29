@@ -16,6 +16,7 @@ import { useEffect, useState } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { ActivityIndicator, Linking, StyleSheet, View } from 'react-native';
 import { api } from '@/api';
+import { ChatButton } from '@/components/chat-button';
 import { MoneyRow, StatusPill, Timeline } from '@/components/market';
 import {
 	AppText,
@@ -240,6 +241,7 @@ export default function ShopOrderScreen() {
 						</AppText>
 					</Card>
 
+					<ChatButton orderId={o.id} as="shop" unread={o.chatUnread ?? 0} />
 					{can('ready') ? (
 						<Button
 							testID="ready"

@@ -15,6 +15,7 @@ export const MAX_UPLOAD_BYTES: Record<FilePurpose, number> = {
 	PROOF: 4 * 1024 * 1024,
 	DEPOSIT_PROOF: 4 * 1024 * 1024,
 	TICKET: 4 * 1024 * 1024,
+	CHAT: 4 * 1024 * 1024,
 };
 
 export const uploadUrlBody = z

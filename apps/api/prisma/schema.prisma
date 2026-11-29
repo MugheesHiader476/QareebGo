@@ -348,6 +348,13 @@ enum FilePurpose {
   PROOF
   DEPOSIT_PROOF
   TICKET
+  CHAT
+}
+
+/// Which side of an order chat wrote a message (D-084).
+enum ChatSide {
+  BUYER
+  SHOP
 }
 
 enum FileStatus {
@@ -944,15 +951,17 @@ model Order {
   createdAt          DateTime                               @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt          DateTime                               @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  buyer    User         @relation("BuyerOrders", fields: [buyerUserId], references: [id])
-  shop     Shop         @relation(fields: [shopId], references: [id])
-  district District     @relation(fields: [districtId], references: [id])
-  items    OrderItem[]
-  events   OrderEvent[]
-  delivery Delivery?
-  reviews  Review[]
-  tickets  Ticket[]
-  payments Payment[]
+  buyer     User            @relation("BuyerOrders", fields: [buyerUserId], references: [id])
+  shop      Shop            @relation(fields: [shopId], references: [id])
+  district  District        @relation(fields: [districtId], references: [id])
+  items     OrderItem[]
+  events    OrderEvent[]
+  delivery  Delivery?
+  reviews   Review[]
+  tickets   Ticket[]
+  payments  Payment[]
+  messages  OrderMessage[]
+  chatReads OrderChatRead[]
 
   @@unique([buyerUserId, idempotencyKey])
   @@index([shopId, status, placedAt(sort: Desc)])
@@ -1034,34 +1043,34 @@ model IdempotencyKey {
 // ───────────────────────────── 3.7 delivery ─────────────────────────────
 
 model RiderProfile {
-  id                  String                                 @id @default(uuid(7)) @db.Uuid
-  userId              String                                 @unique @map("user_id") @db.Uuid
-  districtId          String                                 @map("district_id") @db.Uuid
-  vehicleClass        VehicleClass                           @map("vehicle_class")
-  vehicleNumber       String?                                @map("vehicle_number")
-  vehicleCapacityKg   Int?                                   @map("vehicle_capacity_kg")
-  status              RiderStatus                            @default(PENDING_VERIFICATION)
-  availability        RiderAvailability                      @default(OFFLINE)
-  trustTier           TrustTier                              @default(NEW) @map("trust_tier")
-  maxParcelValuePaisa BigInt                                 @default(500000) @map("max_parcel_value_paisa")
-  cashLimitPaisa      BigInt                                 @default(1000000) @map("cash_limit_paisa")
-  cashInHandPaisa     BigInt                                 @default(0) @map("cash_in_hand_paisa")
-  ratingAvg           Decimal                                @default(0) @map("rating_avg") @db.Decimal(2, 1)
-  ratingCount         Int                                    @default(0) @map("rating_count")
-  completedCount      Int                                    @default(0) @map("completed_count")
-  declineCount        Int                                    @default(0) @map("decline_count")
-  strikeCount         Int                                    @default(0) @map("strike_count")
-  lastLat             Float?                                 @map("last_lat")
-  lastLng             Float?                                 @map("last_lng")
-  lastLocation        Unsupported("geography(Point, 4326)")? @default(dbgenerated()) @map("last_location")
-  lastSeenAt          DateTime?                              @map("last_seen_at") @db.Timestamptz(6)
-  emergencyContact    String?                                @map("emergency_contact")
+  id                   String                                 @id @default(uuid(7)) @db.Uuid
+  userId               String                                 @unique @map("user_id") @db.Uuid
+  districtId           String                                 @map("district_id") @db.Uuid
+  vehicleClass         VehicleClass                           @map("vehicle_class")
+  vehicleNumber        String?                                @map("vehicle_number")
+  vehicleCapacityKg    Int?                                   @map("vehicle_capacity_kg")
+  status               RiderStatus                            @default(PENDING_VERIFICATION)
+  availability         RiderAvailability                      @default(OFFLINE)
+  trustTier            TrustTier                              @default(NEW) @map("trust_tier")
+  maxParcelValuePaisa  BigInt                                 @default(500000) @map("max_parcel_value_paisa")
+  cashLimitPaisa       BigInt                                 @default(1000000) @map("cash_limit_paisa")
+  cashInHandPaisa      BigInt                                 @default(0) @map("cash_in_hand_paisa")
+  ratingAvg            Decimal                                @default(0) @map("rating_avg") @db.Decimal(2, 1)
+  ratingCount          Int                                    @default(0) @map("rating_count")
+  completedCount       Int                                    @default(0) @map("completed_count")
+  declineCount         Int                                    @default(0) @map("decline_count")
+  strikeCount          Int                                    @default(0) @map("strike_count")
+  lastLat              Float?                                 @map("last_lat")
+  lastLng              Float?                                 @map("last_lng")
+  lastLocation         Unsupported("geography(Point, 4326)")? @default(dbgenerated()) @map("last_location")
+  lastSeenAt           DateTime?                              @map("last_seen_at") @db.Timestamptz(6)
+  emergencyContact     String?                                @map("emergency_contact")
   /// Name of the emergency contact (the phone is in emergency_contact).
-  emergencyContactName String?                               @map("emergency_contact_name")
+  emergencyContactName String?                                @map("emergency_contact_name")
   /// When the rider last finished or was offered a job — fairness in dispatch ranking.
-  lastJobAt           DateTime?                              @map("last_job_at") @db.Timestamptz(6)
-  createdAt           DateTime                               @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt           DateTime                               @updatedAt @map("updated_at") @db.Timestamptz(6)
+  lastJobAt            DateTime?                              @map("last_job_at") @db.Timestamptz(6)
+  createdAt            DateTime                               @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt            DateTime                               @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   user       User            @relation(fields: [userId], references: [id])
   district   District        @relation(fields: [districtId], references: [id])
@@ -1534,4 +1543,32 @@ model AppSetting {
   updatedAt DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
 
   @@map("app_settings")
+}
+
+/// Buyer ↔ shop chat on one order (D-084): text and an optional photo (e.g. a payment screenshot).
+model OrderMessage {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  orderId     String   @map("order_id") @db.Uuid
+  side        ChatSide
+  authorId    String   @map("author_id") @db.Uuid
+  body        String
+  photoFileId String?  @map("photo_file_id") @db.Uuid
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  order Order @relation(fields: [orderId], references: [id])
+
+  @@index([orderId, createdAt])
+  @@map("order_messages")
+}
+
+/// When each side last read an order's chat (unread counts).
+model OrderChatRead {
+  orderId    String   @map("order_id") @db.Uuid
+  side       ChatSide
+  lastReadAt DateTime @map("last_read_at") @db.Timestamptz(6)
+
+  order Order @relation(fields: [orderId], references: [id])
+
+  @@id([orderId, side])
+  @@map("order_chat_reads")
 }

@@ -28,6 +28,7 @@ type PushData = {
 	deliveryId?: string;
 	ticketId?: string;
 	as?: string;
+	chat?: string;
 };
 
 const BILL_TYPES = new Set(['billIssued', 'billPaid', 'billPaymentRejected']);
@@ -80,6 +81,16 @@ async function register() {
 function handle(data: PushData, opened: boolean) {
 	if (data.notificationId) void api.notifications.ack(data.notificationId).catch(() => undefined);
 	if (data.orderId) invalidateOrder(data.orderId);
+	// D-084: a chat message opens that order's chat.
+	if (data.chat && data.orderId) {
+		void queryClient.invalidateQueries({ queryKey: ['chat'] });
+		if (opened)
+			router.push({
+				pathname: '/chat/[orderId]',
+				params: { orderId: data.orderId, as: data.as === 'shop' ? 'shop' : 'buyer' },
+			});
+		return;
+	}
 	// M5: weekly bills open the shop's Money tab; complaints open the complaint.
 	if (data.type && BILL_TYPES.has(data.type)) {
 		void queryClient.invalidateQueries({ queryKey: ['shop-money'] });

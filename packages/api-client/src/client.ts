@@ -8,6 +8,10 @@
  *    if refresh fails, `onSessionEnded` is called so the app shows the login screen.
  */
 import {
+	chatMessageBody,
+	chatView,
+	type ChatMessageBody,
+	type ChatView,
 	deleteAccountBody,
 	billStatementView,
 	openTicketBody,
@@ -514,6 +518,14 @@ export function createApiClient(options: ApiClientOptions) {
 				request('GET', '/orders', { query: { cursor }, response: orderListPage }),
 			get: (id: string): Promise<OrderView> =>
 				request('GET', `/orders/${encodeURIComponent(id)}`, { response: orderView }),
+			/** Chat with the shop (D-084); reading marks it read. */
+			chat: (id: string): Promise<ChatView> =>
+				request('GET', `/orders/${encodeURIComponent(id)}/messages`, { response: chatView }),
+			sendChat: (id: string, body: ChatMessageBody): Promise<ChatView> =>
+				request('POST', `/orders/${encodeURIComponent(id)}/messages`, {
+					body: chatMessageBody.parse(body),
+					response: chatView,
+				}),
 			cancel: (
 				id: string,
 				reasonCode: 'CHANGED_MIND' | 'ORDERED_BY_MISTAKE' | 'TOO_SLOW' | 'OTHER',
@@ -530,6 +542,14 @@ export function createApiClient(options: ApiClientOptions) {
 				request('GET', '/shop/orders', { query: { tab, cursor }, response: shopOrderPage }),
 			get: (id: string): Promise<ShopOrderView> =>
 				request('GET', `/shop/orders/${encodeURIComponent(id)}`, { response: shopOrderView }),
+			/** Chat with the buyer (D-084); reading marks it read. */
+			chat: (id: string): Promise<ChatView> =>
+				request('GET', `/shop/orders/${encodeURIComponent(id)}/messages`, { response: chatView }),
+			sendChat: (id: string, body: ChatMessageBody): Promise<ChatView> =>
+				request('POST', `/shop/orders/${encodeURIComponent(id)}/messages`, {
+					body: chatMessageBody.parse(body),
+					response: chatView,
+				}),
 			accept: (id: string, prepMinutes: number): Promise<ShopOrderView> =>
 				request('POST', `/shop/orders/${encodeURIComponent(id)}/accept`, {
 					body: acceptOrderBody.parse({ prepMinutes }),

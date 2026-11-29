@@ -18,6 +18,7 @@ export const ORDER_KEYS = {
 	shopList: ['shop-orders'] as const,
 	shopOrder: (id: string) => ['shop-order', id] as const,
 	inbox: ['notifications'] as const,
+	chat: (id: string, as: 'buyer' | 'shop') => ['chat', as, id] as const,
 };
 
 type Hint = { orderId?: string };
@@ -84,6 +85,11 @@ export function useRealtime() {
 				() => void queryClient.invalidateQueries({ queryKey: RIDER_KEYS.offers }),
 			);
 			socket.on('job.updated', () => invalidateRider());
+			// A chat message for me: refresh that chat and the order's unread badge.
+			socket.on('order.message', (p: Hint) => {
+				void queryClient.invalidateQueries({ queryKey: ['chat'] });
+				if (p.orderId) invalidateOrder(p.orderId);
+			});
 			socket.on('rider.location', (p: RiderPosition) => moveRider(p));
 			socket.on('order.new', (p: Hint & { orderNo?: string }) => {
 				invalidateOrder(p.orderId);

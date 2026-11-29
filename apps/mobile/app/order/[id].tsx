@@ -12,6 +12,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { Linking, StyleSheet, View } from 'react-native';
 import { api } from '@/api';
 import { AfterSales } from '@/buyer/after-sales';
+import { ChatButton } from '@/components/chat-button';
 import { LiveMap } from '@/components/map';
 import { NoScreenshots } from '@/components/no-screenshots';
 import {
@@ -190,6 +191,7 @@ export default function OrderScreen() {
 						</Card>
 					) : null}
 
+					<ChatButton orderId={o.id} as="buyer" unread={o.chatUnread ?? 0} />
 					<Card style={styles.gap}>
 						<View style={styles.row}>
 							<Avatar name={name(o.shop)} size={36} />

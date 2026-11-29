@@ -206,6 +206,20 @@ export const NOTIFICATION_TEMPLATES = {
 		title: { ur: 'شکایت {{orderNo}} میں نیا پیغام', en: 'New message on complaint {{orderNo}}' },
 		body: { ur: 'ایپ کھول کر پڑھیں۔', en: 'Open the app to read it.' },
 	},
+	chatMessageShop: {
+		title: {
+			ur: 'آرڈر {{orderNo}}: خریدار کا پیغام',
+			en: 'Order {{orderNo}}: message from the buyer',
+		},
+		body: { ur: 'ایپ میں چیٹ کھول کر جواب دیں۔', en: 'Open the chat in the app to reply.' },
+	},
+	chatMessageBuyer: {
+		title: { ur: '{{shop}} کا پیغام', en: 'Message from {{shop}}' },
+		body: {
+			ur: 'آرڈر {{orderNo}} — ایپ میں چیٹ کھولیں۔',
+			en: 'Order {{orderNo}} — open the chat in the app.',
+		},
+	},
 	complaintClosed: {
 		title: { ur: 'شکایت {{orderNo}} بند', en: 'Complaint {{orderNo}} closed' },
 		body: { ur: 'QareebGo کا فیصلہ ایپ میں دیکھیں۔', en: 'See QareebGo’s decision in the app.' },

@@ -4,7 +4,8 @@
  *  - Refused while something is still running: the buyer's active orders; the shop's open orders or
  *    an unpaid QareebGo bill; the rider's current job or cash still to give back to a shop.
  *  - Otherwise, in ONE transaction: personal data is anonymised at once (name, phone number,
- *    saved addresses, delivery addresses on old orders, push tokens, emergency contact); the shop
+ *    saved addresses, delivery addresses on old orders, order-chat messages, push tokens,
+ *    emergency contact); the shop
  *    is CLOSED and the rider account stopped; the account is marked DELETED and every login ends.
  *  - Order, ledger and audit rows stay (financial records, D-074) — linked to an anonymous user.
  *  - KYC files are kept for 1 year after closure (04 §6), then removed by the retention job.
@@ -109,6 +110,11 @@ export class AccountDeletionService {
 				UPDATE orders SET address_snapshot = '{"landmarkText":"—"}'::jsonb
 				WHERE buyer_user_id = ${userId}::uuid`;
 			await tx.device.deleteMany({ where: { userId } });
+			// Order chat lines can hold phone numbers or payment screenshots (D-084): blank them.
+			await tx.orderMessage.updateMany({
+				where: { authorId: userId },
+				data: { body: '—', photoFileId: null },
+			});
 			if (user.shop)
 				await tx.shop.update({
 					where: { id: user.shop.id },

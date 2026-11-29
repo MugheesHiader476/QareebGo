@@ -1,5 +1,22 @@
 /** English strings. Every key must also exist in ur.ts (checked by i18n.test.ts). */
 export const en = {
+	chat: {
+		withShop: 'Chat with the shop',
+		withBuyer: 'Chat with the buyer',
+		hint: 'Payment, size, timing — no need to share numbers',
+		unread: '{{count}} new messages',
+		order: 'Order #{{orderNo}}',
+		emptyTitle: 'Start the conversation',
+		emptyBuyer:
+			'Ask the shop about payment (Easypaisa / JazzCash), size or colour. Send a screenshot after paying.',
+		emptyShop: 'Tell the buyer how to pay or ask about the order. Messages stay inside QareebGo.',
+		placeholder: 'Write a message…',
+		send: 'Send',
+		addPhoto: 'Add a photo',
+		photoChecking: 'Photo is being checked…',
+		photoFailed: 'The photo could not be sent.',
+		closed: 'This chat closed 3 days after the order ended.',
+	},
 	welcome: {
 		title: 'Your bazaar, delivered',
 		subtitle: 'Verified shops of your district, at your door.',
@@ -56,6 +73,7 @@ export const en = {
 		comingSoon: 'Coming soon',
 	},
 	errors: {
+		CHAT_CLOSED: 'This chat is closed — the order ended more than 3 days ago.',
 		ACCOUNT_TYPE_MISMATCH:
 			'This number already has another kind of account. One number = one account.',
 		NETWORK_ERROR: 'No internet connection. Please check and try again.',
