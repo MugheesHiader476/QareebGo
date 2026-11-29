@@ -1,20 +1,31 @@
 {
-	"cli": { "version": ">= 16.0.0", "appVersionSource": "local" },
+	"cli": {
+		"version": ">= 16.0.0",
+		"appVersionSource": "remote"
+	},
 	"build": {
 		"development": {
 			"developmentClient": true,
 			"distribution": "internal",
 			"environment": "development",
-			"android": { "buildType": "apk" }
+			"android": {
+				"buildType": "apk"
+			}
 		},
 		"preview": {
 			"distribution": "internal",
 			"environment": "preview",
-			"android": { "buildType": "apk" }
+			"android": {
+				"buildType": "apk"
+			},
+			"autoIncrement": true
 		},
 		"production": {
 			"environment": "production",
-			"android": { "buildType": "app-bundle" }
+			"android": {
+				"buildType": "app-bundle"
+			},
+			"autoIncrement": true
 		}
 	}
 }

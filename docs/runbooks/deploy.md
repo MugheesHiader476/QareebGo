@@ -38,7 +38,7 @@ already ran — fix forward with a new migration.
 
 ## Mobile app
 
-`eas build --profile production` (API URL must be `https://` — the build refuses otherwise) →
+`eas build --profile production` (API URL must be `https://` and `EXPO_PUBLIC_MAP_TILE_URL` a real tile service — the build refuses otherwise). The app version is `version` in `apps/mobile/app.json` (1.0.0); the Android build number is kept by EAS and goes up by itself on every preview/production build →
 Play Console internal testing → closed testing → staged rollout 10 % → 50 % → 100 %.
 JS-only fixes: `eas update --channel production`. Keep the API compatible with the previous app
 version for 30 days; raise `app.minVersion` only for breaking or security fixes.
