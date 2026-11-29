@@ -44,6 +44,19 @@ const me = {
 };
 
 describe('api client', () => {
+	it('an empty 304 from a device cache is asked again with no-cache (not an error)', async () => {
+		const store = memoryStore();
+		await store.set(tokens(1));
+		const fetchMock = vi
+			.fn()
+			.mockResolvedValueOnce(new Response(null, { status: 304 }))
+			.mockResolvedValueOnce(json(200, me));
+		const api = createApiClient({ baseUrl: 'http://x/v1', tokens: store, fetch: fetchMock });
+		await expect(api.me.get()).resolves.toMatchObject({ id: me.id });
+		const [, retry] = fetchMock.mock.calls[1] as [string, RequestInit];
+		expect(retry.headers).toMatchObject({ 'Cache-Control': 'no-cache' });
+	});
+
 	it('validates input before sending (a bad phone never reaches the network)', async () => {
 		const fetchMock = vi.fn();
 		const api = createApiClient({

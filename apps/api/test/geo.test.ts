@@ -149,6 +149,18 @@ describe('districts, service areas and saved addresses', () => {
 		expect(res.body.error.code).toBe('ADDRESS_LIMIT');
 	});
 
+	it('private answers are never cached: no ETag, no empty 304, Cache-Control no-store', async () => {
+		await save({ landmarkText: 'Near school', ...INSIDE }).expect(201);
+		const res = await request(t.http)
+			.get('/v1/me/addresses')
+			.set(me.auth)
+			.set('If-None-Match', 'W/"anything"')
+			.expect(200);
+		expect(res.headers.etag).toBeUndefined();
+		expect(res.headers['cache-control']).toBe('no-store');
+		expect(res.body.items ?? res.body).toBeTruthy();
+	});
+
 	it("another user's address is 404 for edit and delete, and never in their list", async () => {
 		const mine = await save({ landmarkText: 'Home near mosque', ...INSIDE }).expect(201);
 		await expectNotYours(t, 'patch', `/v1/me/addresses/${mine.body.id}`, other.accessToken, {

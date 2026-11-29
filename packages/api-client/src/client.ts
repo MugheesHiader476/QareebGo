@@ -284,6 +284,14 @@ export function createApiClient(options: ApiClientOptions) {
 			throw new ApiError(401, 'UNAUTHORIZED', 'Please log in.');
 		}
 		let res = await raw(method, path, opts.body, token, opts.query, opts.headers);
+		// A device HTTP cache can turn a GET into a conditional request and hand back an empty 304.
+		// Ask once more with `no-cache` (the cache must not answer or add If-None-Match).
+		if (res.status === 304 && method === 'GET')
+			res = await raw(method, path, opts.body, token, opts.query, {
+				...opts.headers,
+				'Cache-Control': 'no-cache',
+				Pragma: 'no-cache',
+			});
 		if (auth && res.status === 401) {
 			const next = await refreshTokens();
 			if (!next) throw new ApiError(401, 'UNAUTHORIZED', 'Please log in again.');

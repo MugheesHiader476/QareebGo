@@ -20,6 +20,14 @@ export function configureApp(app: NestExpressApplication): INestApplication {
 	// Client IP for rate limits: trust exactly as many X-Forwarded-For hops as there are proxies.
 	app.set('trust proxy', trustProxyHops(env));
 	app.disable('x-powered-by');
+	// No automatic ETag/304 on API answers: phones' HTTP caches then send If-None-Match and the
+	// app received an empty 304 ("Something went wrong"). Routes that want caching (the category
+	// tree) set their own ETag. Private JSON is never stored by caches either (docs/plan/13 §2).
+	app.set('etag', false);
+	app.use((_req: unknown, res: { setHeader: (k: string, v: string) => void }, next: () => void) => {
+		res.setHeader('Cache-Control', 'no-store');
+		next();
+	});
 	// Uploads go straight to file storage, so request bodies stay small (docs/plan/13 §2).
 	app.useBodyParser('json', { limit: '100kb' });
 	app.use(
