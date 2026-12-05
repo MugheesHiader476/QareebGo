@@ -148,3 +148,7 @@ Desktop.ini
 .claude/settings.local.json
 .claude/worktrees/
 CLAUDE.local.md
+
+# ---------------------------------------------------------------- QA workspace
+# Local QA records, run logs and evidence (may hold test data); never committed.
+.qa/
