@@ -4,7 +4,7 @@
  */
 import { RequestMethod, type INestApplication } from '@nestjs/common';
 import type { NestExpressApplication } from '@nestjs/platform-express';
-import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+import { DocumentBuilder, type OpenAPIObject, SwaggerModule } from '@nestjs/swagger';
 import helmet from 'helmet';
 import { Logger } from 'nestjs-pino';
 import { AllExceptionsFilter } from './common/http-exception.filter.js';
@@ -54,16 +54,22 @@ export function configureApp(app: NestExpressApplication): INestApplication {
 	app.enableShutdownHooks();
 
 	if (apiDocsEnabled(env)) {
-		const config = new DocumentBuilder()
-			.setTitle('QareebGo API')
-			.setDescription(
-				'District marketplace API. Money is integer paisa; times are UTC; errors use { error: { code, message } }.',
-			)
-			.setVersion('1')
-			.addBearerAuth()
-			.build();
-		const document = SwaggerModule.createDocument(app, config);
-		SwaggerModule.setup('docs', app, document, { jsonDocumentUrl: 'docs/openapi.json' });
+		SwaggerModule.setup('docs', app, openApiDocument(app), {
+			jsonDocumentUrl: 'docs/openapi.json',
+		});
 	}
 	return app;
+}
+
+/** The OpenAPI document of a configured app (served at /docs/openapi.json; `pnpm openapi` writes it). */
+export function openApiDocument(app: INestApplication): OpenAPIObject {
+	const config = new DocumentBuilder()
+		.setTitle('QareebGo API')
+		.setDescription(
+			'District marketplace API. Money is integer paisa; times are UTC; errors use { error: { code, message } }.',
+		)
+		.setVersion('1')
+		.addBearerAuth()
+		.build();
+	return SwaggerModule.createDocument(app, config);
 }
