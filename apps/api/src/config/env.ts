@@ -40,7 +40,8 @@ const envSchema = z
 		TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(5).optional(),
 
 		DATABASE_URL: z.string().startsWith('postgresql://'),
-		REDIS_URL: z.string().startsWith('redis://'),
+		// rediss:// = TLS (managed Redis in production); redisOptionsFromUrl turns it into ioredis tls.
+		REDIS_URL: z.string().regex(/^rediss?:\/\//, 'must start with redis:// or rediss://'),
 
 		S3_ENDPOINT: z.url(),
 		S3_REGION: z.string().default('us-east-1'),

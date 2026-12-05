@@ -39,6 +39,17 @@ describe('parseEnv', () => {
 		}
 	});
 
+	it('accepts Redis over TLS (rediss://, managed Redis in production) and rejects other schemes', () => {
+		expect(
+			parseEnv({ ...base, REDIS_URL: 'rediss://default:pw@redis.example.com:6379' }).REDIS_URL,
+		).toBe('rediss://default:pw@redis.example.com:6379');
+		expect(parseEnv({ ...base, REDIS_URL: 'redis://localhost:6379/2' }).REDIS_URL).toMatch(
+			/^redis:/,
+		);
+		for (const bad of ['http://redis.example.com', 'redisx://h:6379', 'localhost:6379'])
+			expect(() => parseEnv({ ...base, REDIS_URL: bad })).toThrow(/REDIS_URL/);
+	});
+
 	it('rejects an encryption key that is not 32 bytes', () => {
 		expect(() => parseEnv({ ...base, DATA_ENCRYPTION_KEY: 'short' })).toThrow(
 			/DATA_ENCRYPTION_KEY/,
