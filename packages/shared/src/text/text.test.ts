@@ -48,6 +48,16 @@ describe('Roman Urdu search keys', () => {
 		expect(searchKey('Dalda!! call 0300-1234567 www.example.com')).toBe('dalda call');
 		expect(stripContactInfo('+92 300 1234567 only')).toBe('  only');
 	});
+	it('removes phone numbers typed in Urdu or Arabic digits too, and keeps other numbers as written', () => {
+		// Urdu keyboards type Extended Arabic-Indic digits (U+06F0–U+06F9); some type Arabic-Indic (U+0660–U+0669).
+		expect(stripContactInfo('فون ۰۳۰۰۱۲۳۴۵۶۷ کریں')).toBe('فون   کریں');
+		expect(stripContactInfo('call ٠٣٠٠-١٢٣٤٥٦٧')).toBe('call  ');
+		expect(stripContactInfo('+۹۲ ۳۰۰ ۱۲۳۴۵۶۷')).toBe(' ');
+		expect(stripContactInfo('mixed ۰۳00 123۴۵۶۷')).toBe('mixed  ');
+		expect(searchKey('چینی ۰۳۰۰۱۲۳۴۵۶۷')).toBe('چینی');
+		// Ordinary quantities stay exactly as typed (no digit conversion here).
+		expect(stripContactInfo('۲ کلو، قیمت ۱۲۰۰')).toBe('۲ کلو، قیمت ۱۲۰۰');
+	});
 });
 
 describe('extractQuantity', () => {

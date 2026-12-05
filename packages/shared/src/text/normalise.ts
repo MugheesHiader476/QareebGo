@@ -17,8 +17,14 @@ const URDU_LETTER_MAP: Record<string, string> = {
 const ARABIC_DIACRITICS = /[\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g;
 const LATIN_COMBINING_MARKS = /[\u0300-\u036F]/g;
 const URL_PATTERN = /\b(?:https?:\/\/|www\.)\S+/gi;
-// Pakistani/international phone numbers written in product names (spam / off-platform deals).
-const PHONE_PATTERN = /(?:\+|00)?\d[\d\s-]{8,}\d/g;
+// Pakistani/international phone numbers written in product names, reviews and chat (spam / off-platform
+// deals / personal data). Digits may be ASCII, Urdu (U+06F0–U+06F9) or Arabic-Indic (U+0660–U+0669):
+// Urdu keyboards type the Urdu ones, so `\d` alone would let those numbers through.
+const DIGIT = '[0-9\\u0660-\\u0669\\u06F0-\\u06F9]';
+const PHONE_PATTERN = new RegExp(
+	`(?:\\+|00|\\u06F0\\u06F0|\\u0660\\u0660)?${DIGIT}(?:${DIGIT}|[\\s-]){8,}${DIGIT}`,
+	'g',
+);
 
 /** Converts Urdu (U+06F0-U+06F9) and Arabic-Indic (U+0660-U+0669) digits to ASCII 0-9. */
 export function toAsciiDigits(text: string): string {
