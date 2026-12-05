@@ -17,3 +17,13 @@ minimumReleaseAgeExclude:
 overrides:
   # GHSA-7589-6fvf-x4pw (ReDoS) — reached through prisma > @prisma/config; drop once Prisma ships it.
   effect@<=3.22.0: 3.22.4
+  # Same-major fixes for advisories whose parents pin an old patch (QA-M30, BUG-M30-001); drop each once
+  # its parent ships the fix. All are build/dev tooling, but CI's audit gate counts them.
+  # GHSA-ghv9-86vm-4v8m, GHSA-m6qr-m48x-3xhh, GHSA-w3gc-668g-rf8f — via @expo/spawn-async (Windows only).
+  cross-spawn@>=7.0.0 <7.1.1: 7.1.2
+  # GHSA-cf2h-pxjq-68xw, GHSA-hqmv-qgp3-jx75, GHSA-c859-jr93-m5j4 — via @nestjs/cli.
+  minimatch@>=11.0.0 <11.0.8: 11.0.10
+  # GHSA-6jpm-p5cq-9q44 — via metro-minify-terser (mobile production minifier).
+  terser@>=5.0.0 <5.51.3: 5.51.4
+  # GHSA-37g9-w4hg-h9qr — via socket.io-client > engine.io-client (API tests only).
+  ws@>=8.0.0 <8.23.0: 8.23.1
