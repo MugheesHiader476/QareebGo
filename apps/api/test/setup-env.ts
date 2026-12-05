@@ -3,12 +3,11 @@
  * so tests never touch development data.
  */
 import { existsSync } from 'node:fs';
+import { requireSafeTestDbUrl } from './helpers/test-db.js';
 
 if (existsSync('.env')) process.loadEnvFile('.env');
 
-const testDb = process.env.DATABASE_TEST_URL;
-if (!testDb) throw new Error('DATABASE_TEST_URL must be set for tests (see apps/api/.env.example)');
-process.env.DATABASE_URL = testDb;
+process.env.DATABASE_URL = requireSafeTestDbUrl(process.env.DATABASE_TEST_URL);
 process.env.REDIS_URL =
 	(process.env.REDIS_URL ?? 'redis://127.0.0.1:63790').replace(/\/\d+$/, '') + '/15';
 process.env.NODE_ENV = 'test';
@@ -23,6 +22,9 @@ process.env.DEV_FIXED_OTP = '123456';
 // Never reach real services from tests, whatever the developer's .env says (e.g. PUSH_PROVIDER=fcm).
 process.env.PUSH_PROVIDER = 'console';
 process.env.SMS_PROVIDER = 'console';
+process.env.LLM_PROVIDER = 'none'; // no paid Claude calls with product text
+process.env.ANTHROPIC_API_KEY = '';
+process.env.SENTRY_DSN = ''; // test errors must not reach error monitoring
 process.env.DEV_ANY_LOCATION = 'false'; // service-area tests need the real boundary
 // Test phones get the fixed code: 0300 0000001-2 and 0300 1110001-9.
 process.env.DEV_OTP_ALLOWLIST = [
