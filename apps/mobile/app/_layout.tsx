@@ -1,12 +1,14 @@
 /**
  * Root: fonts, session restore, data client (with offline cache), live updates, push, splash.
  */
-import { Inter_400Regular, Inter_600SemiBold, Inter_700Bold } from '@expo-google-fonts/inter';
-import {
-	NotoNaskhArabic_400Regular,
-	NotoNaskhArabic_600SemiBold,
-	NotoNaskhArabic_700Bold,
-} from '@expo-google-fonts/noto-naskh-arabic';
+// Import each weight from its own path: the package root references every weight and style,
+// so Metro would ship all of them (18 Inter + 4 Noto files, ~6 MB) for the 3 + 3 we use.
+import { Inter_400Regular } from '@expo-google-fonts/inter/400Regular';
+import { Inter_600SemiBold } from '@expo-google-fonts/inter/600SemiBold';
+import { Inter_700Bold } from '@expo-google-fonts/inter/700Bold';
+import { NotoNaskhArabic_400Regular } from '@expo-google-fonts/noto-naskh-arabic/400Regular';
+import { NotoNaskhArabic_600SemiBold } from '@expo-google-fonts/noto-naskh-arabic/600SemiBold';
+import { NotoNaskhArabic_700Bold } from '@expo-google-fonts/noto-naskh-arabic/700Bold';
 import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
 import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
