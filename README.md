@@ -3,6 +3,16 @@
 A district-level marketplace **Android app** for Pakistan: verified local shops list products, buyers
 order, and verified riders, loader rickshaws and pickups deliver. QareebGo is app-only — there is no web shop.
 
+## Tech stack
+
+| Part | Tools |
+| --- | --- |
+| Android app | Expo SDK 58, React Native |
+| API and worker | NestJS, Prisma, PostgreSQL, BullMQ, Redis |
+| Admin panel | Next.js |
+| Shared | TypeScript, pnpm workspaces + Turborepo, shared schemas, money rules and state machines |
+| Quality | ESLint, Prettier, commit hooks, GitHub Actions |
+
 ## Repository layout
 
 | Path                     | What it is                                                                                                                                     | Status             |
