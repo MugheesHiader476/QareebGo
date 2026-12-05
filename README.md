@@ -5,13 +5,13 @@ order, and verified riders, loader rickshaws and pickups deliver. QareebGo is ap
 
 ## Tech stack
 
-| Part | Tools |
-| --- | --- |
-| Android app | Expo SDK 58, React Native |
-| API and worker | NestJS, Prisma, PostgreSQL, BullMQ, Redis |
-| Admin panel | Next.js |
-| Shared | TypeScript, pnpm workspaces + Turborepo, shared schemas, money rules and state machines |
-| Quality | ESLint, Prettier, commit hooks, GitHub Actions |
+| Part           | Tools                                                                                   |
+| -------------- | --------------------------------------------------------------------------------------- |
+| Android app    | Expo SDK 58, React Native                                                               |
+| API and worker | NestJS, Prisma, PostgreSQL, BullMQ, Redis                                               |
+| Admin panel    | Next.js                                                                                 |
+| Shared         | TypeScript, pnpm workspaces + Turborepo, shared schemas, money rules and state machines |
+| Quality        | ESLint, Prettier, commit hooks, GitHub Actions                                          |
 
 ## Repository layout
 
