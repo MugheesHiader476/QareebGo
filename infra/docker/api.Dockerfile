@@ -27,7 +27,8 @@ RUN pnpm --filter @qareebgo/shared build \
 # ── runtime: production dependencies only, non-root ──
 FROM node:24-bookworm-slim AS runtime
 ENV NODE_ENV=production
-RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates tini \
+# Apply Debian security updates at build time: the base image can lag behind fixed CVEs.
+RUN apt-get update && apt-get -y upgrade && apt-get install -y --no-install-recommends ca-certificates tini \
 	&& rm -rf /var/lib/apt/lists/* \
 	&& rm -rf /usr/local/lib/node_modules /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack
 WORKDIR /app

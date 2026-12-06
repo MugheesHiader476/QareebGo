@@ -20,7 +20,9 @@ ARG APP=admin
 ARG PORT=3100
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 HOSTNAME=0.0.0.0 PORT=${PORT} APP_DIR=apps/${APP}
 # Only `node` is needed at runtime: drop npm/corepack and their bundled packages.
-RUN rm -rf /usr/local/lib/node_modules /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack
+# Apply Debian security updates at build time: the base image can lag behind fixed CVEs.
+RUN apt-get update && apt-get -y upgrade && rm -rf /var/lib/apt/lists/* \
+	&& rm -rf /usr/local/lib/node_modules /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack
 WORKDIR /app
 COPY --from=build --chown=node:node /out ./
 USER node
