@@ -359,6 +359,73 @@ describe('catalog', () => {
 			expect(actions).toEqual(expect.arrayContaining(['category.create', 'category.keyword.add']));
 		});
 
+		it('keywords: staff list and delete a word (suggestions stop at once); reject a learned candidate (QA-M12)', async () => {
+			const { auth } = await loginAdmin(t, 'catalog@qareebgo.test', 'CATALOG');
+			const leaf = await request(t.http)
+				.post('/v1/admin/categories')
+				.set(auth)
+				.send({
+					parentId: id('toys-games'),
+					slug: 'kites-qa',
+					nameEn: 'Kites QA',
+					nameUr: 'پتنگ',
+					nameRoman: 'Patang',
+					defaultSizeClass: 'S',
+				})
+				.expect(201);
+			await request(t.http)
+				.post('/v1/admin/category-keywords')
+				.set(auth)
+				.send({ categoryId: leaf.body.id, term: 'guddi', lang: 'roman' })
+				.expect(201);
+			const words = await request(t.http)
+				.get(`/v1/admin/categories/${leaf.body.id}/keywords`)
+				.set(auth)
+				.expect(200);
+			const list = (Array.isArray(words.body) ? words.body : words.body.items) as {
+				id: string;
+				term: string;
+			}[];
+			const kw = list.find((w) => w.term === 'guddi');
+			expect(kw).toBeDefined();
+			expect((await suggest('guddi').expect(200)).body.suggestions[0]?.categoryId).toBe(
+				leaf.body.id,
+			);
+			const support = await loginAdmin(t, 'support-kw@qareebgo.test', 'SUPPORT');
+			await request(t.http)
+				.delete(`/v1/admin/category-keywords/${kw?.id}`)
+				.set(support.auth)
+				.expect(403);
+			await request(t.http).delete(`/v1/admin/category-keywords/${kw?.id}`).set(auth).expect(204);
+			const after = await request(t.http)
+				.get(`/v1/admin/categories/${leaf.body.id}/keywords`)
+				.set(auth)
+				.expect(200);
+			expect(JSON.stringify(after.body)).not.toContain('guddi');
+			const s2 = (await suggest('guddi').expect(200)).body.suggestions as { categoryId: string }[];
+			expect(s2.map((x) => x.categoryId)).not.toContain(leaf.body.id);
+
+			const cand = await t.prisma.keywordCandidate.create({
+				data: { categoryId: leaf.body.id, term: 'patangbaz', source: 'product' },
+			});
+			await request(t.http)
+				.post(`/v1/admin/keyword-candidates/${cand.id}/reject`)
+				.set(support.auth)
+				.expect(403);
+			await request(t.http)
+				.post(`/v1/admin/keyword-candidates/${cand.id}/reject`)
+				.set(auth)
+				.expect(204);
+			expect(
+				(await t.prisma.keywordCandidate.findUniqueOrThrow({ where: { id: cand.id } })).status,
+			).toBe('REJECTED');
+			const pending = await request(t.http)
+				.get('/v1/admin/keyword-candidates')
+				.set(auth)
+				.expect(200);
+			expect(JSON.stringify(pending.body)).not.toContain('patangbaz');
+		});
+
 		it('switching a category off removes it from suggestions', async () => {
 			const { auth } = await loginAdmin(t, 'catalog@qareebgo.test', 'CATALOG');
 			expect((await suggest('surf excel').expect(200)).body.suggestions[0].categoryId).toBe(

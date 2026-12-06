@@ -1206,4 +1206,96 @@ describe('delivery (M4)', () => {
 			expect(await offers(buyerAsRider)).toHaveLength(0);
 		});
 	});
+	describe('routes without a success-path test before QA-M12', () => {
+		it('the assigned rider marks arrival at the shop', async () => {
+			const r = await rider();
+			const o = await order();
+			await requestRider(o.id).expect(200);
+			const d = await delivery(o.id);
+			await accept(r, d.id).expect(200);
+			await request(t.http)
+				.post(`/v1/deliveries/${d.id}/arrived-pickup`)
+				.set(r.auth)
+				.send(SHOP_POINT)
+				.expect(200);
+			const after = await delivery(o.id);
+			expect(after.status).toBe('AT_PICKUP');
+			expect(after.arrivedPickupAt).not.toBeNull();
+		});
+
+		it('a rejected rider can start again only after the waiting time; non-riders cannot', async () => {
+			const u = await loginAs(t, nextPhone(), 'RIDER');
+			const profile = await t.prisma.riderProfile.create({
+				data: {
+					userId: u.userId,
+					districtId: m.district.id,
+					vehicleClass: 'BIKE',
+					vehicleNumber: 'LEB-9',
+				},
+			});
+			const rejected = await t.prisma.verificationRequest.create({
+				data: {
+					subjectType: 'RIDER',
+					subjectId: profile.id,
+					userId: u.userId,
+					status: 'REJECTED',
+					decidedAt: new Date(),
+				},
+			});
+			const again = () => request(t.http).post('/v1/rider/onboarding/reapply').set(u.auth);
+			expect((await again().expect(409)).body.error.code).toBe('REAPPLY_TOO_SOON');
+			await t.prisma.verificationRequest.update({
+				where: { id: rejected.id },
+				data: { decidedAt: new Date(Date.now() - 31 * 86_400_000) },
+			});
+			await again().expect(200);
+			const latest = await t.prisma.verificationRequest.findFirstOrThrow({
+				where: { subjectId: profile.id },
+				orderBy: { version: 'desc' },
+			});
+			expect(latest).toMatchObject({ status: 'DRAFT', version: 2 });
+			await again().expect(409);
+			await request(t.http).post('/v1/rider/onboarding/reapply').set(m.buyer.auth).expect(404);
+		});
+	});
+	describe('abuse (QA-M35)', () => {
+		it('pickup code: 20 parallel wrong guesses use exactly 5 tries; then even the right code is locked', async () => {
+			const r = await rider();
+			const o = await order();
+			await requestRider(o.id).expect(200);
+			const d = await delivery(o.id);
+			await accept(r, d.id).expect(200);
+			const photoFileId = await uploadPhoto(t, r.auth, 'PROOF');
+			const right = (await request(t.http).get(`/v1/shop/orders/${o.id}`).set(m.owner.auth)).body
+				.delivery.pickupCode as string;
+			const wrong = right === '0000' ? '1111' : '0000';
+			const guess = (code: string) =>
+				request(t.http)
+					.post(`/v1/deliveries/${d.id}/pickup`)
+					.set(r.auth)
+					.send({ code, photoFileId, ...SHOP_POINT });
+			const res = await Promise.all(Array.from({ length: 20 }, () => guess(wrong)));
+			const codes = res.map((x) => x.body.error?.code).sort();
+			expect(codes.filter((c) => c === 'CODE_INVALID')).toHaveLength(5);
+			expect(codes.filter((c) => c === 'CODE_LOCKED')).toHaveLength(15);
+			expect((await delivery(o.id)).pickupCodeTries).toBe(5);
+			expect((await guess(right)).body.error.code).toBe('CODE_LOCKED');
+			expect((await delivery(o.id)).status).not.toBe('PICKED_UP');
+		});
+
+		it('accepting jobs is limited to 30 per minute per rider (stops accept-everything bots)', async () => {
+			const r = await rider();
+			const statuses: number[] = [];
+			for (let i = 0; i < 31; i++) {
+				const id = `01900000-0000-7000-8000-${String(i).padStart(12, '0')}`;
+				const res = await request(t.http)
+					.post(`/v1/deliveries/${id}/accept`)
+					.set(r.auth)
+					.set('Idempotency-Key', `accept-bot-${String(i).padStart(10, '0')}`);
+				statuses.push(res.status);
+			}
+			expect(statuses.slice(0, 30).every((s) => s !== 429)).toBe(true);
+			expect(statuses[30]).toBe(429);
+		});
+	});
 });

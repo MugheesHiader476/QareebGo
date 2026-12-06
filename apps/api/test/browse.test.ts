@@ -125,4 +125,15 @@ describe('browse & search', () => {
 	it('needs a location', async () => {
 		await request(t.http).get('/v1/home').expect(400);
 	});
+	describe('abuse (QA-M35)', () => {
+		it('text search is limited to 120 per minute per internet address; other addresses are not affected', async () => {
+			const ask = (ip: string) =>
+				request(t.http).get(`/v1/search/suggest?q=oil&${at}`).set('X-Forwarded-For', ip);
+			const statuses: number[] = [];
+			for (let i = 0; i < 121; i++) statuses.push((await ask('10.9.9.9')).status);
+			expect(statuses.slice(0, 120).every((s) => s === 200)).toBe(true);
+			expect(statuses[120]).toBe(429);
+			await ask('10.9.9.10').expect(200);
+		});
+	});
 });

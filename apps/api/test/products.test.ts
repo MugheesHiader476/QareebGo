@@ -151,6 +151,26 @@ describe('shop products', () => {
 		await request(t.http).get(`/v1/shop/products/${p.body.id}`).set(owner.auth).expect(404);
 	});
 
+	it('editing a live product cannot dodge moderation (QA-M35)', async () => {
+		const p = await add({}).expect(201);
+		expect(p.body.status).toBe('ACTIVE');
+		const patch = (body: object) =>
+			request(t.http).patch(`/v1/shop/products/${p.body.id}`).set(owner.auth).send(body);
+		expect((await patch({ name: 'LPG gas cylinder 11kg' }).expect(422)).body.error.code).toBe(
+			'PROHIBITED_ITEM',
+		);
+		await patch({ description: 'with free gas cylinder' }).expect(422);
+		await patch({ status: 'ACTIVE' }).expect(400); // not a field: cannot approve itself
+		const still = await t.prisma.product.findUniqueOrThrow({ where: { id: p.body.id } });
+		expect(still).toMatchObject({ name: 'Dalda Cooking Oil 1L', status: 'ACTIVE' });
+		// Moving into a restricted category sends it back to staff review (not live).
+		const moved = await patch({
+			categoryId: id('otc-medicines'),
+			name: 'Panadol 500mg strip',
+		}).expect(200);
+		expect(moved.body.status).toBe('PENDING_REVIEW');
+	});
+
 	it("another shop's product is 404 for every action (cross-tenant)", async () => {
 		const p = await add({}).expect(201);
 		const path = `/v1/shop/products/${p.body.id}`;

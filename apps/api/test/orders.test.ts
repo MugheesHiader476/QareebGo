@@ -451,4 +451,37 @@ describe('orders', () => {
 			await request(t.http).get('/v1/admin/orders').set(m.buyer.auth).expect(401);
 		});
 	});
+	describe('shop self-delivery that fails (QA-M12: success path of failed/returned)', () => {
+		it('out for delivery → failed (buyer unreachable) → returned to shop; stock comes back; events recorded', async () => {
+			const oil = await m.product('cooking-oil', { stockMode: 'TRACKED', stockQty: 10 });
+			const o = await order([{ productId: oil.id, quantity: 2 }]);
+			const stock = async () =>
+				(await t.prisma.product.findUniqueOrThrow({ where: { id: oil.id } })).stockQty;
+			expect(await stock()).toBe(8);
+			const act = (path: string, body?: object) =>
+				request(t.http)
+					.post(`/v1/shop/orders/${o.id}/${path}`)
+					.set(m.owner.auth)
+					.send(body ?? {});
+			await act('accept', { prepMinutes: 10 }).expect(200);
+			await act('ready').expect(200);
+			await act('self-deliver').expect(200);
+			await act('failed', { reasonCode: 'NOT_A_REASON' }).expect(400);
+			const failed = await act('failed', { reasonCode: 'BUYER_UNREACHABLE' }).expect(200);
+			expect(failed.body.status).toBe('DELIVERY_FAILED');
+			expect(await stock()).toBe(8);
+			const back = await act('returned').expect(200);
+			expect(back.body.status).toBe('RETURNED');
+			expect(await stock()).toBe(10);
+			await act('returned').expect(409);
+			const events = await t.prisma.orderEvent.findMany({
+				where: { orderId: o.id },
+				orderBy: { createdAt: 'asc' },
+			});
+			expect(events.slice(-2).map((e) => [e.toStatus, e.actorType])).toEqual([
+				['DELIVERY_FAILED', 'SHOP'],
+				['RETURNED', 'SHOP'],
+			]);
+		});
+	});
 });
