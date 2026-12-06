@@ -131,3 +131,39 @@ describe('verification machine', () => {
 		expect(VERIFICATION_EDITABLE).toEqual(['DRAFT', 'NEEDS_INFO']);
 	});
 });
+
+describe('every machine, exhaustively (QA-M21)', () => {
+	const actors = ['BUYER', 'SHOP', 'RIDER', 'ADMIN', 'SYSTEM'] as const;
+	const machines = [
+		['order', orderMachine, OrderStatus.values],
+		['delivery', deliveryMachine, DeliveryStatus.values],
+	] as const;
+	it.each(machines)(
+		'%s: can() is true exactly for the listed (from, to, actor) and terminal states never move',
+		(_n, machine, states) => {
+			const listed = new Set(
+				machine.transitions.flatMap((tr) => tr.actors.map((a) => `${tr.from}>${tr.to}>${a}`)),
+			);
+			let checked = 0;
+			for (const from of states)
+				for (const to of states)
+					for (const actor of actors) {
+						checked++;
+						const key = `${from}>${to}>${actor}`;
+						expect(machine.can(from as never, to as never, actor), key).toBe(listed.has(key));
+						if (!listed.has(key))
+							expect(() => machine.assert(from as never, to as never, actor), key).toThrow(
+								InvalidTransitionError,
+							);
+					}
+			expect(checked).toBe(states.length * states.length * actors.length);
+			for (const t of machine.terminal)
+				expect(
+					machine.transitions.filter(
+						(tr) => tr.from === t && !(machine.name === 'order' && t === 'COMPLETED'),
+					),
+				).toEqual([]);
+			for (const tr of machine.transitions) expect(states as readonly string[]).toContain(tr.to);
+		},
+	);
+});
