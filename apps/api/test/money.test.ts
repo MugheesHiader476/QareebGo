@@ -841,4 +841,206 @@ describe('money (M5)', () => {
 			).toBeLessThanOrEqual(5);
 		});
 	});
+	describe('staff money tools — routes without tests before QA-M12', () => {
+		const payable = () => balance(`SHOP:${m.shop.id}:PAYABLE`);
+		const adjust = (auth: Record<string, string>, body: object, key?: string) =>
+			request(t.http)
+				.post(`/v1/admin/shops/${m.shop.id}/adjustments`)
+				.set(auth)
+				.set(key ? { 'Idempotency-Key': key } : {})
+				.send(body);
+
+		it('adjustments: FINANCE credits or charges a shop with a reason; balanced, audited; others refused', async () => {
+			await selfDelivered();
+			await drain();
+			const before = await payable();
+			const ops = await loginAdmin(t, 'ops-adj@qareebgo.test', 'OPS');
+			await adjust(ops.auth, {
+				direction: 'CREDIT',
+				amountPaisa: 1_000,
+				reason: 'Goodwill',
+			}).expect(403);
+			const fin = await loginAdmin(t, 'fin-adj@qareebgo.test', 'FINANCE');
+			await adjust(fin.auth, { direction: 'CREDIT', amountPaisa: 0, reason: 'Zero' }).expect(400);
+			await adjust(fin.auth, { direction: 'CREDIT', amountPaisa: 1_000 }).expect(400);
+			await request(t.http)
+				.post('/v1/admin/shops/01900000-0000-7000-8000-000000000009/adjustments')
+				.set(fin.auth)
+				.send({ direction: 'CREDIT', amountPaisa: 1_000, reason: 'Nobody' })
+				.expect(404);
+			const credit = await adjust(fin.auth, {
+				direction: 'CREDIT',
+				amountPaisa: 1_000,
+				reason: 'Late delivery goodwill',
+			}).expect(200);
+			expect(credit.body.balancePaisa).toBe(before - 1_000);
+			await adjust(fin.auth, {
+				direction: 'CHARGE',
+				amountPaisa: 400,
+				reason: 'Missed bill fee',
+			}).expect(200);
+			expect(await payable()).toBe(before - 600);
+			for (const txn of await t.prisma.ledgerTransaction.findMany({
+				where: { kind: 'ADJUSTMENT' },
+				include: { entries: true },
+			})) {
+				const sum = txn.entries.reduce(
+					(a, e) => a + (e.direction === 'DEBIT' ? 1n : -1n) * e.amountPaisa,
+					0n,
+				);
+				expect(sum).toBe(0n);
+			}
+			expect(await t.prisma.auditLog.count({ where: { action: 'shop.adjustment' } })).toBe(2);
+		});
+
+		it('adjustments: a retried request with the same Idempotency-Key is posted only once (no double credit)', async () => {
+			await selfDelivered();
+			await drain();
+			const before = await payable();
+			const fin = await loginAdmin(t, 'fin-replay@qareebgo.test', 'FINANCE');
+			const body = { direction: 'CREDIT', amountPaisa: 2_500, reason: 'Complaint credit' };
+			await adjust(fin.auth, body, 'adjust-retry-0000000001').expect(200);
+			await adjust(fin.auth, body, 'adjust-retry-0000000001').expect(200);
+			expect(await payable()).toBe(before - 2_500);
+			expect(await t.prisma.ledgerTransaction.count({ where: { kind: 'ADJUSTMENT' } })).toBe(1);
+		});
+
+		it('bills: staff read one bill; generating bills is SUPER_ADMIN only and never duplicates', async () => {
+			await selfDelivered();
+			await drain();
+			await t.app.get(MoneyService).generateBills(firstBillRun());
+			const bill = await t.prisma.shopBill.findFirstOrThrow({ where: { shopId: m.shop.id } });
+			const fin = await loginAdmin(t, 'fin-bill@qareebgo.test', 'FINANCE');
+			const one = await request(t.http).get(`/v1/admin/bills/${bill.id}`).set(fin.auth).expect(200);
+			expect(one.body.bill).toMatchObject({ id: bill.id, amountPaisa: Number(bill.amountPaisa) });
+			await request(t.http)
+				.get('/v1/admin/bills/01900000-0000-7000-8000-000000000009')
+				.set(fin.auth)
+				.expect(404);
+			const ops = await loginAdmin(t, 'ops-bill@qareebgo.test', 'OPS');
+			await request(t.http).get(`/v1/admin/bills/${bill.id}`).set(ops.auth).expect(403);
+			await request(t.http).post('/v1/admin/finance/bills/generate').set(ops.auth).expect(403);
+			const sup = await loginAdmin(t, 'super-bill@qareebgo.test', 'SUPER_ADMIN');
+			const bills = () => t.prisma.shopBill.count();
+			const n = await bills();
+			const g1 = await request(t.http)
+				.post('/v1/admin/finance/bills/generate')
+				.set(sup.auth)
+				.expect(200);
+			const g2 = await request(t.http)
+				.post('/v1/admin/finance/bills/generate')
+				.set(sup.auth)
+				.expect(200);
+			expect(g2.body.created).toBe(0);
+			expect(await bills()).toBe(n + g1.body.created);
+		});
+
+		it('reviews: staff hide and unhide a review; the public shop page follows; CATALOG cannot', async () => {
+			const { order } = await riderDelivered();
+			await request(t.http)
+				.post(`/v1/orders/${order.id}/reviews`)
+				.set(m.buyer.auth)
+				.send({ shop: { stars: 1, comment: 'Rude' } })
+				.expect(200);
+			const review = await t.prisma.review.findFirstOrThrow({ where: { orderId: order.id } });
+			const pub = async () =>
+				(await request(t.http).get(`/v1/shops/${m.shop.id}/reviews`).expect(200)).body;
+			expect((await pub()).items).toHaveLength(1);
+			const cat = await loginAdmin(t, 'cat-review@qareebgo.test', 'CATALOG');
+			await request(t.http)
+				.post(`/v1/admin/reviews/${review.id}/hide`)
+				.set(cat.auth)
+				.send({ hidden: true })
+				.expect(403);
+			const support = await loginAdmin(t, 'sup-review@qareebgo.test', 'SUPPORT');
+			await request(t.http)
+				.post(`/v1/admin/reviews/${review.id}/hide`)
+				.set(support.auth)
+				.send({ hidden: true })
+				.expect(200);
+			expect((await pub()).items).toHaveLength(0);
+			await request(t.http)
+				.post(`/v1/admin/reviews/${review.id}/hide`)
+				.set(support.auth)
+				.send({ hidden: false })
+				.expect(200);
+			expect((await pub()).items).toHaveLength(1);
+			expect(await t.prisma.auditLog.count({ where: { action: 'review.hide' } })).toBe(2);
+		});
+
+		it('tickets: staff open one complaint with its messages; CATALOG cannot; unknown is 404', async () => {
+			const { order } = await riderDelivered();
+			const opened = await request(t.http)
+				.post(`/v1/orders/${order.id}/tickets`)
+				.set(m.buyer.auth)
+				.send({ category: 'MISSING_ITEM', message: 'One bottle missing' })
+				.expect(201);
+			const support = await loginAdmin(t, 'sup-ticket@qareebgo.test', 'SUPPORT');
+			const one = await request(t.http)
+				.get(`/v1/admin/tickets/${opened.body.id}`)
+				.set(support.auth)
+				.expect(200);
+			expect(one.body).toMatchObject({ id: opened.body.id, category: 'MISSING_ITEM' });
+			expect(JSON.stringify(one.body)).toContain('One bottle missing');
+			const cat = await loginAdmin(t, 'cat-ticket@qareebgo.test', 'CATALOG');
+			await request(t.http).get(`/v1/admin/tickets/${opened.body.id}`).set(cat.auth).expect(403);
+			await request(t.http)
+				.get('/v1/admin/tickets/01900000-0000-7000-8000-000000000009')
+				.set(support.auth)
+				.expect(404);
+		});
+	});
+	describe('rider cash & strikes by staff (QA-M12)', () => {
+		it('admin cash handover: OPS confirms once (idempotent); FINANCE cannot; unknown is 404', async () => {
+			const { delivery, rider } = await riderDelivered(30_000);
+			const cash = async () =>
+				Number(
+					(await t.prisma.riderProfile.findUniqueOrThrow({ where: { id: rider.id } }))
+						.cashInHandPaisa,
+				);
+			expect(await cash()).toBe(30_000);
+			const fin = await loginAdmin(t, 'fin-cash@qareebgo.test', 'FINANCE');
+			await request(t.http)
+				.post(`/v1/admin/deliveries/${delivery.id}/cash-handover`)
+				.set(fin.auth)
+				.expect(403);
+			const ops = await loginAdmin(t, 'ops-cash@qareebgo.test', 'OPS');
+			await request(t.http)
+				.post(`/v1/admin/deliveries/${delivery.id}/cash-handover`)
+				.set(ops.auth)
+				.expect(204);
+			expect(await cash()).toBe(0);
+			await request(t.http)
+				.post(`/v1/admin/deliveries/${delivery.id}/cash-handover`)
+				.set(ops.auth)
+				.expect(204);
+			expect(await cash()).toBe(0);
+			await request(t.http)
+				.post('/v1/admin/deliveries/01900000-0000-7000-8000-000000000009/cash-handover')
+				.set(ops.auth)
+				.expect(404);
+		});
+
+		it('admin strikes: the third strike in 7 days suspends the rider (D-069); CATALOG cannot strike', async () => {
+			const { rider } = await riderDelivered();
+			const cat = await loginAdmin(t, 'cat-strike@qareebgo.test', 'CATALOG');
+			await request(t.http)
+				.post(`/v1/admin/riders/${rider.id}/strikes`)
+				.set(cat.auth)
+				.send({ reason: 'ADMIN' })
+				.expect(403);
+			const ops = await loginAdmin(t, 'ops-strike@qareebgo.test', 'OPS');
+			const status = async () =>
+				(await t.prisma.riderProfile.findUniqueOrThrow({ where: { id: rider.id } })).status;
+			for (let i = 1; i <= 3; i++) {
+				await request(t.http)
+					.post(`/v1/admin/riders/${rider.id}/strikes`)
+					.set(ops.auth)
+					.send({ reason: 'ADMIN', note: `strike ${i}` })
+					.expect(200);
+				expect(await status()).toBe(i < 3 ? 'ACTIVE' : 'SUSPENDED');
+			}
+			expect(await t.prisma.riderStrike.count({ where: { riderId: rider.id } })).toBe(3);
+		});
+	});
 });

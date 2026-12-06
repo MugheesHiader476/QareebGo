@@ -2,7 +2,7 @@
  * Money (M5): ledger postings, weekly shop bills and payments, rider cash handover, finance
  * reports and reconciliation, ratings and complaints. Owner's model: D-067, D-074.
  */
-import { Controller, Get, HttpCode, Module, Post, Req, Res } from '@nestjs/common';
+import { Controller, Get, Headers, HttpCode, Module, Post, Req, Res } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import {
 	adminBillDetail,
@@ -11,6 +11,7 @@ import {
 	adminTicketQuery,
 	billStatementView,
 	confirmBillBody,
+	idempotencyKeySchema,
 	financeReport,
 	financeReportQuery,
 	openTicketBody,
@@ -35,6 +36,7 @@ import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import { AdminModule } from '../admin/admin.module.js';
 import { Audit } from '../admin/audit.interceptor.js';
+import { AppError } from '../common/app-error.js';
 import type { AuthAdmin, AuthUser } from '../auth/auth-context.js';
 import { AdminOnly, ClientIp, CurrentAdmin, CurrentUser } from '../auth/decorators.js';
 import { Public } from '../auth/public.decorator.js';
@@ -378,8 +380,20 @@ export class AdminMoneyController {
 		@CurrentAdmin() admin: AuthAdmin,
 		@id() shopId: string,
 		@ZBody(shopAdjustmentBody) body: z.output<typeof shopAdjustmentBody>,
+		@Headers('idempotency-key') key: string | undefined,
 	) {
-		return this.admin.adjust(admin, shopId, body, `adjust:${randomUUID()}`);
+		// A retried request (double click, lost response) must not credit or charge the shop twice:
+		// the same Idempotency-Key from the same staff member posts once. Without a key, each request posts.
+		const parsed = key === undefined ? undefined : idempotencyKeySchema.safeParse(key);
+		if (parsed && !parsed.success)
+			throw AppError.badRequest(
+				'IDEMPOTENCY_KEY_INVALID',
+				'Idempotency-Key: 16–80 letters, digits, - or _.',
+			);
+		const ledgerKey = parsed?.success
+			? `adjust:${admin.id}:${parsed.data}`
+			: `adjust:${randomUUID()}`;
+		return this.admin.adjust(admin, shopId, body, ledgerKey);
 	}
 
 	@AdminOnly('settings.manage')
