@@ -781,6 +781,10 @@ export class OrdersService implements OnModuleInit {
 					});
 				case 'self_deliver':
 					// Owner decision Q-07: shops may deliver themselves — also after "no rider found".
+					// Lock the order row first: a "request rider" tap at the same moment updates this row
+					// and creates the delivery; without the lock we could check for a delivery before it
+					// commits and end up both out with the shop and searching for a rider.
+					await tx.$queryRaw`SELECT 1 FROM orders WHERE id = ${order.id}::uuid FOR UPDATE`;
 					await this.deliveryViews?.beforeSelfDelivery(tx, order.id);
 					return this.move(tx, order, 'OUT_FOR_DELIVERY', 'SHOP', user.id, {
 						data: { fulfilment: 'SHOP_DELIVERY' },
