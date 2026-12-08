@@ -110,7 +110,7 @@ describe('sign-in attacks', () => {
 			const median = async (phone: string) => {
 				const times: number[] = [];
 				for (let i = 0; i < 4; i++) {
-					await t.redis.client.del('login:fail:+923000000002', 'login:fail:+923012345678');
+					await t.redis.client.del('login:fail:day:+923000000002', 'login:fail:day:+923012345678');
 					const start = performance.now();
 					await login(phone, 'wrong-pass-1').expect(401);
 					times.push(performance.now() - start);

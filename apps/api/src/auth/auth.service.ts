@@ -24,8 +24,22 @@ import { TokenService } from './token.service.js';
 import { UsersService } from './users.service.js';
 
 type Meta = { ip?: string; userAgent?: string };
-const LOGIN_MAX_FAILS = 5;
-const LOGIN_LOCK_SECONDS = 15 * 60;
+/**
+ * Wrong-password limits (owner check 4: the lock must not be a tool to lock owners out):
+ *  - per number + network: 5 wrong tries → that network waits 15 min. Someone guessing from their own
+ *    connection cannot lock the real owner (on another network) out.
+ *  - per number, all networks: 50 wrong tries a day → the number is locked for everyone until the day
+ *    window ends or the owner resets with the recovery / staff code. Bounds spread-out guessing
+ *    (botnets) at the cost of a possible lock-out that needs many networks to cause.
+ */
+export const LOGIN_MAX_FAILS = 5;
+export const LOGIN_LOCK_SECONDS = 15 * 60;
+export const LOGIN_DAILY_MAX_FAILS = 50;
+const DAY = 24 * 3600;
+const failKeys = (phone: string, ip: string | undefined) => ({
+	net: `login:fail:${phone}:${ip ?? 'unknown'}`,
+	day: `login:fail:day:${phone}`,
+});
 const BAD_CREDENTIALS = () =>
 	AppError.unauthorized('INVALID_CREDENTIALS', 'Wrong phone number or password.');
 const BAD_CODE = () =>
@@ -53,8 +67,7 @@ export class AuthService {
 		meta: Meta,
 	): Promise<AuthResponse> {
 		await this.rateLimit.consume(`register:ip:${meta.ip ?? 'unknown'}`, 10, 3600);
-		if (this.passwords.looksLikePhone(password, phone))
-			throw AppError.badRequest('PASSWORD_WEAK', 'Do not use your phone number as the password.');
+		this.assertStrong(password, phone);
 		if (await this.prisma.bannedIdentity.findFirst({ where: { phoneE164: phone } }))
 			throw AppError.forbidden(
 				'ACCOUNT_BLOCKED',
@@ -102,15 +115,17 @@ export class AuthService {
 		accountType?: AccountType,
 	): Promise<AuthResponse> {
 		await this.rateLimit.consume(`login:ip:${meta.ip ?? 'unknown'}`, 30, 600);
-		// Reserve a try atomically BEFORE checking, so parallel guesses cannot exceed the limit.
-		const failKey = `login:fail:${phone}`;
-		const tries = await this.redis.client.incr(failKey);
-		if (tries === 1) await this.redis.client.expire(failKey, LOGIN_LOCK_SECONDS);
-		if (tries > LOGIN_MAX_FAILS)
+		// Reserve a try atomically BEFORE checking, so parallel guesses cannot exceed the limits.
+		const keys = failKeys(phone, meta.ip);
+		const [net, day] = await Promise.all([
+			this.reserveTry(keys.net, LOGIN_LOCK_SECONDS),
+			this.reserveTry(keys.day, DAY),
+		]);
+		if (net > LOGIN_MAX_FAILS || day > LOGIN_DAILY_MAX_FAILS)
 			throw AppError.tooManyRequests(
-				await this.redis.client.ttl(failKey),
+				await this.redis.client.ttl(net > LOGIN_MAX_FAILS ? keys.net : keys.day),
 				'LOGIN_LOCKED',
-				'Too many wrong passwords. Please try again in 15 minutes.',
+				'Too many wrong passwords. Please try again later or use your recovery code.',
 			);
 		const user = await this.prisma.user.findUnique({
 			where: { phoneE164: phone },
@@ -120,7 +135,7 @@ export class AuthService {
 		// Same answer and same work for: unknown number, no password yet, wrong password.
 		if (!(await this.passwords.verify(live?.passwordHash ?? null, password)) || !live)
 			throw BAD_CREDENTIALS();
-		await this.redis.client.del(failKey);
+		await this.redis.client.del(keys.net, keys.day);
 		const registeredAs = accountTypeOf(live.roles.map((r) => r.role));
 		if (accountType && registeredAs !== accountType) throw mismatch(registeredAs); // only after the password matched
 		this.users.assertActive(live.status);
@@ -140,8 +155,7 @@ export class AuthService {
 		const user = await this.prisma.user.findUniqueOrThrow({ where: { id: userId } });
 		if (user.passwordHash && !(await this.passwords.verify(user.passwordHash, current ?? '')))
 			throw AppError.unauthorized('INVALID_CREDENTIALS', 'Your current password is wrong.');
-		if (this.passwords.looksLikePhone(next, user.phoneE164))
-			throw AppError.badRequest('PASSWORD_WEAK', 'Do not use your phone number as the password.');
+		this.assertStrong(next, user.phoneE164);
 		const firstPassword = !user.passwordHash;
 		const recovery = firstPassword ? this.passwords.newRecoveryCode() : null;
 		await this.prisma.user.update({
@@ -166,7 +180,9 @@ export class AuthService {
 		meta: Meta,
 	): Promise<AuthResponse> {
 		await this.rateLimit.consume(`reset:ip:${meta.ip ?? 'unknown'}`, 10, 3600);
-		await this.rateLimit.consume(`reset:phone:${phone}`, 5, 3600);
+		// Per number + network (a stranger cannot use up the owner's tries), plus a daily ceiling per number.
+		await this.rateLimit.consume(`reset:phone-ip:${phone}:${meta.ip ?? 'unknown'}`, 5, 3600);
+		await this.rateLimit.consume(`reset:phone:${phone}`, 30, DAY);
 		const user = await this.prisma.user.findUnique({ where: { phoneE164: phone } });
 		if (!user || user.status === 'DELETED') throw BAD_CODE();
 		const byRecovery = this.passwords.sameHash(user.recoveryCodeHash, code);
@@ -176,8 +192,7 @@ export class AuthService {
 			user.resetCodeExpiresAt.getTime() > Date.now() &&
 			this.passwords.sameHash(user.resetCodeHash, code);
 		if (!byRecovery && !byStaff) throw BAD_CODE();
-		if (this.passwords.looksLikePhone(next, phone))
-			throw AppError.badRequest('PASSWORD_WEAK', 'Do not use your phone number as the password.');
+		this.assertStrong(next, phone);
 		this.users.assertActive(user.status);
 		const recovery = this.passwords.newRecoveryCode();
 		const result = await this.prisma.$transaction(async (tx) => {
@@ -199,7 +214,8 @@ export class AuthService {
 			await this.sessions.revokeAllForUser(user.id, 'PASSWORD_RESET', undefined, tx);
 			return this.startSession(tx, user.id, device, meta);
 		});
-		await this.redis.client.del(`login:fail:${phone}`);
+		const keys = failKeys(phone, meta.ip);
+		await this.redis.client.del(keys.net, keys.day);
 		return this.respond(result, false, recovery.code);
 	}
 
@@ -214,6 +230,17 @@ export class AuthService {
 			data: { recoveryCodeHash: recovery.hash, recoveryCodeCreatedAt: new Date() },
 		});
 		return { recoveryCode: recovery.code };
+	}
+
+	private assertStrong(password: string, phoneE164: string): void {
+		const why = this.passwords.weakness(password, phoneE164);
+		if (why) throw AppError.badRequest('PASSWORD_WEAK', why);
+	}
+
+	private async reserveTry(key: string, windowSeconds: number): Promise<number> {
+		const tries = await this.redis.client.incr(key);
+		if (tries === 1) await this.redis.client.expire(key, windowSeconds);
+		return tries;
 	}
 
 	private async startSession(tx: Db, userId: string, device: DeviceInfo, meta: Meta) {

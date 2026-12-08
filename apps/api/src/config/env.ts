@@ -69,6 +69,8 @@ const envSchema = z
 		 * provider adds its value here and binds an adapter in auth/phone-verification.ts.
 		 */
 		PHONE_VERIFICATION: z.enum(['off']).default('off'),
+		/** DEV ONLY (scripts/test-accounts.ts): never set in production — boot fails if it is. */
+		TEST_ACCOUNTS_PASSWORD: z.string().optional(),
 		/** DEV ONLY: any map point counts as inside the launch district (test from anywhere). */
 		DEV_ANY_LOCATION: bool.default(false),
 
@@ -171,6 +173,13 @@ const envSchema = z
 				code: 'custom',
 				path: ['DEV_ANY_LOCATION'],
 				message: 'must not be set in production',
+			});
+		}
+		if (env.TEST_ACCOUNTS_PASSWORD) {
+			ctx.addIssue({
+				code: 'custom',
+				path: ['TEST_ACCOUNTS_PASSWORD'],
+				message: 'is for development test accounts only and must not be set in production',
 			});
 		}
 		for (const name of [

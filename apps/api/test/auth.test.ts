@@ -1,6 +1,8 @@
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { LOGIN_DAILY_MAX_FAILS } from '../src/auth/auth.service.js';
 import { PasswordService } from '../src/auth/password.service.js';
+import { SessionService } from '../src/auth/session.service.js';
 import { SettingsService } from '../src/settings/settings.service.js';
 import { TokenService } from '../src/auth/token.service.js';
 import { createTestApp, type TestApp } from './helpers/app.js';
@@ -135,32 +137,60 @@ describe('phone + password sign-in (D-089) and tokens', () => {
 		});
 	});
 
-	it('locks the number after 5 wrong passwords; even the right one waits', async () => {
+	it('locks a network after 5 wrong passwords for a number; even the right one waits there', async () => {
 		await signUp();
+		const ip = '10.5.5.5';
 		for (let i = 0; i < 5; i++)
-			await loginReq({ phone: PHONE, password: `wrong-${i}-pass` }).expect(401);
-		const locked = await loginReq({ phone: PHONE, password: PASSWORD }).expect(429);
+			await loginReq({ phone: PHONE, password: `wrong-${i}-pass` }, ip).expect(401);
+		const locked = await loginReq({ phone: PHONE, password: PASSWORD }, ip).expect(429);
 		expect(locked.body.error.code).toBe('LOGIN_LOCKED');
 		expect(Number(locked.headers['retry-after'])).toBeGreaterThan(0);
 	});
 
-	it('a right password resets the wrong-try count', async () => {
+	it('a stranger guessing from their network cannot lock the owner out (owner check 4)', async () => {
 		await signUp();
-		for (let i = 0; i < 4; i++)
-			await loginReq({ phone: PHONE, password: `wrong-${i}-pass` }).expect(401);
-		await loginReq({ phone: PHONE, password: PASSWORD }).expect(200);
-		for (let i = 0; i < 4; i++)
-			await loginReq({ phone: PHONE, password: `wrong-${i}-pass` }).expect(401);
-		await loginReq({ phone: PHONE, password: PASSWORD }).expect(200);
+		for (let i = 0; i < 6; i++)
+			await loginReq({ phone: PHONE, password: `wrong-${i}-pass` }, '10.6.6.6');
+		await loginReq({ phone: PHONE, password: 'wrong-x-pass' }, '10.6.6.6').expect(429);
+		await loginReq({ phone: PHONE, password: PASSWORD }, '10.7.7.7').expect(200); // the owner's phone
 	});
 
-	it('parallel guesses from many addresses cannot get more than 5 tries', async () => {
+	it('a right password resets the wrong-try count', async () => {
+		await signUp();
+		const ip = '10.5.5.6';
+		for (let i = 0; i < 4; i++)
+			await loginReq({ phone: PHONE, password: `wrong-${i}-pass` }, ip).expect(401);
+		await loginReq({ phone: PHONE, password: PASSWORD }, ip).expect(200);
+		for (let i = 0; i < 4; i++)
+			await loginReq({ phone: PHONE, password: `wrong-${i}-pass` }, ip).expect(401);
+		await loginReq({ phone: PHONE, password: PASSWORD }, ip).expect(200);
+	});
+
+	it('parallel guesses from one network cannot get more than 5 tries', async () => {
 		await signUp();
 		const results = await Promise.all(
-			Array.from({ length: 12 }, (_, i) => loginReq({ phone: PHONE, password: `guess-${i}-xx` })),
+			Array.from({ length: 12 }, (_, i) =>
+				loginReq({ phone: PHONE, password: `guess-${i}-xx` }, '10.8.8.8'),
+			),
 		);
 		expect(results.filter((r) => r.status === 401)).toHaveLength(5);
 		expect(results.filter((r) => r.status === 429)).toHaveLength(7);
+	});
+
+	it('guessing spread over many networks stops at 50 a day; the recovery code unlocks the number', async () => {
+		const first = await signUp();
+		const guesses = await Promise.all(
+			Array.from({ length: LOGIN_DAILY_MAX_FAILS }, (_, i) =>
+				loginReq({ phone: PHONE, password: `spread-${i}-xx` }),
+			),
+		);
+		expect(guesses.every((g) => g.status === 401)).toBe(true);
+		const locked = await loginReq({ phone: PHONE, password: PASSWORD }).expect(429);
+		expect(locked.body.error.code).toBe('LOGIN_LOCKED');
+		await resetReq({ phone: PHONE, code: first.recoveryCode, newPassword: 'new-pass-2027' }).expect(
+			200,
+		);
+		await loginReq({ phone: PHONE, password: 'new-pass-2027' }).expect(200);
 	});
 
 	it('rate limits: one internet address cannot try many numbers or create many accounts', async () => {
@@ -211,8 +241,8 @@ describe('phone + password sign-in (D-089) and tokens', () => {
 		}
 	});
 
-	it('SMS-era accounts without a password cannot log in with any password', async () => {
-		await t.prisma.user.create({
+	it('SMS-era accounts move to a password only from a signed-in phone; the number alone claims nothing', async () => {
+		const legacy = await t.prisma.user.create({
 			data: {
 				phoneE164: E164,
 				phoneVerifiedAt: new Date(),
@@ -220,8 +250,58 @@ describe('phone + password sign-in (D-089) and tokens', () => {
 				roles: { create: { role: 'BUYER' } },
 			},
 		});
-		const res = await loginReq({ phone: PHONE, password: PASSWORD }).expect(401);
-		expect(res.body.error.code).toBe('INVALID_CREDENTIALS');
+		// A stranger who only knows the number: cannot sign up, log in or reset.
+		const taken = await register({ phone: PHONE, password: PASSWORD, accountType: 'BUYER' }).expect(
+			409,
+		);
+		expect(taken.body.error.code).toBe('PHONE_TAKEN');
+		for (const password of [PASSWORD, 'x']) await loginReq({ phone: PHONE, password }).expect(401);
+		await resetReq({
+			phone: PHONE,
+			code: 'AAAA-BBBB-CCCC-DDDD',
+			newPassword: 'new-pass-2027',
+		}).expect(400);
+		// The owner's phone, still signed in from the SMS era (its refresh token), sets the first password.
+		const session = await t.app
+			.get(SessionService)
+			.create(t.prisma, { userId: legacy.id, deviceId: null });
+		const refreshed = await request(t.http)
+			.post('/v1/auth/refresh')
+			.send({ refreshToken: session.refreshToken })
+			.expect(200);
+		const auth = { Authorization: `Bearer ${refreshed.body.accessToken}` };
+		const me = await request(t.http).get('/v1/me').set(auth).expect(200);
+		expect(me.body).toMatchObject({ hasPassword: false, phoneVerified: true });
+		const set = await request(t.http)
+			.post('/v1/auth/password')
+			.set(auth)
+			.send({ newPassword: 'new-pass-2027' })
+			.expect(200);
+		expect(set.body.recoveryCode).toMatch(/^[A-Z2-7]{4}(-[A-Z2-7]{4}){3}$/);
+		await loginReq({ phone: PHONE, password: 'new-pass-2027' }).expect(200);
+		// From now on the current password is needed.
+		await request(t.http)
+			.post('/v1/auth/password')
+			.set(auth)
+			.send({ newPassword: 'other-pass-2028' })
+			.expect(401);
+		const row = await t.prisma.user.findUniqueOrThrow({ where: { id: legacy.id } });
+		expect(row.phoneVerificationMethod).toBe('SMS_OTP'); // historic evidence kept, nothing new claimed
+	});
+
+	it('the database refuses a second account type on one account (D-082)', async () => {
+		const { user } = await signUp();
+		await expect(
+			t.prisma.userRole.create({ data: { userId: user.id, role: 'RIDER' } }),
+		).rejects.toThrow();
+		expect(await t.prisma.userRole.count({ where: { userId: user.id } })).toBe(1);
+	});
+
+	it('the removed SMS login routes tell old app builds to update (426)', async () => {
+		for (const path of ['/v1/auth/otp/request', '/v1/auth/otp/verify']) {
+			const res = await request(t.http).post(path).send({ phone: PHONE }).expect(426);
+			expect(res.body.error.code).toBe('UPGRADE_REQUIRED');
+		}
 	});
 
 	it('changing the password needs the current one and signs out other phones', async () => {
@@ -329,19 +409,12 @@ describe('phone + password sign-in (D-089) and tokens', () => {
 		expect(row.resetCodeHash).toBeNull();
 	});
 
-	it('reset tries are limited per number (no code guessing)', async () => {
-		await signUp();
-		for (let i = 0; i < 5; i++)
-			await resetReq({
-				phone: PHONE,
-				code: 'AAAA-BBBB-CCCC-DDDD',
-				newPassword: 'new-pass-2027',
-			}).expect(400);
-		await resetReq({
-			phone: PHONE,
-			code: 'AAAA-BBBB-CCCC-DDDD',
-			newPassword: 'new-pass-2027',
-		}).expect(429);
+	it("reset tries are limited per number and network; a stranger cannot use up the owner's tries", async () => {
+		const first = await signUp();
+		const bad = { phone: PHONE, code: 'AAAA-BBBB-CCCC-DDDD', newPassword: 'new-pass-2027' };
+		for (let i = 0; i < 5; i++) await resetReq(bad, '10.4.4.4').expect(400);
+		await resetReq(bad, '10.4.4.4').expect(429);
+		await resetReq({ ...bad, code: first.recoveryCode }, '10.4.4.5').expect(200);
 	});
 
 	it('a new recovery code needs the password; the old code stops working', async () => {

@@ -6,16 +6,14 @@
  *   pnpm --filter @qareebgo/api job:test                 (near the rider's last position)
  *   pnpm --filter @qareebgo/api job:test -- --lat 33.68 --lng 73.04
  * Needs: the API running, `accounts:test` done, the rider ONLINE in the app (location fresh).
- * Refuses to run in production.
+ * Refuses to run in production or against a non-local database (dev-only.ts).
  */
 import { PrismaPg } from '@prisma/adapter-pg';
 import { Redis } from 'ioredis';
 import { PrismaClient } from '../src/generated/prisma/client.js';
+import { assertLocalDevDatabase } from './dev-only.js';
 
-if (process.env.NODE_ENV === 'production') {
-	console.error('Refusing to run: this script is for development only.');
-	process.exit(1);
-}
+const DATABASE_URL = assertLocalDevDatabase();
 
 const argv = process.argv.slice(2).filter((a) => a !== '--');
 const arg = (n: string) => {
@@ -30,7 +28,7 @@ const PASSWORD = process.env.TEST_ACCOUNTS_PASSWORD ?? 'test-pass-2026'; // same
 const PHONES = { buyer: '+923000000001', shop: '+923000000002', rider: '+923000000003' };
 
 const prisma = new PrismaClient({
-	adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL as string }),
+	adapter: new PrismaPg({ connectionString: DATABASE_URL }),
 });
 const redis = new Redis(process.env.REDIS_URL as string);
 

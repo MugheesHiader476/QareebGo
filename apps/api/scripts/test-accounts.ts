@@ -8,16 +8,14 @@
  * Log in with phone + password (D-089). The password is TEST_ACCOUNTS_PASSWORD from apps/api/.env, or
  * --password, or the dev default below — these are local development accounts only.
  * Pair with DEV_ANY_LOCATION=true so any place counts as inside the launch area.
- * Refuses to run in production.
+ * Refuses to run in production or against a database that is not on this computer (dev-only.ts).
  */
 import { PrismaPg } from '@prisma/adapter-pg';
 import argon2 from 'argon2';
 import { PrismaClient } from '../src/generated/prisma/client.js';
+import { assertLocalDevDatabase } from './dev-only.js';
 
-if (process.env.NODE_ENV === 'production') {
-	console.error('Refusing to run: this script is for development only.');
-	process.exit(1);
-}
+const DATABASE_URL = assertLocalDevDatabase();
 
 const argv = process.argv.slice(2).filter((a) => a !== '--');
 const arg = (name: string) => {
@@ -28,7 +26,7 @@ const arg = (name: string) => {
 const PHONES = { buyer: '+923000000001', shop: '+923000000002', rider: '+923000000003' } as const;
 
 const prisma = new PrismaClient({
-	adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL as string }),
+	adapter: new PrismaPg({ connectionString: DATABASE_URL }),
 });
 
 /** One number = one account type (D-082): the account gets exactly this one role. */

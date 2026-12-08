@@ -19,6 +19,7 @@ import {
 	type UpdateMeBody,
 } from '@qareebgo/shared';
 import { z } from 'zod';
+import { AppError } from '../common/app-error.js';
 import { ApiContract, ZBody } from '../common/zod.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import type { AuthUser } from './auth-context.js';
@@ -36,6 +37,25 @@ export class AuthController {
 		private readonly auth: AuthService,
 		private readonly sessions: SessionService,
 	) {}
+
+	/**
+	 * App builds from the SMS era still call these. Answer 426 (the old app shows its "update QareebGo"
+	 * screen) instead of a confusing 404. No code is sent or checked.
+	 */
+	@Public()
+	@Post(['otp/request', 'otp/verify'])
+	@ApiContract({
+		summary: 'Removed (D-089): always 426 UPGRADE_REQUIRED so old app builds ask to update',
+		errors: { 426: 'UPGRADE_REQUIRED' },
+	})
+	smsEraLogin(): never {
+		throw new AppError(
+			426,
+			'UPGRADE_REQUIRED',
+			'Please update QareebGo from the Play Store to continue.',
+			{ reason: 'SMS_LOGIN_REMOVED' },
+		);
+	}
 
 	@Public()
 	@Post('register')

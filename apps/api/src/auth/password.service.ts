@@ -10,6 +10,7 @@ import { Injectable } from '@nestjs/common';
 import argon2 from 'argon2';
 import { InjectEnv } from '../config/config.module.js';
 import type { Env } from '../config/env.js';
+import { passwordWeakness } from './password-policy.js';
 
 const B32 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
 export const RESET_CODE_MINUTES = 30;
@@ -47,10 +48,9 @@ export class PasswordService {
 		return hash !== null && ok;
 	}
 
-	/** Same digits as the phone number (e.g. "3001234567") are refused as a password. */
-	looksLikePhone(password: string, phoneE164: string): boolean {
-		const digits = password.replace(/\D/g, '');
-		return digits.length >= 7 && phoneE164.replace(/\D/g, '').includes(digits);
+	/** Why a new password is too easy (server-side list + patterns + the phone number), or null. */
+	weakness(password: string, phoneE164: string): string | null {
+		return passwordWeakness(password, phoneE164);
 	}
 
 	/** New recovery code: 16 chars, shown as XXXX-XXXX-XXXX-XXXX. */
