@@ -26,8 +26,7 @@ export const NAV: NavItem[] = [
 		href: '/users',
 		label: 'Users',
 		icon: 'users',
-		permission: 'users.suspend',
-		milestone: 'later',
+		permission: 'users.login_reset',
 	},
 	{
 		href: '/catalog',

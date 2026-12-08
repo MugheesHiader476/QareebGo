@@ -42,7 +42,7 @@ export default function Terms() {
 					</p>
 					<h2>Your account</h2>
 					<ul>
-						<li>Use your own phone number; keep one-time codes private.</li>
+						<li>Use your own phone number; keep your password and recovery code private.</li>
 						<li>Shops and riders must give true identity documents and keep them current.</li>
 						<li>
 							Prohibited and restricted goods may not be listed. We may remove listings and suspend
@@ -84,8 +84,8 @@ export default function Terms() {
 					</p>
 					<h2>اکاؤنٹ</h2>
 					<p>
-						اپنا فون نمبر استعمال کریں اور کوڈ کسی کو نہ بتائیں۔ ممنوعہ اشیاء نہیں بیچی جا سکتیں۔
-						شرائط توڑنے والے اکاؤنٹ معطل ہو سکتے ہیں۔
+						اپنا فون نمبر استعمال کریں اور اپنا پاس ورڈ اور ریکوری کوڈ کسی کو نہ بتائیں۔ ممنوعہ
+						اشیاء نہیں بیچی جا سکتیں۔ شرائط توڑنے والے اکاؤنٹ معطل ہو سکتے ہیں۔
 					</p>
 					<h2>قانون</h2>
 					<p>یہ شرائط پاکستان کے قوانین کے تحت ہیں۔</p>

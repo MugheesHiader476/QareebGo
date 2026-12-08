@@ -19,8 +19,8 @@ export default function Privacy() {
 					<h2>What we collect</h2>
 					<ul>
 						<li>
-							<b>Everyone:</b> phone number (to sign in with a one-time code), name, language, and
-							device push token.
+							<b>Everyone:</b> phone number and password (to sign in; the password is stored only as
+							a one-way hash), name, language, and device push token.
 						</li>
 						<li>
 							<b>Buyers:</b> delivery addresses and map pins, orders, ratings and complaints.
@@ -46,9 +46,9 @@ export default function Privacy() {
 					</ul>
 					<h2>How it is used</h2>
 					<p>
-						To run orders and deliveries, verify shops and riders, prevent fraud, send order
-						notifications and SMS codes, settle weekly bills, and handle complaints. We do not sell
-						your data and do not show ads.
+						To run orders and deliveries, verify shops and riders, prevent fraud, send order push
+						notifications, settle weekly bills, and handle complaints. We do not sell your data and
+						do not show ads.
 					</p>
 					<h2>Who sees it</h2>
 					<ul>
@@ -57,8 +57,8 @@ export default function Privacy() {
 						</li>
 						<li>The rider on your order sees the pickup and drop point and a contact number.</li>
 						<li>
-							Service providers that host our servers, send SMS and push notifications, and store
-							files — only to provide those services.
+							Service providers that host our servers, send push notifications, and store files —
+							only to provide those services.
 						</li>
 						<li>Authorities, when Pakistani law requires it.</li>
 					</ul>
@@ -93,7 +93,10 @@ export default function Privacy() {
 					</p>
 					<h2>ہم کیا لیتے ہیں</h2>
 					<ul>
-						<li>سب: فون نمبر (کوڈ سے لاگ اِن)، نام، زبان، نوٹیفکیشن ٹوکن۔</li>
+						<li>
+							سب: فون نمبر اور پاس ورڈ (لاگ اِن کے لیے؛ پاس ورڈ صرف ناقابلِ واپسی ہیش کی صورت میں
+							محفوظ)، نام، زبان، نوٹیفکیشن ٹوکن۔
+						</li>
 						<li>خریدار: ڈلیوری کے پتے اور نقشے کا نشان، آرڈر، ریٹنگ اور شکایات۔</li>
 						<li>
 							دکاندار: دکان کی تفصیل اور جگہ، اشیاء کی تصاویر، تصدیق کے لیے شناختی کارڈ نمبر اور
@@ -107,14 +110,14 @@ export default function Privacy() {
 					</ul>
 					<h2>استعمال</h2>
 					<p>
-						آرڈر اور ڈلیوری چلانا، دکانوں اور رائیڈرز کی تصدیق، دھوکہ روکنا، اطلاعات اور ایس ایم ایس
-						کوڈ بھیجنا، ہفتہ وار بل اور شکایات۔ ہم آپ کا ڈیٹا نہیں بیچتے اور اشتہار نہیں دکھاتے۔
+						آرڈر اور ڈلیوری چلانا، دکانوں اور رائیڈرز کی تصدیق، دھوکہ روکنا، پُش اطلاعات بھیجنا، ہفتہ
+						وار بل اور شکایات۔ ہم آپ کا ڈیٹا نہیں بیچتے اور اشتہار نہیں دکھاتے۔
 					</p>
 					<h2>کون دیکھتا ہے</h2>
 					<p>
 						جس دکان سے آپ آرڈر کریں وہ اس آرڈر کے لیے آپ کا نام، فون اور پتہ دیکھتی ہے؛ رائیڈر پِک اپ
-						اور ڈراپ کی جگہ دیکھتا ہے؛ سرور، ایس ایم ایس اور نوٹیفکیشن فراہم کرنے والی کمپنیاں؛ اور
-						قانون کے مطابق سرکاری ادارے۔
+						اور ڈراپ کی جگہ دیکھتا ہے؛ سرور اور نوٹیفکیشن فراہم کرنے والی کمپنیاں؛ اور قانون کے
+						مطابق سرکاری ادارے۔
 					</p>
 					<h2>کتنی دیر رکھتے ہیں</h2>
 					<p>

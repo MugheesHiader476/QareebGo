@@ -17,7 +17,9 @@ export default function Support() {
 					</p>
 					<p>
 						<b>Anything else:</b> WhatsApp or call {SITE.supportPhone}, or email {SITE.supportEmail}
-						. Never share your login code with anyone — QareebGo staff will never ask for it.
+						. Never share your password or recovery code with anyone — QareebGo staff will never ask
+						for them. Lost both? Contact us: we check that the account is yours and give you a
+						one-time reset code.
 					</p>
 					<p>
 						{SITE.businessName}, {SITE.city}
@@ -31,7 +33,9 @@ export default function Support() {
 					</p>
 					<p>
 						<b>باقی سب:</b> {SITE.supportPhone} پر واٹس ایپ یا کال کریں، یا {SITE.supportEmail} پر
-						ای میل کریں۔ اپنا لاگ اِن کوڈ کسی کو نہ بتائیں — قریب گو کا عملہ کبھی نہیں مانگے گا۔
+						ای میل کریں۔ اپنا پاس ورڈ یا ریکوری کوڈ کسی کو نہ بتائیں — قریب گو کا عملہ کبھی نہیں
+						مانگے گا۔ دونوں کھو گئے؟ ہم سے رابطہ کریں: ہم تصدیق کر کے آپ کو ایک بار کا ری سیٹ کوڈ
+						دیں گے۔
 					</p>
 				</>
 			}
