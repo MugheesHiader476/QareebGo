@@ -390,18 +390,20 @@ model User {
   createdAt       DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt       DateTime   @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  roles         UserRole[]
-  sessions      Session[]
-  devices       Device[]
-  addresses     Address[]
-  shop          Shop?
-  riderProfile  RiderProfile?
-  verifications VerificationRequest[]
-  orders        Order[]               @relation("BuyerOrders")
-  files         File[]
-  notifications Notification[]
-  reviews       Review[]
-  tickets       Ticket[]
+  roles               UserRole[]
+  sessions            Session[]
+  devices             Device[]
+  addresses           Address[]
+  shop                Shop?
+  riderProfile        RiderProfile?
+  verifications       VerificationRequest[]
+  orders              Order[]               @relation("BuyerOrders")
+  files               File[]
+  notifications       Notification[]
+  reviews             Review[]
+  tickets             Ticket[]
+  orderMessages       OrderMessage[]
+  orderMessageReports OrderMessageReport[]
 
   @@map("users")
 }
@@ -966,17 +968,18 @@ model Order {
   createdAt          DateTime                               @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt          DateTime                               @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  buyer     User            @relation("BuyerOrders", fields: [buyerUserId], references: [id])
-  shop      Shop            @relation(fields: [shopId], references: [id])
-  district  District        @relation(fields: [districtId], references: [id])
-  items     OrderItem[]
-  events    OrderEvent[]
-  delivery  Delivery?
-  reviews   Review[]
-  tickets   Ticket[]
-  payments  Payment[]
-  messages  OrderMessage[]
-  chatReads OrderChatRead[]
+  buyer          User                 @relation("BuyerOrders", fields: [buyerUserId], references: [id])
+  shop           Shop                 @relation(fields: [shopId], references: [id])
+  district       District             @relation(fields: [districtId], references: [id])
+  items          OrderItem[]
+  events         OrderEvent[]
+  delivery       Delivery?
+  reviews        Review[]
+  tickets        Ticket[]
+  payments       Payment[]
+  messages       OrderMessage[]
+  chatReads      OrderChatRead[]
+  messageReports OrderMessageReport[]
 
   @@unique([buyerUserId, idempotencyKey])
   @@index([shopId, status, placedAt(sort: Desc)])
@@ -1545,6 +1548,7 @@ model File {
   verificationDocuments VerificationDocument[]
   productImages         ProductImage[]
   proofPhotos           ProofPhoto[]
+  orderMessages         OrderMessage[]
 
   @@index([ownerUserId, createdAt])
   @@index([status, createdAt])
@@ -1572,6 +1576,8 @@ model OrderMessage {
 
   order   Order                @relation(fields: [orderId], references: [id])
   reports OrderMessageReport[]
+  author  User                 @relation(fields: [authorId], references: [id])
+  photo   File?                @relation(fields: [photoFileId], references: [id], onDelete: SetNull)
 
   @@index([orderId, createdAt])
   @@map("order_messages")
@@ -1591,7 +1597,9 @@ model OrderMessageReport {
   resolvedAt     DateTime?        @map("resolved_at") @db.Timestamptz(6)
   createdAt      DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
 
-  message OrderMessage @relation(fields: [messageId], references: [id])
+  message  OrderMessage @relation(fields: [messageId], references: [id])
+  order    Order        @relation(fields: [orderId], references: [id])
+  reporter User         @relation(fields: [reporterUserId], references: [id])
 
   @@unique([messageId, reporterUserId])
   @@index([status, createdAt])
