@@ -18,8 +18,9 @@ Urdu (right-to-left) by default, English one tap away.
    pnpm --filter @qareebgo/mobile dev
    ```
 
-Login codes are **not sent by SMS** in development: they appear in the API's log as
-`[DEV SMS — not really sent]`. The test numbers `0300 0000001` and `0300 0000002` always use `123456`.
+Sign in with a phone number and password (D-089, no SMS). For ready-made local test accounts run
+`pnpm --filter @qareebgo/api accounts:test` and log in with the password it prints about
+(`TEST_ACCOUNTS_PASSWORD`, dev default `test-pass-2026`).
 
 ## What is in M1
 
@@ -48,4 +49,4 @@ pnpm --filter @qareebgo/mobile bundle:check  # builds the Android JS bundle
 ```
 
 Notes: styling uses React Native StyleSheet with the design tokens instead of NativeWind
-(decision D-031). SMS auto-fill and the loud order ringtone need a development build (task in M3).
+(decision D-031). The loud order ringtone needs a development build (task in M3).

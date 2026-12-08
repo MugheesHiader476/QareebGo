@@ -6,38 +6,38 @@ recipient's `preferred_lang`. Every send is a BullMQ job with retries; failures 
 
 ## 1. Channels
 
-| Channel      | Use                                                  | Notes                                                                                |
-| ------------ | ---------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| Push (FCM)   | Everything time-sensitive                            | data + notification payload; Android channel per type ([10](10-mobile-app-ux.md) §5) |
-| Socket       | Live screen updates                                  | hint only; clients refetch                                                           |
-| SMS          | OTP; critical fallbacks when push isn't acknowledged | costs money → only where listed                                                      |
-| In-app inbox | Persistent record                                    | `notifications` table                                                                |
+| Channel      | Use                                                                            | Notes                                                                                |
+| ------------ | ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------ |
+| Push (FCM)   | Everything time-sensitive                                                      | data + notification payload; Android channel per type ([10](10-mobile-app-ux.md) §5) |
+| Socket       | Live screen updates                                                            | hint only; clients refetch                                                           |
+| ~~SMS~~      | **Removed (D-089).** QareebGo sends no SMS; push + inbox are the only channels | —                                                                                    |
+| In-app inbox | Persistent record                                                              | `notifications` table                                                                |
 
 **Push acknowledgement fallback:** for shop new-order and rider assignment, the app calls
-`POST /notifications/ack` when the push is displayed. If no ack within 60 s → SMS.
+`POST /notifications/ack` when the push is displayed. If no ack within 60 s → the push rings once more and the staff orders board gets a live alert (D-089; was SMS).
 
 ## 2. Event → notification matrix
 
-| Event                                       | Buyer                                     | Shop                                                   | Rider             | Admin                 |
-| ------------------------------------------- | ----------------------------------------- | ------------------------------------------------------ | ----------------- | --------------------- |
-| `order.placed`                              | inbox                                     | push MAX + ring; SMS if no ack 60 s; reminder at 2 min |                   |                       |
-| `order.confirmed`                           | push                                      |                                                        |                   |                       |
-| `order.rejected` / auto-cancel              | push + SMS                                | push (timeout warning)                                 |                   |                       |
-| `order.ready`                               | push                                      |                                                        |                   |                       |
-| `delivery.offer`                            |                                           |                                                        | push MAX + socket |                       |
-| `delivery.assigned`                         | push (rider name, vehicle no.)            | push                                                   |                   |                       |
-| `delivery.no_rider_found`                   | push ("finding a rider is taking longer") | push + options                                         |                   | ops alert if 2nd time |
-| `delivery.picked_up`                        | push + **SMS with delivery code**         | push                                                   |                   |                       |
-| `delivery.arrived_drop`                     | push "Rider is outside"                   |                                                        |                   |                       |
-| `order.delivered`                           | push + rate prompt                        | push                                                   | push earning      |                       |
-| `delivery.failed`                           | push                                      | push (return coming)                                   |                   | ops alert             |
-| `verification.approved/rejected/needs_info` |                                           | push + SMS                                             | push + SMS        |                       |
-| `verification.submitted`                    |                                           |                                                        |                   | panel badge           |
-| `rider.cash_limit_80/100`                   |                                           |                                                        | push              |                       |
-| `cash_deposit.verified/rejected`            |                                           |                                                        | push              |                       |
-| `payout.paid`                               |                                           | push + SMS                                             | push + SMS        |                       |
-| `ticket.updated`                            | push                                      | push                                                   | push              |                       |
-| `order.stuck` / reconciliation failure      |                                           |                                                        |                   | email + panel alert   |
+| Event                                       | Buyer                                     | Shop                                                                         | Rider             | Admin                 |
+| ------------------------------------------- | ----------------------------------------- | ---------------------------------------------------------------------------- | ----------------- | --------------------- |
+| `order.placed`                              | inbox                                     | push MAX + ring; second ring + staff alert if no ack 60 s; reminder at 2 min |                   |                       |
+| `order.confirmed`                           | push                                      |                                                                              |                   |                       |
+| `order.rejected` / auto-cancel              | push                                      | push (timeout warning)                                                       |                   |                       |
+| `order.ready`                               | push                                      |                                                                              |                   |                       |
+| `delivery.offer`                            |                                           |                                                                              | push MAX + socket |                       |
+| `delivery.assigned`                         | push (rider name, vehicle no.)            | push                                                                         |                   |                       |
+| `delivery.no_rider_found`                   | push ("finding a rider is taking longer") | push + options                                                               |                   | ops alert if 2nd time |
+| `delivery.picked_up`                        | push with delivery code (also on screen)  | push                                                                         |                   |                       |
+| `delivery.arrived_drop`                     | push "Rider is outside"                   |                                                                              |                   |                       |
+| `order.delivered`                           | push + rate prompt                        | push                                                                         | push earning      |                       |
+| `delivery.failed`                           | push                                      | push (return coming)                                                         |                   | ops alert             |
+| `verification.approved/rejected/needs_info` |                                           | push                                                                         | push              |                       |
+| `verification.submitted`                    |                                           |                                                                              |                   | panel badge           |
+| `rider.cash_limit_80/100`                   |                                           |                                                                              | push              |                       |
+| `cash_deposit.verified/rejected`            |                                           |                                                                              | push              |                       |
+| `payout.paid`                               |                                           | push                                                                         | push              |                       |
+| `ticket.updated`                            | push                                      | push                                                                         | push              |                       |
+| `order.stuck` / reconciliation failure      |                                           |                                                                              |                   | email + panel alert   |
 
 ## 3. Template example (`packages/shared/src/i18n/notifications.ts`)
 
@@ -48,7 +48,7 @@ orderPlacedShop: {
 }
 ```
 
-SMS templates stay under 70 Unicode characters where possible (1 segment) or are sent in English/Roman Urdu (160 chars) to save cost — decided per template.
+Push texts live in `packages/shared/src/i18n/notifications.ts` (Urdu + English). Security pushes (D-089): "reset code issued" and "password changed" go to every phone of the account.
 
 ## 4. Device token hygiene
 

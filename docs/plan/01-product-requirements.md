@@ -32,7 +32,7 @@ a separate account type (see [05](05-auth-and-identity.md)).
 
 ### Buyer
 
-- Sign up / log in with phone number + SMS OTP. Choose language (اردو / English).
+- Sign up / log in with phone number + password (D-089 — no SMS); a one-time recovery code for a forgotten password. Choose language (اردو / English).
 - Set delivery location: GPS pin + landmark text ("near Jamia Masjid, Ward 5") + phone.
 - Home: category tiles with pictures, nearby shops, popular products, search.
 - Browse by category → sub-category → products. Filters: price, shop, in-stock. Sort: nearest, price.
@@ -41,7 +41,7 @@ a separate account type (see [05](05-auth-and-identity.md)).
 - Basket (one shop per basket in v1 — see decisions log D-007), delivery fee shown before checkout.
 - Checkout: address, delivery estimate, payment = **Cash on Delivery** (v1); JazzCash/Easypaisa later.
 - Order tracking: status timeline, rider name/photo/vehicle number, call shop / call rider buttons, live map when rider is on the way.
-- Delivery OTP (4 digits) shown in app and sent by SMS — given to rider at handover.
+- Delivery OTP (4 digits) shown in the app and in the "on the way" push — given to rider at handover.
 - Rate shop and rider. Report a problem (missing item, damaged, wrong item).
 - Order history, re-order. Notifications inbox. Account deletion (Play Store requirement).
 
@@ -55,7 +55,7 @@ a separate account type (see [05](05-auth-and-identity.md)).
   3. Price, unit, stock (simple "In stock / Out of stock" toggle by default; quantity optional).
   4. Photo (camera, auto-compressed) — master catalog items come with a photo.
 - Product list: quick price edit, stock toggle, hide/unhide.
-- Incoming order: loud ringtone notification + SMS fallback, **Accept / Reject** with reason, auto-reject after timeout.
+- Incoming order: loud ringtone notification (rings again + staff alert if not seen in 60 s), **Accept / Reject** with reason, auto-reject after timeout.
 - After accepting: mark "Packed", then **Request rider** (parcel details pre-filled: number of packages, weight estimate, size, fragile, declared value) or choose "I will deliver myself".
 - See rider assigned, show **pickup code** to rider at handover.
 - Earnings: sales, commission deducted, payouts, statements.
@@ -92,7 +92,7 @@ sequenceDiagram
     actor R as Rider
     B->>App: Browse, add items, checkout (COD)
     App->>API: POST /orders (idempotent)
-    API-->>S: Push + ringtone + SMS fallback
+    API-->>S: Push + ringtone (second ring + staff alert if not seen)
     S->>API: Accept order
     S->>API: Mark packed + request rider (parcel details)
     API-->>R: Job offer to nearby verified riders (wave)

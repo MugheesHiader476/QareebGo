@@ -57,7 +57,7 @@ For each task inside the milestone:
 | Commission, COD, ledger postings, deposits, payouts, reports      | `09-payments-commission-ledger.md`              |
 | Any mobile screen                                                 | `10-mobile-app-ux.md`                           |
 | Any admin page                                                    | `11-admin-panel.md`                             |
-| Push / SMS / inbox                                                | `12-notifications.md`                           |
+| Push / inbox (no SMS — D-089)                                     | `12-notifications.md`                           |
 | Security controls                                                 | `13-security.md`                                |
 | Deploy, load balancing, caching, scaling, monitoring              | `14-infrastructure-and-scaling.md`              |
 | Tests                                                             | `15-testing-and-quality.md`                     |
@@ -73,7 +73,7 @@ For each task inside the milestone:
 - **Transactions:** state change + `order_events` + outbox row together; never publish to queues inside the request transaction.
 - **Timers** are BullMQ delayed jobs that can be re-created from DB state (`timers.reconcile`).
 - **Every external service** behind an interface with a fake implementation for local/tests.
-- **Mobile:** strings via i18next (`ur` default, `en`), RTL-safe styles (`start`/`end`, not `left`/`right`), touch targets ≥ 48 dp, loading/empty/error/offline states, `FLAG_SECURE` on OTP/code/KYC screens.
+- **Mobile:** strings via i18next (`ur` default, `en`), RTL-safe styles (`start`/`end`, not `left`/`right`), touch targets ≥ 48 dp, loading/empty/error/offline states, `FLAG_SECURE` on recovery-code / reset / delivery-code / KYC screens.
 - **Formatting:** Prettier with tabs and single quotes (matches existing code).
 - **Brand:** name is always "QareebGo". Use logo files and colours from `packages/brand/` per `packages/brand/README.md`; never the archived "QasbaGo" image.
 - **Git hygiene:** new tooling outputs, generated folders or secret files get a rule in the root `.gitignore` in the same change.
@@ -82,7 +82,8 @@ For each task inside the milestone:
 ## Red lines (stop and ask if a request conflicts with these)
 
 - Floats for money, client-trusted prices, or editing/deleting ledger, audit or order-event rows.
-- Logging phone numbers, CNIC, OTPs, tokens or addresses; public URLs for KYC files.
+- Logging phone numbers, CNIC, passwords, recovery/reset codes, tokens or addresses; public URLs for KYC files.
+- Sending SMS or adding an SMS provider (D-089) — phone verification only through `PhoneVerificationProvider` (`docs/FUTURE_PHONE_VERIFICATION.md`); never set `phone_verified_at` outside `PhoneVerificationPolicy`.
 - Endpoints without ownership checks and a cross-tenant test.
 - Accepting LLM output that isn't validated against the category allow-list, or sending user PII to an LLM.
 - Committing QareebGo work into the parent Preline repository (`../`).

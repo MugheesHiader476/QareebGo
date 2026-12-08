@@ -31,15 +31,15 @@ stateDiagram-v2
 
 Timers (BullMQ delayed jobs, values in `app_settings`):
 
-| Timer                         | Default                                                   | Action                                                                            |
-| ----------------------------- | --------------------------------------------------------- | --------------------------------------------------------------------------------- |
-| Shop must respond to `PLACED` | 5 min (reminder SMS + louder push at 2 min)               | auto-`CANCELLED` (reason `SHOP_TIMEOUT`), counts against shop's acceptance rate   |
-| `CONFIRMED` → packed          | prepMinutes + 30 min                                      | alert shop, then ops                                                              |
-| Dispatch searching            | 15 min total                                              | `NO_RIDER_FOUND` → shop chooses retry/bump/self-deliver/cancel                    |
-| Rider at pickup → picked up   | 20 min                                                    | ops alert                                                                         |
-| Out for delivery              | distance-based ETA × 2                                    | ops alert ("stuck order")                                                         |
-| Waiting at drop               | 10 min after `arrived-drop` with ≥ 2 logged call attempts | rider may mark `DELIVERY_FAILED`                                                  |
-| `DELIVERED` → `COMPLETED`     | 24 h                                                      | ledger finalisation already happened at DELIVERED; this closes the dispute window |
+| Timer                         | Default                                                                       | Action                                                                            |
+| ----------------------------- | ----------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| Shop must respond to `PLACED` | 5 min (reminder push at 2 min; second ring + staff alert if not seen in 60 s) | auto-`CANCELLED` (reason `SHOP_TIMEOUT`), counts against shop's acceptance rate   |
+| `CONFIRMED` → packed          | prepMinutes + 30 min                                                          | alert shop, then ops                                                              |
+| Dispatch searching            | 15 min total                                                                  | `NO_RIDER_FOUND` → shop chooses retry/bump/self-deliver/cancel                    |
+| Rider at pickup → picked up   | 20 min                                                                        | ops alert                                                                         |
+| Out for delivery              | distance-based ETA × 2                                                        | ops alert ("stuck order")                                                         |
+| Waiting at drop               | 10 min after `arrived-drop` with ≥ 2 logged call attempts                     | rider may mark `DELIVERY_FAILED`                                                  |
+| `DELIVERED` → `COMPLETED`     | 24 h                                                                          | ledger finalisation already happened at DELIVERED; this closes the dispute window |
 
 Cancellation & stock: on `REJECTED`/`CANCELLED` before pickup, tracked stock is restored.
 
@@ -144,18 +144,18 @@ difference (deducted from shop payable) — buyer's price never changes after or
 
 ## 6. Parcel security
 
-| Risk                                     | Control                                                                                                                                                                   |
-| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Fake / unknown rider                     | Admin KYC (CNIC, selfie, licence, vehicle), trust tiers, guarantor for TRUSTED                                                                                            |
-| Wrong person collects parcel at shop     | **Pickup code**: 4-digit code shown in the shop app for that order; rider enters it (or scans QR). Shop app also shows rider photo & vehicle number to match              |
-| Parcel swapped/opened                    | Shop seals parcel and writes order no. on it; **pickup photo** by rider; declared value; fragile flag                                                                     |
-| Rider claims delivery without delivering | **Delivery OTP**: 4-digit code known only to buyer (app + SMS); hashed in DB; 5 attempts then locked → ops call. Delivery photo + GPS within 200 m of drop point required |
-| Buyer claims non-delivery                | OTP proof + photo + GPS trail shown in dispute                                                                                                                            |
-| Rider runs with high-value goods or cash | Max parcel value and cash limit by tier; can't take new jobs over cash limit; CNIC & guarantor on file; GPS trail; ban list by CNIC hash                                  |
-| Buyer not available / refuses            | Wait timer, logged calls, return-to-shop with **return code** from shop; repeat no-shows lose COD privilege                                                               |
-| Damage in transit                        | Rider reports incident with photo → ticket; liability rules in rider T&Cs; R2 optional insurance                                                                          |
-| Shop gives wrong/missing items           | Buyer ticket with photo within 24 h; shop payable adjusted                                                                                                                |
-| Off-platform deals (bypass commission)   | Low commission, value from riders/buyers, rating & visibility only for on-app orders; phone shown only during active orders                                               |
+| Risk                                     | Control                                                                                                                                                                    |
+| ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Fake / unknown rider                     | Admin KYC (CNIC, selfie, licence, vehicle), trust tiers, guarantor for TRUSTED                                                                                             |
+| Wrong person collects parcel at shop     | **Pickup code**: 4-digit code shown in the shop app for that order; rider enters it (or scans QR). Shop app also shows rider photo & vehicle number to match               |
+| Parcel swapped/opened                    | Shop seals parcel and writes order no. on it; **pickup photo** by rider; declared value; fragile flag                                                                      |
+| Rider claims delivery without delivering | **Delivery OTP**: 4-digit code known only to buyer (app + push); hashed in DB; 5 attempts then locked → ops call. Delivery photo + GPS within 200 m of drop point required |
+| Buyer claims non-delivery                | OTP proof + photo + GPS trail shown in dispute                                                                                                                             |
+| Rider runs with high-value goods or cash | Max parcel value and cash limit by tier; can't take new jobs over cash limit; CNIC & guarantor on file; GPS trail; ban list by CNIC hash                                   |
+| Buyer not available / refuses            | Wait timer, logged calls, return-to-shop with **return code** from shop; repeat no-shows lose COD privilege                                                                |
+| Damage in transit                        | Rider reports incident with photo → ticket; liability rules in rider T&Cs; R2 optional insurance                                                                           |
+| Shop gives wrong/missing items           | Buyer ticket with photo within 24 h; shop payable adjusted                                                                                                                 |
+| Off-platform deals (bypass commission)   | Low commission, value from riders/buyers, rating & visibility only for on-app orders; phone shown only during active orders                                                |
 
 Codes are generated with a CSPRNG, stored as `HMAC(code, row salt)`, compared in constant time, and
 never logged. The buyer app shows the delivery OTP only after `PICKED_UP` to reduce early sharing.

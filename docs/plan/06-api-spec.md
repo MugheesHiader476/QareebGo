@@ -23,16 +23,20 @@ Base URL: `https://api.<domain>/v1`. JSON, UTF-8. OpenAPI is generated from code
 
 ### Auth (`@Public` except where noted)
 
-| Method | Path                | Notes                                                                                  |
-| ------ | ------------------- | -------------------------------------------------------------------------------------- |
-| POST   | `/auth/otp/request` | `{phone, purpose}`                                                                     |
-| POST   | `/auth/otp/verify`  | `{requestId, code, device:{platform, appVersion, fcmToken?, locale}}` → tokens         |
-| POST   | `/auth/refresh`     | `{refreshToken}` → rotated pair                                                        |
-| POST   | `/auth/logout`      | auth; revokes current session                                                          |
-| GET    | `/me`               | profile, roles, capabilities, shop/rider summary                                       |
-| PATCH  | `/me`               | name, preferred_lang                                                                   |
-| PUT    | `/me/device`        | update FCM token / app version                                                         |
-| DELETE | `/me`               | account deletion request (blocks if open orders / unpaid balance; otherwise anonymise) |
+| Method | Path                                    | Notes                                                                                                                                                     |
+| ------ | --------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| POST   | `/auth/register`                        | `{phone, password, accountType, device}` → tokens + one-time `recoveryCode` (D-089)                                                                       |
+| POST   | `/auth/login`                           | `{phone, password, accountType?, device}` → tokens; 401 `INVALID_CREDENTIALS`, 409 `ACCOUNT_TYPE_MISMATCH` (after the right password), 429 `LOGIN_LOCKED` |
+| POST   | `/auth/password/reset`                  | `{phone, code, newPassword, device}` — recovery code or staff reset code → tokens + new `recoveryCode`                                                    |
+| POST   | `/auth/password`                        | `{currentPassword?, newPassword}` (signed in; first password needs none)                                                                                  |
+| POST   | `/auth/recovery-code`                   | `{password}` → new `recoveryCode`                                                                                                                         |
+| POST   | `/auth/otp/request`, `/auth/otp/verify` | removed (D-089): always 426 `UPGRADE_REQUIRED` for old app builds                                                                                         |
+| POST   | `/auth/refresh`                         | `{refreshToken}` → rotated pair                                                                                                                           |
+| POST   | `/auth/logout`                          | auth; revokes current session                                                                                                                             |
+| GET    | `/me`                                   | profile, roles, capabilities, shop/rider summary                                                                                                          |
+| PATCH  | `/me`                                   | name, preferred_lang                                                                                                                                      |
+| PUT    | `/me/device`                            | update FCM token / app version                                                                                                                            |
+| DELETE | `/me`                                   | account deletion request (blocks if open orders / unpaid balance; otherwise anonymise)                                                                    |
 
 ### Geo & addresses
 
@@ -121,7 +125,7 @@ Base URL: `https://api.<domain>/v1`. JSON, UTF-8. OpenAPI is generated from code
 
 | GET | `/notifications?cursor` | |
 | POST | `/notifications/read` | `{ids}` or `{all:true}` |
-| POST | `/notifications/ack` | `{notificationId}` — app confirms a push was displayed; cancels the SMS fallback job |
+| POST | `/notifications/ack` | `{notificationId}` — app confirms a push was displayed; cancels the second ring and staff alert |
 
 ### Admin (`/admin/*`, admin token, permission-checked, audited)
 

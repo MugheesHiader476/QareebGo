@@ -1,36 +1,78 @@
 # 05 — Authentication, Authorization & Identity Verification
 
-## 1. App users: phone + OTP
+## 1. App users: phone + password (D-089 — no SMS)
 
-No passwords for buyers/shops/riders — rural users forget them and SIM = identity in Pakistan
-(SIMs are biometrically registered to a CNIC).
+> Until D-089 this section described SMS one-time codes (D-005). QareebGo now sends **no SMS**:
+> app users sign in with their Pakistani mobile number and a password. The number is the account
+> key and a contact number — **not** proof that the person owns it (see §1.4 and
+> `docs/FUTURE_PHONE_VERIFICATION.md`).
 
-### Flow
+### 1.1 Flow
 
 ```mermaid
 sequenceDiagram
     participant App
     participant API
     participant Redis
-    participant SMS
-    App->>API: POST /auth/otp/request {phone, purpose:"login"}
-    API->>API: normalise to E.164 (+92), check ban list, rate limits
-    API->>Redis: store HMAC(otp), attempts=0, TTL 5 min
-    API->>SMS: send "QareebGo code: 4821" (+ Android SMS Retriever hash)
-    API-->>App: {requestId, resendAfterSec: 60}
-    App->>API: POST /auth/otp/verify {requestId, code, deviceInfo}
-    API->>Redis: compare constant-time, attempts++ (max 5)
-    API->>API: upsert user, create device + session
-    API-->>App: {accessToken (15 min), refreshToken (30 days), user, roles, capabilities}
+    participant DB
+    App->>API: POST /auth/register {phone, password, accountType, device}
+    API->>API: normalise to +92, ban list, password policy, per-IP limit
+    API->>DB: user + one role + argon2id hash + HMAC(recovery code)
+    API-->>App: {tokens, user, isNewUser: true, recoveryCode (shown once)}
+    App->>API: POST /auth/login {phone, password, accountType?, device}
+    API->>Redis: reserve a try (per number+network, per number/day)
+    API->>DB: find user; argon2id verify (dummy hash for unknown numbers)
+    API-->>App: {tokens, user} | 401 INVALID_CREDENTIALS | 409 ACCOUNT_TYPE_MISMATCH | 429 LOGIN_LOCKED
 ```
 
 Rules:
 
-- OTP: 6 digits (4 is too guessable at scale), single use, 5-minute TTL, max 5 verify attempts per request.
-- Rate limits (Redis sliding window): per phone 3 requests / 10 min and 10 / day; per IP 20 / hour; per device 10 / day. Global SMS budget circuit-breaker (alert + stop if spend spikes — protects against SMS-pumping fraud).
-- Only `+92` mobile numbers accepted in R1 (`3xx xxxxxxx`).
-- Auto-fill on Android via **SMS Retriever API** (no SMS read permission needed).
-- In `local`/`staging`, a fixed OTP for allow-listed test numbers only (never in prod — enforced by config validation).
+- **One account per phone number** (`users.phone_e164` unique, any writing of the number is the same
+  account) with **exactly one account type** (D-082; a database trigger refuses a second type). It is
+  _not_ "one account per number per role".
+- Only `+92` mobile numbers (`3xx xxxxxxx`); spaces, dashes, `0`/`92`/`+92`/`0092` and Urdu digits are
+  normalised silently.
+- Passwords: 8–128 characters; the server refuses common and local patterns (`pakistan123`,
+  `allah786`, years, sequences, keyboard runs, repeats) and the phone number. Stored only as argon2id.
+- Wrong passwords: **5 per number + network in 15 minutes**, then that network waits; **50 per number
+  per day** from all networks, then the number is locked until the day ends or the owner resets with a
+  code. A stranger on another network cannot lock the owner out. Per-IP limits: login 30 / 10 min,
+  sign-up 10 / hour, reset 10 / hour.
+- Unknown number, wrong password and "no password yet" give the same answer with the same argon2 work.
+  `ACCOUNT_TYPE_MISMATCH` (with `registeredAs`) is returned only after the password matched.
+  Sign-up answers 409 `PHONE_TAKEN` for a registered number — unavoidable with unique numbers; the
+  per-IP sign-up limit slows anyone listing numbers this way.
+- Old app builds still calling `/auth/otp/*` get 426 `UPGRADE_REQUIRED`.
+
+### 1.2 Recovery without SMS
+
+1. **Recovery code** (self-service): 16 characters (80 random bits) shown once at sign-up, after a reset
+   and when an SMS-era account sets its first password; stored as an HMAC; screenshots blocked; single
+   use; "Account → New recovery code" (needs the password) replaces it. `POST /auth/password/reset
+{phone, code, newPassword}`.
+2. **Staff reset code** (lost both): staff with `users.login_reset` (super admin, ops) check identity —
+   **KYC selfie** against the approved shop / rider KYC, or **order details** for buyers, or "other"
+   (super admin only, written note) — then issue a 10-character code valid **30 minutes**, single use,
+   one active at a time, max 3 per account per day and 10 per staff member per hour. The audit log keeps
+   who, which check and the note — never the code. Every phone of the account is pushed "a reset code
+   was issued". Staff read the code by voice call or in person.
+3. A reset revokes every session, issues a new recovery code and pushes "your password was changed".
+   Knowing the phone number alone never resets anything.
+
+### 1.3 Accounts from the SMS era
+
+Existing accounts keep `phone_verified_at` with `phone_verification_method = 'SMS_OTP'` (the SMS
+check really happened). They have no password: login with any password fails. While their phone is
+still signed in (refresh token), the app forces **Set a password** (no skip) and shows a recovery code.
+If they are signed out, they use the staff reset path. Sign-up with their number answers `PHONE_TAKEN`.
+
+### 1.4 What the phone number does NOT prove
+
+`phone_verified_at` is set only by a phone-verification provider through `PhoneVerificationPolicy`
+(none at launch, `PHONE_VERIFICATION=off`); staff actions never set it. Someone can therefore sign up
+with a number they do not own (**number squatting**). Mitigations: shop and rider KYC (CNIC + selfie),
+staff number-release disputes and bans (`docs/runbooks/account-help.md`), and adding a provider later
+(`docs/FUTURE_PHONE_VERIFICATION.md`).
 
 ### Tokens
 
@@ -39,6 +81,7 @@ Rules:
 - Mobile stores both in `expo-secure-store` (Android Keystore-backed).
 - Logout = revoke session. "Log out of all devices" revokes all sessions.
 - Capabilities in the token can be stale for ≤ 15 min; **sensitive actions re-check the DB** (shop status before listing a product, rider status before accepting a job). Suspending a user also revokes their sessions immediately.
+- Changing or resetting the password revokes the other sessions.
 
 ### Device trust (R2)
 
@@ -91,6 +134,7 @@ R2 option: number masking (call through a virtual number) if harassment reports 
 | Review/approve KYC                                  |      ✓      |  ✓  |                                        |         |         |
 | View KYC documents                                  |      ✓      |  ✓  |                                        |         |         |
 | Suspend/ban users, shops, riders                    |      ✓      |  ✓  |                                        |         |         |
+| Account help: look up, one-time reset code (D-089)  |      ✓      |  ✓  |                                        |         |         |
 | Manage categories/master catalog, moderate products |      ✓      |     |                                        |    ✓    |         |
 | Orders board, reassign rider, cancel                |      ✓      |  ✓  |                                        |         |  view   |
 | Tickets / disputes                                  |      ✓      |  ✓  |                                        |         |    ✓    |

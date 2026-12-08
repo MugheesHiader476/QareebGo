@@ -47,7 +47,7 @@ flowchart TB
         OR[Outbox relay<br/>inside worker, leader-locked] --> PGP
     end
     A1 & W1 --> R2P[(R2 private bucket)]
-    W1 --> EXT[FCM · SMS · LLM]
+    W1 --> EXT[FCM · LLM]
 ```
 
 ### Load balancing rules
@@ -59,7 +59,7 @@ flowchart TB
 | API tasks  | Stateless; `TRUST_PROXY_HOPS=2` (Cloudflare + ALB) so the per-IP rate limits see the real client address (D-042); min 2 in different AZs; autoscale on CPU > 60 % or p95 latency; graceful shutdown: stop accepting → finish in-flight (≤ 25 s) → close sockets with `reconnect` |
 | Workers    | Separate service; autoscale on BullMQ waiting jobs; queues with own concurrency (`notifications` 20, `sms` 5, `dispatch` 10, `images` 2, `ledger` 1 per account key)                                                                                                             |
 | Database   | Connection pooling via RDS Proxy/PgBouncer (transaction mode); read-heavy endpoints (home, categories, product lists, reports) use the replica via Prisma read-replica extension; writes & anything right after a write use primary                                              |
-| Redis      | Cache, rate limits, OTP, BullMQ, socket adapter, rider GEO. Use separate logical DBs or key prefixes; `maxmemory-policy noeviction` for the queue instance (separate instance at Stage 2)                                                                                        |
+| Redis      | Cache, rate limits, BullMQ, socket adapter, rider GEO. Use separate logical DBs or key prefixes; `maxmemory-policy noeviction` for the queue instance (separate instance at Stage 2)                                                                                             |
 
 ## 4. Caching strategy
 
@@ -106,13 +106,13 @@ integration tests (Testcontainers) → build → OpenAPI diff check (breaking ch
 
 ## 8. Observability
 
-| Signal   | Tool                                            | Alerts                                                                                                                                             |
-| -------- | ----------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Errors   | Sentry (api, worker, mobile, admin)             | new issue spike                                                                                                                                    |
-| Logs     | pino JSON → Loki/Better Stack, 30-day retention | —                                                                                                                                                  |
-| Metrics  | OpenTelemetry → Prometheus/Grafana              | API 5xx > 1 %, p95 > 800 ms, queue waiting > 500 or oldest job > 2 min, outbox lag > 30 s, DB CPU > 70 %, connections > 80 %                       |
-| Business | Grafana / admin dashboard                       | orders auto-cancelled > 10 %/h, median time-to-rider > 10 min, 0 riders online during service hours, OTP SMS failure > 5 %, reconciliation failure |
-| Uptime   | external checker on `/health/live` and web      | down 2 min                                                                                                                                         |
+| Signal   | Tool                                            | Alerts                                                                                                                                                              |
+| -------- | ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Errors   | Sentry (api, worker, mobile, admin)             | new issue spike                                                                                                                                                     |
+| Logs     | pino JSON → Loki/Better Stack, 30-day retention | —                                                                                                                                                                   |
+| Metrics  | OpenTelemetry → Prometheus/Grafana              | API 5xx > 1 %, p95 > 800 ms, queue waiting > 500 or oldest job > 2 min, outbox lag > 30 s, DB CPU > 70 %, connections > 80 %                                        |
+| Business | Grafana / admin dashboard                       | orders auto-cancelled > 10 %/h, median time-to-rider > 10 min, 0 riders online during service hours, login lock-outs (LOGIN_LOCKED) spiking, reconciliation failure |
+| Uptime   | external checker on `/health/live` and web      | down 2 min                                                                                                                                                          |
 
 ## 9. Backup & disaster recovery
 
@@ -122,15 +122,14 @@ integration tests (Testcontainers) → build → OpenAPI diff check (breaking ch
 
 ## 10. Rough monthly cost (estimate only — get real quotes)
 
-| Item                                                         |                                                                      Stage 0 |            Stage 1 |
-| ------------------------------------------------------------ | ---------------------------------------------------------------------------: | -----------------: |
-| Compute (API, worker, admin)                                 |                                                                          low |             medium |
-| Managed Postgres                                             |                                                               small instance | Multi-AZ + replica |
-| Managed Redis                                                |                                                                        small |    small + replica |
-| Load balancer                                                |                                                                            1 |                  1 |
-| Cloudflare                                                   |                                                                free/pro plan |                pro |
-| R2 storage                                                   |                                                                     a few GB |         tens of GB |
-| SMS                                                          | **often the largest variable cost** — OTPs + fallbacks; negotiate bulk rates |                    |
-| Maps                                                         |                      display SDK + deep links (check current Google pricing) |                    |
-| LLM                                                          |                                 small (cached; fallback only) with daily cap |                    |
+| Item                                                         |                                                 Stage 0 |            Stage 1 |
+| ------------------------------------------------------------ | ------------------------------------------------------: | -----------------: |
+| Compute (API, worker, admin)                                 |                                                     low |             medium |
+| Managed Postgres                                             |                                          small instance | Multi-AZ + replica |
+| Managed Redis                                                |                                                   small |    small + replica |
+| Load balancer                                                |                                                       1 |                  1 |
+| Cloudflare                                                   |                                           free/pro plan |                pro |
+| R2 storage                                                   |                                                a few GB |         tens of GB |
+| Maps                                                         | display SDK + deep links (check current Google pricing) |                    |
+| LLM                                                          |            small (cached; fallback only) with daily cap |                    |
 | Prefer the pilot setup until order volume justifies Stage 1. |

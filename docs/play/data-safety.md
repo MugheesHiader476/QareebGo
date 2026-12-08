@@ -21,7 +21,7 @@ Fill the Play Console form with these answers. Keep them in sync with `apps/web/
 | Device or other IDs (push token)                | Yes                 | No     | Required                                                          | App functionality (notifications)                                       |
 
 "Shared" = No: shops and riders seeing the order details they need is part of the service the user asked for
-(Play's definition excludes it); service providers (hosting, SMS, push) act on our behalf.
+(Play's definition excludes it); service providers (hosting, push) act on our behalf. QareebGo sends no SMS (D-089). The password is collected for sign-in and stored only as a one-way hash.
 
 **Not collected:** email, financial/payment card info (payments go to the shop directly), contacts, SMS/call
 logs, health, web history, audio, files, calendar.

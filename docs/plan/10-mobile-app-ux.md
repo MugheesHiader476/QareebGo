@@ -5,18 +5,18 @@
 The current QareebGo design is a **website template** (Next.js + Tailwind + Preline UI).
 The product is an **Android app**. These are different technologies:
 
-|                                                                 | Web template (today)      | Android app (what we ship)                              |
-| --------------------------------------------------------------- | ------------------------- | ------------------------------------------------------- |
-| Runs in                                                         | A browser                 | Natively on the phone (React Native)                    |
-| UI building blocks                                              | HTML `div`, `button`, CSS | Native `View`, `Text`, `Pressable`, `FlatList`          |
-| Preline UI (dropdowns, drawers, accordions)                     | Works                     | **Does not work** — it needs a browser DOM              |
-| Tailwind classes                                                | Tailwind CSS v4           | NativeWind (Tailwind classes compiled to native styles) |
-| Phone features (push, GPS in background, camera, SMS auto-fill) | Limited                   | Full access                                             |
+|                                                  | Web template (today)      | Android app (what we ship)                              |
+| ------------------------------------------------ | ------------------------- | ------------------------------------------------------- |
+| Runs in                                          | A browser                 | Natively on the phone (React Native)                    |
+| UI building blocks                               | HTML `div`, `button`, CSS | Native `View`, `Text`, `Pressable`, `FlatList`          |
+| Preline UI (dropdowns, drawers, accordions)      | Works                     | **Does not work** — it needs a browser DOM              |
+| Tailwind classes                                 | Tailwind CSS v4           | NativeWind (Tailwind classes compiled to native styles) |
+| Phone features (push, GPS in background, camera) | Limited                   | Full access                                             |
 
 **Decision (D-020):** the app is built natively with Expo/React Native, **not** by wrapping the
 website in a WebView/Capacitor shell. Wrapped websites are slow on 2 GB phones, work poorly
 offline, and can't reliably do loud order alerts, foreground location for riders, or
-SMS auto-fill — all core to QareebGo. The web template is used as the **visual reference**:
+— all core to QareebGo. The web template is used as the **visual reference**:
 
 1. **Design tokens** (task 0.7): colours, fonts, radii, spacing, shadows are moved out of
    `apps/web/app/globals.css` into `packages/design-tokens`, which the app (NativeWind theme) and the
@@ -56,7 +56,7 @@ A number that already has another type is refused at login (the app offers "Cont
 1. **Urdu first.** Default language Urdu (RTL); English one tap away on the first screen and in settings. All strings via i18next; no hard-coded text. Numbers shown in Western digits (more familiar for prices) — configurable.
 2. **Pictures + words.** Every category, action and status has an icon/photo _and_ a short label. Never icon-only.
 3. **Big and few.** Touch targets ≥ 48 dp (primary actions 56 dp, full width). Max one primary action per screen. Body text ≥ 16 sp; honour system font scale.
-4. **Minimal typing.** Phone number + OTP (auto-filled), GPS pin + landmark, pickers, steppers, master catalog, voice input (R2).
+4. **Minimal typing.** Phone number + password (D-089, no SMS), GPS pin + landmark, pickers, steppers, master catalog, voice input (R2).
 5. **Always tell status.** Order timeline with plain words ("Shop is packing your order"), colours + icons, and a phone button to call shop/rider.
 6. **Forgiving.** Undo for remove-from-basket, confirmation for destructive actions, clear error messages in Urdu with "Try again".
 7. **Works on bad networks.** Skeletons not spinners, cached data shown immediately with "updated 5 min ago", retries with backoff, offline banner, queued actions where safe (stock toggles, location pings).
@@ -74,7 +74,7 @@ A number that already has another type is refused at login (the app offers "Cont
 ## 2. Navigation map
 
 ```
-Onboarding: Language → Phone → OTP → Name → Location (GPS + landmark) → Home
+Onboarding: Language → Welcome (buy / sell / deliver) → Phone + password (log in or new account) → recovery code (new accounts, shown once) → Name → Location (GPS + landmark) → Home. Forgot password: recovery code or staff reset code. SMS-era accounts: Set a password (no skip). Account → Login & security: change password, new recovery code.
 
 BUYER tabs:      Home | Categories | Basket (badge) | Orders | Account
 SHOP tabs:       Orders (badge) | Products | Earnings | Shop
@@ -88,8 +88,9 @@ RIDER tabs:      Jobs (online toggle) | Active job | Earnings | Account
 | Screen              | Key elements                                                                                                                                                                                                                       |
 | ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Language picker     | Two huge buttons "اردو" / "English"                                                                                                                                                                                                |
-| Phone entry         | +92 prefix fixed, numeric keypad, "Send code"                                                                                                                                                                                      |
-| OTP                 | 6 boxes, auto-fill via SMS Retriever, resend timer, "Call me instead" (R2)                                                                                                                                                         |
+| Phone + password    | +92 prefix fixed, numeric keypad; Log in / New account tabs; password with show/hide; "Forgot password?"; ACCOUNT_TYPE_MISMATCH → "Continue as …" (D-089)                                                                          |
+| Recovery code       | Shown once, large, screenshots blocked (FLAG_SECURE), "I have written it down" before continuing                                                                                                                                   |
+| Forgot password     | Phone + recovery code (or staff reset code) + new password; how to get staff help                                                                                                                                                  |
 | Location            | "Use my location" (GPS) → map pin confirm → landmark text (required, with examples) → saved                                                                                                                                        |
 | Account             | Name, phone, account type; permissions (location, notifications, camera — status + allow / open settings); notifications, sound & alerts, addresses (buyers), language; help, privacy, terms, app version; log out, delete account |
 | Forced update       | When API returns 426                                                                                                                                                                                                               |

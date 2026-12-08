@@ -14,8 +14,9 @@ pnpm build && pnpm start                       # http://127.0.0.1:4000/docs
 pnpm worker                                    # in a second terminal
 ```
 
-Development login codes are printed in the log as `[DEV SMS — not really sent]`; allow-listed test
-numbers use the fixed code from `DEV_FIXED_OTP` (never in production — boot fails).
+Sign-in is phone + password (D-089, no SMS). `pnpm --filter @qareebgo/api accounts:test` makes three local
+test accounts with the password from `TEST_ACCOUNTS_PASSWORD` (dev default `test-pass-2026`); the script
+refuses non-local databases and production refuses that setting.
 
 ## Map
 

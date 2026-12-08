@@ -31,4 +31,4 @@ Coverage target: 90 % lines for `packages/shared` and `ledger`, `orders`, `deliv
 
 - Pilot with 10 shops, 5 riders, 50 friendly buyers in one town for 2 weeks on **real low-end phones** and local networks.
 - Usability sessions: watch 5 shopkeepers add a product unaided (target < 60 s), 5 buyers place an order unaided.
-- Measure: OTP delivery rate per operator, push delivery on different phone brands (battery optimisation!), time-to-rider, GPS accuracy in the area.
+- Measure: push delivery on different phone brands (battery optimisation!), time-to-rider, GPS accuracy in the area.

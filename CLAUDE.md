@@ -22,13 +22,15 @@ which tells you which plan docs to read for the task and the rules to follow.
 
 - **M0–M5 done and pushed. M6 Hardening & launch in progress:** 6.1 security pass done (D-079,
   `docs/security/review-2026-11.md`); 6.2–6.4 built but waiting on the owner's accounts (VPS, domain, Cloudflare,
-  managed DB/Redis, R2, SMS provider, Play Console — `docs/runbooks/launch-checklist.md`); 6.5 pilot not started.
-  Hosting = one VPS + Docker Compose behind a Cloudflare Tunnel (D-078). **One phone number = one account type** (buyer / shop owner / rider, chosen on the welcome screen — D-082); design language D-080 (Pine Green `#0F766E`). Owner's rider phone check still needs a new dev build (D-071). Launch district: Jhang (D-046). Commission 5 %, plan delivery prices (D-059);
+  managed DB/Redis, R2, Play Console — `docs/runbooks/launch-checklist.md`); 6.5 pilot not started.
+  Hosting = one VPS + Docker Compose behind a Cloudflare Tunnel (D-078). **No SMS (D-089): sign-in is phone + password**
+  with a one-time recovery code and staff reset codes after an identity check; the number is not ownership-verified
+  (future provider seam: `docs/FUTURE_PHONE_VERIFICATION.md`; staff help: `docs/runbooks/account-help.md`). **One phone number = one account = one account type** (buyer / shop owner / rider, chosen on the welcome screen — D-082); design language D-080 (Pine Green `#0F766E`). Owner's rider phone check still needs a new dev build (D-071). Launch district: Jhang (D-046). Commission 5 %, plan delivery prices (D-059);
   shops may deliver themselves (D-060). **Money model (D-074): buyers pay shops directly; the shop pays the rider in cash
   at pickup; cash a rider collects goes back to the shop (shop confirms); every Monday each shop gets a bill for
   QareebGo's commission + delivery cut, paid by Easypaisa/JazzCash and confirmed by the owner alone.** Open: QareebGo's
   collection account (Q-12) and auto-pause for unpaid bills (Q-13, off for now — D-075).
-  - `apps/api`: NestJS 12 (ESM) + Prisma 7 + PostGIS. Phone OTP login, rotating tokens, AuthGuard (@Public,
+  - `apps/api`: NestJS 12 (ESM) + Prisma 7 + PostGIS. Phone + password login (recovery codes, staff reset codes, lock per number+network), rotating tokens, AuthGuard (@Public,
     @RequireCap, @AdminOnly), photo uploads, staff login (password + TOTP), audit log, districts/addresses,
     outbox + BullMQ worker. Full schema (~45 tables) in `apps/api/prisma`. Tests run against the TEST database.
   - Catalog (M2): category tree + keywords from `packages/category-seed` (seed/export), public tree with ETag,
@@ -38,7 +40,7 @@ which tells you which plan docs to read for the task and the rules to follow.
   - Orders (M3): public browse/search (`/home`, `/shops`, `/products`, `/search/suggest`, PostGIS + ranking), checkout
     quote (Redis, 10 min) → idempotent `POST /orders` (stock reserved, commission snapshot), shop actions + timers
     (2-min reminder, 5-min auto-cancel, 24-h complete), delivery code, notifications (inbox, push provider
-    `console|fcm`, SMS fallback after 60 s without ack), Socket.IO `/rt` live hints (worker emits via Redis).
+    `console|fcm`; no ack in 60 s → second ring + staff alert; no SMS), Socket.IO `/rt` live hints (worker emits via Redis).
   - Delivery (M4, `src/delivery`): rider onboarding & KYC (same verification queue, rider checklist), online + location
     batches (PostGIS, trail pings), dispatch waves 3/6/10 km/district with first-accept-wins, strikes, pickup/delivery/
     return codes + proof photos + 200 m drop check, buyer-not-available flow, staff riders board/assign/redispatch,
@@ -50,8 +52,9 @@ which tells you which plan docs to read for the task and the rules to follow.
     Catalog (categories, suggested words, master products + CSV import, product review), Orders (live board with
     "stuck" orders, detail, cancel), Riders & delivery (live OSM map, riders, assign/redispatch, delivery prices),
     rider applications in Verification → Riders, Finance (bills, confirm payments, report + CSV, money checks),
-    Support (complaints).
-  - `apps/mobile`: Expo SDK 58 app — onboarding (language → phone → code → name → location), Buyer/Shop/Rider
+    Support (complaints), Users (look up, one-time reset code after an identity check, suspend / ban — D-089).
+  - `apps/mobile`: Expo SDK 58 app — onboarding (language → welcome → phone + password → recovery code → name → location; forgot password; set
+    password for SMS-era accounts; Account → change password / new recovery code), Buyer/Shop/Rider
     tabs, "Open your shop" wizard + status screen, shop Products tab + Add product; M3: buyer home/categories/search/
     shop/product pages, basket (one shop), checkout, order tracking with delivery code, orders list, inbox; shop
     Orders tabs + full-screen ringing new order + order actions, Shop settings; M4: "Become a rider", rider Jobs (online
@@ -91,7 +94,7 @@ pnpm + Turborepo monorepo · `apps/api` NestJS + Prisma + PostgreSQL/PostGIS + R
 3. Every order/delivery status change goes through the shared state machine and writes `order_events` + an outbox event in the same transaction.
 4. Ledger rows and audit logs are append-only. Corrections are new transactions.
 5. Every query on user-owned data is ownership-scoped; "not yours" returns 404. Add a cross-tenant test for every new endpoint.
-6. No PII (phone, CNIC, address, OTP, tokens) in logs. CNIC is encrypted + HMAC'd. KYC files are private, served via short-lived signed URLs.
+6. No PII (phone, CNIC, address, passwords, recovery/reset codes, tokens) in logs. CNIC is encrypted + HMAC'd. KYC files are private, served via short-lived signed URLs.
 7. All user-facing text exists in Urdu and English; layouts must work in RTL.
 8. LLM output (category suggestion) is only accepted if it matches the active category allow-list.
 9. Library APIs change: read current docs (Context7 or official docs) before coding against a library. For anything using Claude/Anthropic APIs, load the `claude-api` skill first.
