@@ -329,6 +329,13 @@ export class OrdersService implements OnModuleInit {
 						l.unitPricePaisa !== quote.lines[i]?.unitPricePaisa ||
 						l.quantity !== quote.lines[i]?.quantity,
 				);
+			// Items that sold out since the quote are OUT_OF_STOCK, whichever check sees it first (a buyer who
+			// lost a race for the last item must always get the same answer).
+			if (priced.problems.length === 1 && priced.problems[0] === 'ITEMS_UNAVAILABLE')
+				throw AppError.conflict(
+					'OUT_OF_STOCK',
+					'Some items just sold out. Please check your basket again.',
+				);
 			if (!priced.canOrder)
 				throw AppError.conflict('ORDER_NOT_ALLOWED', 'This order cannot be placed right now.', {
 					problems: priced.problems,
