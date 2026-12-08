@@ -25,21 +25,49 @@ import { UsersService } from './users.service.js';
 
 type Meta = { ip?: string; userAgent?: string };
 /**
- * Wrong-password limits (owner check 4: the lock must not be a tool to lock owners out):
- *  - per number + network: 5 wrong tries → that network waits 15 min. Someone guessing from their own
- *    connection cannot lock the real owner (on another network) out.
- *  - per number, all networks: 50 wrong tries a day → the number is locked for everyone until the day
- *    window ends or the owner resets with the recovery / staff code. Bounds spread-out guessing
- *    (botnets) at the cost of a possible lock-out that needs many networks to cause.
+ * Wrong-password limits (owner check 4: the lock must not be a tool to lock owners out).
+ * A "network" is the client IPv4 address, or the /64 prefix of an IPv6 address (one home or phone
+ * connection — rotating addresses inside it does not give more tries).
+ *  - per number + network: 5 wrong tries → that network waits 15 min (checked FIRST: a locked
+ *    network's requests add nothing to the daily count);
+ *  - per number + network per day: at most 10 tries count towards the daily total;
+ *  - per number, all networks: 50 wrong tries a day → the number is locked for everyone until the
+ *    window ends or the owner resets with the recovery / staff code.
+ * So locking a number for everyone needs at least 5 different networks guessing for a day; phones
+ * already signed in keep working.
  */
 export const LOGIN_MAX_FAILS = 5;
 export const LOGIN_LOCK_SECONDS = 15 * 60;
+export const LOGIN_NETWORK_DAILY_MAX_FAILS = 10;
 export const LOGIN_DAILY_MAX_FAILS = 50;
 const DAY = 24 * 3600;
-const failKeys = (phone: string, ip: string | undefined) => ({
-	net: `login:fail:${phone}:${ip ?? 'unknown'}`,
-	day: `login:fail:day:${phone}`,
-});
+
+/** IPv4 as is; IPv6 → its /64 prefix; IPv4-mapped IPv6 → the IPv4 address. */
+export function networkOf(ip: string | undefined): string {
+	if (!ip) return 'unknown';
+	const v4 = /^(?:::ffff:)?(\d+\.\d+\.\d+\.\d+)$/i.exec(ip);
+	if (v4) return v4[1] as string;
+	if (!ip.includes(':')) return ip;
+	const [head = '', tail = ''] = ip.toLowerCase().split('%')[0]!.split('::');
+	const h = head ? head.split(':') : [];
+	const t = ip.includes('::') && tail ? tail.split(':') : [];
+	const full = ip.includes('::')
+		? [...h, ...Array(Math.max(0, 8 - h.length - t.length)).fill('0'), ...t]
+		: h;
+	return `${full
+		.slice(0, 4)
+		.map((x) => x.replace(/^0+(?=.)/, ''))
+		.join(':')}::/64`;
+}
+
+const failKeys = (phone: string, ip: string | undefined) => {
+	const net = networkOf(ip);
+	return {
+		net: `login:fail:${phone}:${net}`,
+		netDay: `login:fail:netday:${phone}:${net}`,
+		day: `login:fail:day:${phone}`,
+	};
+};
 const BAD_CREDENTIALS = () =>
 	AppError.unauthorized('INVALID_CREDENTIALS', 'Wrong phone number or password.');
 const BAD_CODE = () =>
@@ -115,18 +143,21 @@ export class AuthService {
 		accountType?: AccountType,
 	): Promise<AuthResponse> {
 		await this.rateLimit.consume(`login:ip:${meta.ip ?? 'unknown'}`, 30, 600);
-		// Reserve a try atomically BEFORE checking, so parallel guesses cannot exceed the limits.
+		// Reserve tries atomically BEFORE checking, so parallel guesses cannot exceed the limits. The
+		// per-network limits are checked first, so a locked network never adds to the daily count.
 		const keys = failKeys(phone, meta.ip);
-		const [net, day] = await Promise.all([
-			this.reserveTry(keys.net, LOGIN_LOCK_SECONDS),
-			this.reserveTry(keys.day, DAY),
-		]);
-		if (net > LOGIN_MAX_FAILS || day > LOGIN_DAILY_MAX_FAILS)
-			throw AppError.tooManyRequests(
-				await this.redis.client.ttl(net > LOGIN_MAX_FAILS ? keys.net : keys.day),
+		const locked = async (key: string) =>
+			AppError.tooManyRequests(
+				await this.redis.client.ttl(key),
 				'LOGIN_LOCKED',
 				'Too many wrong passwords. Please try again later or use your recovery code.',
 			);
+		if ((await this.reserveTry(keys.net, LOGIN_LOCK_SECONDS)) > LOGIN_MAX_FAILS)
+			throw await locked(keys.net);
+		if ((await this.reserveTry(keys.netDay, DAY)) > LOGIN_NETWORK_DAILY_MAX_FAILS)
+			throw await locked(keys.netDay);
+		if ((await this.reserveTry(keys.day, DAY)) > LOGIN_DAILY_MAX_FAILS)
+			throw await locked(keys.day);
 		const user = await this.prisma.user.findUnique({
 			where: { phoneE164: phone },
 			select: { id: true, status: true, passwordHash: true, roles: { select: { role: true } } },
@@ -135,7 +166,7 @@ export class AuthService {
 		// Same answer and same work for: unknown number, no password yet, wrong password.
 		if (!(await this.passwords.verify(live?.passwordHash ?? null, password)) || !live)
 			throw BAD_CREDENTIALS();
-		await this.redis.client.del(keys.net, keys.day);
+		await this.redis.client.del(keys.net, keys.netDay, keys.day);
 		const registeredAs = accountTypeOf(live.roles.map((r) => r.role));
 		if (accountType && registeredAs !== accountType) throw mismatch(registeredAs); // only after the password matched
 		this.users.assertActive(live.status);
@@ -189,8 +220,12 @@ export class AuthService {
 	): Promise<AuthResponse> {
 		await this.rateLimit.consume(`reset:ip:${meta.ip ?? 'unknown'}`, 10, 3600);
 		// Per number + network (a stranger cannot use up the owner's tries), plus a daily ceiling per number.
-		await this.rateLimit.consume(`reset:phone-ip:${phone}:${meta.ip ?? 'unknown'}`, 5, 3600);
-		await this.rateLimit.consume(`reset:phone:${phone}`, 30, DAY);
+		// Per number + network, then a generous per-number ceiling: codes have 50-80 random bits, so the
+		// ceiling only stops abuse; it must not let one stranger block the owner's recovery.
+		const net = networkOf(meta.ip);
+		await this.rateLimit.consume(`reset:phone-net:${phone}:${net}`, 5, 3600);
+		await this.rateLimit.consume(`reset:phone-netday:${phone}:${net}`, 20, DAY);
+		await this.rateLimit.consume(`reset:phone:${phone}`, 200, DAY);
 		const user = await this.prisma.user.findUnique({ where: { phoneE164: phone } });
 		if (!user || user.status === 'DELETED') throw BAD_CODE();
 		const byRecovery = this.passwords.sameHash(user.recoveryCodeHash, code);
@@ -224,7 +259,7 @@ export class AuthService {
 			return this.startSession(tx, user.id, device, meta);
 		});
 		const keys = failKeys(phone, meta.ip);
-		await this.redis.client.del(keys.net, keys.day);
+		await this.redis.client.del(keys.net, keys.netDay, keys.day);
 		return this.respond(result, false, recovery.code);
 	}
 

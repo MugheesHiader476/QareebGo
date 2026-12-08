@@ -155,6 +155,38 @@ describe('phone + password sign-in (D-089) and tokens', () => {
 		await loginReq({ phone: PHONE, password: PASSWORD }, '10.7.7.7').expect(200); // the owner's phone
 	});
 
+	it('two networks hammering a number all day cannot lock the owner out on a third (owner check 4)', async () => {
+		await signUp();
+		for (const ip of ['10.9.1.1', '10.9.1.2'])
+			for (let i = 0; i < 30; i++) await loginReq({ phone: PHONE, password: `ham-${i}-xx` }, ip);
+		// Locked networks added nothing more to the daily count.
+		expect(Number(await t.redis.client.get('login:fail:day:+923000000001'))).toBe(10);
+		await loginReq({ phone: PHONE, password: PASSWORD }, '10.9.1.3').expect(200);
+	});
+
+	it('one network counts at most 10 wrong tries a day towards the number', async () => {
+		await signUp();
+		const ip = '10.9.2.1';
+		for (let round = 0; round < 2; round++) {
+			for (let i = 0; i < 5; i++)
+				await loginReq({ phone: PHONE, password: `r${round}-${i}-xx` }, ip).expect(401);
+			await t.redis.client.del(`login:fail:+923000000001:${ip}`); // 15 minutes pass
+		}
+		const capped = await loginReq({ phone: PHONE, password: 'r2-0-xx' }, ip).expect(429);
+		expect(capped.body.error.code).toBe('LOGIN_LOCKED');
+		expect(Number(await t.redis.client.get('login:fail:day:+923000000001'))).toBe(10);
+	});
+
+	it('IPv6 addresses in one /64 are one network (rotating addresses gives no extra tries)', async () => {
+		await signUp();
+		for (let i = 0; i < 5; i++)
+			await loginReq({ phone: PHONE, password: `v6-${i}-xx` }, `2001:db8:7:8::${i + 1}`).expect(
+				401,
+			);
+		await loginReq({ phone: PHONE, password: PASSWORD }, '2001:db8:7:8:ffff::9').expect(429);
+		await loginReq({ phone: PHONE, password: PASSWORD }, '2001:db8:7:9::1').expect(200);
+	});
+
 	it('a right password resets the wrong-try count', async () => {
 		await signUp();
 		const ip = '10.5.5.6';

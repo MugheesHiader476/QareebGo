@@ -34,10 +34,12 @@ Rules:
   normalised silently.
 - Passwords: 8–128 characters; the server refuses common and local patterns (`pakistan123`,
   `allah786`, years, sequences, keyboard runs, repeats) and the phone number. Stored only as argon2id.
-- Wrong passwords: **5 per number + network in 15 minutes**, then that network waits; **50 per number
-  per day** from all networks, then the number is locked until the day ends or the owner resets with a
-  code. A stranger on another network cannot lock the owner out. Per-IP limits: login 30 / 10 min,
-  sign-up 10 / hour, reset 10 / hour.
+- Wrong passwords (a "network" = IPv4 address or IPv6 /64): **5 per number + network in 15 minutes**,
+  checked first (a locked network adds nothing more); **at most 10 per network per day** count towards
+  the **50-per-number daily lock**. Locking a number for everyone therefore needs at least 5 networks
+  guessing for a day; phones already signed in keep working; the recovery or staff code clears the
+  lock. Per-IP limits: login 30 / 10 min, sign-up 10 / hour, reset 10 / hour; reset also 5 per number +
+  network / hour, 20 per network / day, 200 per number / day (codes have 50–80 random bits).
 - Unknown number, wrong password and "no password yet" give the same answer with the same argon2 work.
   `ACCOUNT_TYPE_MISMATCH` (with `registeredAs`) is returned only after the password matched.
   Sign-up answers 409 `PHONE_TAKEN` for a registered number — unavoidable with unique numbers; the

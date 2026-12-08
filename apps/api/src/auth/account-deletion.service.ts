@@ -92,6 +92,15 @@ export class AccountDeletionService {
 					fullName: null,
 					// Frees the real number for a new sign-up; unique and never a valid phone.
 					phoneE164: `deleted:${userId}`,
+					// Sign-in secrets and number evidence go with the account (D-089).
+					passwordHash: null,
+					passwordSetAt: null,
+					recoveryCodeHash: null,
+					recoveryCodeCreatedAt: null,
+					resetCodeHash: null,
+					resetCodeExpiresAt: null,
+					phoneVerifiedAt: null,
+					phoneVerificationMethod: null,
 				},
 			});
 			if (moved.count !== 1) throw AppError.unauthorized();

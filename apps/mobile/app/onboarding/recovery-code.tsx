@@ -3,7 +3,7 @@
  * password (D-089). Screenshots are blocked while it is on screen (FLAG_SECURE). The code is held in
  * memory only (src/onboarding/recovery-code.ts); leaving the screen loses it for good.
  */
-import { router, useLocalSearchParams } from 'expo-router';
+import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -20,10 +20,8 @@ export default function RecoveryCodeScreen() {
 	const [saved, setSaved] = useState(false);
 	const leave = () => (next === 'back' && router.canGoBack() ? router.back() : router.replace('/'));
 
-	if (!code) {
-		leave();
-		return null;
-	}
+	// Nothing to show (e.g. the app restarted): never navigate during render — redirect declaratively.
+	if (!code) return <Redirect href="/" />;
 	return (
 		<Screen>
 			<NoScreenshots tag="recovery-code" />

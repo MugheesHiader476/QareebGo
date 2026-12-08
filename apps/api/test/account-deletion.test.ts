@@ -68,6 +68,14 @@ describe('account deletion', () => {
 
 		const user = await t.prisma.user.findUniqueOrThrow({ where: { id: m.buyer.userId } });
 		expect(user).toMatchObject({ status: 'DELETED', fullName: null });
+		// Sign-in secrets go too (D-089).
+		expect(user).toMatchObject({
+			passwordHash: null,
+			recoveryCodeHash: null,
+			resetCodeHash: null,
+			phoneVerifiedAt: null,
+			phoneVerificationMethod: null,
+		});
 		expect(user.phoneE164).not.toContain('300111');
 		const address = await t.prisma.address.findFirstOrThrow({ where: { userId: m.buyer.userId } });
 		expect(address).toMatchObject({ landmarkText: '—', contactPhone: null });
