@@ -5,11 +5,13 @@
  *   Shop owner  0300 0000002  — shop ACTIVE and open, delivers 20 km, 8 products in stock
  *   Rider       0300 0000003  — rider ACTIVE (bike), ready to go online
  *   pnpm --filter @qareebgo/api accounts:test -- --lat 33.68 --lng 73.04
- * Log in with the fixed dev code (DEV_FIXED_OTP) — the numbers must be in DEV_OTP_ALLOWLIST.
+ * Log in with phone + password (D-089). The password is TEST_ACCOUNTS_PASSWORD from apps/api/.env, or
+ * --password, or the dev default below — these are local development accounts only.
  * Pair with DEV_ANY_LOCATION=true so any place counts as inside the launch area.
  * Refuses to run in production.
  */
 import { PrismaPg } from '@prisma/adapter-pg';
+import argon2 from 'argon2';
 import { PrismaClient } from '../src/generated/prisma/client.js';
 
 if (process.env.NODE_ENV === 'production') {
@@ -30,11 +32,15 @@ const prisma = new PrismaClient({
 });
 
 /** One number = one account type (D-082): the account gets exactly this one role. */
+const PASSWORD = arg('password') ?? process.env.TEST_ACCOUNTS_PASSWORD ?? 'test-pass-2026';
+const passwordHash = await argon2.hash(PASSWORD, { type: argon2.argon2id });
+
 async function user(phoneE164: string, fullName: string, role: 'BUYER' | 'SHOP_OWNER' | 'RIDER') {
+	const login = { passwordHash, passwordSetAt: new Date() };
 	const u = await prisma.user.upsert({
 		where: { phoneE164 },
-		create: { phoneE164, fullName },
-		update: { fullName, status: 'ACTIVE' },
+		create: { phoneE164, fullName, ...login },
+		update: { fullName, status: 'ACTIVE', ...login },
 	});
 	await prisma.userRole.deleteMany({ where: { userId: u.id, role: { not: role } } });
 	await prisma.userRole.upsert({
@@ -135,16 +141,12 @@ try {
 		update: riderData,
 	});
 
-	const allow = (process.env.DEV_OTP_ALLOWLIST ?? '').split(',').map((s) => s.trim());
-	const missing = Object.values(PHONES).filter((p) => !allow.includes(p));
 	console.log(`Ready at ${lat.toFixed(5)}, ${lng.toFixed(5)} (district: ${district.nameEn})`);
 	console.log('  Buyer       03000000001');
 	console.log('  Shop owner  03000000002  — shop "Test Kiryana Store", open, 8 products');
 	console.log('  Rider       03000000003  — verified, tap "Go online" in Jobs');
 	console.log(
-		missing.length
-			? `Add to DEV_OTP_ALLOWLIST in apps/api/.env, then restart the API: ${missing.join(',')}`
-			: 'Log in with the fixed code from DEV_FIXED_OTP.',
+		'Log in with the password you set (TEST_ACCOUNTS_PASSWORD / --password, dev default otherwise).',
 	);
 } catch (e) {
 	console.error(e instanceof Error ? e.message : e);

@@ -18,7 +18,6 @@ process.env.PUBLIC_ASSET_BASE_URL = `${process.env.S3_PUBLIC_ENDPOINT}/${process
 process.env.TRUST_PROXY_HOPS = '1';
 process.env.LOG_LEVEL = 'silent';
 process.env.LOG_PRETTY = 'false';
-process.env.DEV_FIXED_OTP = '123456';
 // Never reach real services from tests, whatever the developer's .env says (e.g. PUSH_PROVIDER=fcm).
 process.env.PUSH_PROVIDER = 'console';
 process.env.SMS_PROVIDER = 'console';
@@ -26,12 +25,4 @@ process.env.LLM_PROVIDER = 'none'; // no paid Claude calls with product text
 process.env.ANTHROPIC_API_KEY = '';
 process.env.SENTRY_DSN = ''; // test errors must not reach error monitoring
 process.env.DEV_ANY_LOCATION = 'false'; // service-area tests need the real boundary
-// Test phones get the fixed code: 0300 0000001-2 and 0300 1110001-9.
-process.env.DEV_OTP_ALLOWLIST = [
-	'+923000000001',
-	'+923000000002',
-	...Array.from({ length: 9 }, (_, i) => `+92300111000${i + 1}`),
-	// Riders (M4 tests): 0300 2220001-0040 and 0300 2229999.
-	...Array.from({ length: 40 }, (_, i) => `+9230022200${String(i + 1).padStart(2, '0')}`),
-	'+923002229999',
-].join(',');
+// Sign-in is phone + password (D-089): test helpers sign up synthetic numbers with a test password.

@@ -125,13 +125,19 @@ export class SessionService {
 	}
 
 	/** Logs a user out everywhere (used by "log out of all devices" and by suspensions). */
-	async revokeAllForUser(userId: string, reason: string): Promise<void> {
-		const sessions = await this.prisma.session.findMany({
-			where: { userId },
+	async revokeAllForUser(
+		userId: string,
+		reason: string,
+		exceptSessionId?: string,
+		db: Db = this.prisma,
+	): Promise<void> {
+		const keep = exceptSessionId ? { id: { not: exceptSessionId } } : {};
+		const sessions = await db.session.findMany({
+			where: { userId, ...keep },
 			select: { id: true },
 		});
-		await this.prisma.session.updateMany({
-			where: { userId, revokedAt: null },
+		await db.session.updateMany({
+			where: { userId, revokedAt: null, ...keep },
 			data: { revokedAt: new Date(), revokedReason: reason },
 		});
 		await this.markRevoked(sessions.map((s) => s.id));

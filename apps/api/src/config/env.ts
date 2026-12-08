@@ -62,13 +62,13 @@ const envSchema = z
 		ADMIN_ACCESS_TOKEN_TTL_SECONDS: z.coerce.number().int().min(60).max(3600).default(900),
 		ADMIN_IDLE_TIMEOUT_MINUTES: z.coerce.number().int().min(5).max(240).default(30),
 		ADMIN_ABSOLUTE_TIMEOUT_HOURS: z.coerce.number().int().min(1).max(24).default(12),
+		/** HMAC key for one-time recovery and staff reset codes (name kept from the SMS-OTP era). */
 		OTP_HMAC_SECRET: z.string().min(32),
-		DEV_FIXED_OTP: z
-			.string()
-			.regex(/^\d{6}$/)
-			.optional()
-			.or(z.literal('').transform(() => undefined)),
-		DEV_OTP_ALLOWLIST: csv,
+		/**
+		 * Phone ownership verification (D-089). Launch phase: 'off' only — no provider exists. A future
+		 * provider adds its value here and binds an adapter in auth/phone-verification.ts.
+		 */
+		PHONE_VERIFICATION: z.enum(['off']).default('off'),
 		/** DEV ONLY: any map point counts as inside the launch district (test from anywhere). */
 		DEV_ANY_LOCATION: bool.default(false),
 
@@ -166,13 +166,6 @@ const envSchema = z
 		}
 		if (env.NODE_ENV !== 'production') return;
 		// Production safety: no dev shortcuts, no placeholders.
-		if (env.DEV_FIXED_OTP || env.DEV_OTP_ALLOWLIST.length) {
-			ctx.addIssue({
-				code: 'custom',
-				path: ['DEV_FIXED_OTP'],
-				message: 'must not be set in production',
-			});
-		}
 		if (env.DEV_ANY_LOCATION) {
 			ctx.addIssue({
 				code: 'custom',

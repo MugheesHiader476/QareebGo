@@ -23,7 +23,7 @@ describe('parseEnv', () => {
 		const env = parseEnv(base);
 		expect(env.PORT).toBe(4000);
 		expect(env.NODE_ENV).toBe('development');
-		expect(env.DEV_OTP_ALLOWLIST).toEqual([]);
+		expect(env.PHONE_VERIFICATION).toBe('off');
 		expect(apiDocsEnabled(env)).toBe(true);
 	});
 
@@ -83,7 +83,7 @@ describe('parseEnv', () => {
 
 	it('blocks development shortcuts and placeholder secrets in production', () => {
 		const prod = { ...base, NODE_ENV: 'production', SMS_PROVIDER: 'console' };
-		expect(() => parseEnv({ ...prod, DEV_FIXED_OTP: '123456' })).toThrow(/DEV_FIXED_OTP/);
+		expect(() => parseEnv({ ...base, PHONE_VERIFICATION: 'sms' })).toThrow(/PHONE_VERIFICATION/);
 		expect(() => parseEnv({ ...prod, DEV_ANY_LOCATION: 'true' })).toThrow(/DEV_ANY_LOCATION/);
 		expect(() =>
 			parseEnv({ ...prod, OTP_HMAC_SECRET: 'replace-me-with-32-random-bytes-xxxx' }),

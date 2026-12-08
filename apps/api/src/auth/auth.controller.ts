@@ -5,14 +5,16 @@ import {
 	deleteAccountBody,
 	type DeleteAccountBody,
 	meResponse,
-	otpRequestBody,
-	otpRequestResponse,
-	otpVerifyBody,
-	otpVerifyResponse,
+	authResponse,
+	changePasswordBody,
+	loginBody,
+	recoveryCodeResponse,
 	refreshBody,
+	registerBody,
+	resetPasswordBody,
 	updateDeviceBody,
 	updateMeBody,
-	type OtpVerifyBody,
+	type DeviceInfo,
 	type UpdateDeviceBody,
 	type UpdateMeBody,
 } from '@qareebgo/shared';
@@ -22,7 +24,6 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import type { AuthUser } from './auth-context.js';
 import { AuthService } from './auth.service.js';
 import { ClientIp, CurrentUser, UserAgent } from './decorators.js';
-import { OtpService } from './otp.service.js';
 import { Public } from './public.decorator.js';
 import { SessionService } from './session.service.js';
 import { AccountDeletionService } from './account-deletion.service.js';
@@ -32,52 +33,122 @@ import { UsersService } from './users.service.js';
 @Controller('auth')
 export class AuthController {
 	constructor(
-		private readonly otp: OtpService,
 		private readonly auth: AuthService,
 		private readonly sessions: SessionService,
 	) {}
 
 	@Public()
-	@Post('otp/request')
-	@HttpCode(200)
+	@Post('register')
+	@HttpCode(201)
 	@ApiContract({
-		summary: 'Send a 6-digit login code by SMS',
-		body: otpRequestBody,
-		response: otpRequestResponse,
-		errors: { 429: 'Too many codes requested (Retry-After header)', 403: 'Number is blocked' },
-	})
-	request(@ZBody(otpRequestBody) body: z.output<typeof otpRequestBody>, @ClientIp() ip: string) {
-		return this.otp.request(body.phone, ip);
-	}
-
-	@Public()
-	@Post('otp/verify')
-	@HttpCode(200)
-	@ApiContract({
-		summary: 'Check the code and log in (creates the account on first login)',
-		body: otpVerifyBody,
-		response: otpVerifyResponse,
+		summary:
+			'Create an account with phone number + password (no SMS). Returns a one-time recovery code',
+		body: registerBody,
+		response: authResponse,
 		errors: {
-			400: 'OTP_INVALID / OTP_EXPIRED',
-			409: 'ACCOUNT_TYPE_MISMATCH (details.registeredAs) — the code stays valid',
-			429: 'OTP_LOCKED after 5 wrong tries',
+			409: 'PHONE_TAKEN',
+			403: 'ACCOUNT_BLOCKED (banned number)',
+			429: 'Too many sign-ups from this network',
 		},
 	})
-	verify(
-		@ZBody(otpVerifyBody) body: z.output<typeof otpVerifyBody>,
+	register(
+		@ZBody(registerBody) body: z.output<typeof registerBody>,
 		@ClientIp() ip: string,
 		@UserAgent() userAgent?: string,
 	) {
-		return this.auth.verifyOtp(
-			body.requestId,
-			body.code,
-			body.device as OtpVerifyBody['device'] & object,
-			{
-				ip,
-				userAgent,
-			},
+		return this.auth.register(
+			body.phone,
+			body.password,
+			body.accountType,
+			body.device as DeviceInfo,
+			{ ip, userAgent },
+		);
+	}
+
+	@Public()
+	@Post('login')
+	@HttpCode(200)
+	@ApiContract({
+		summary: 'Log in with phone number + password',
+		body: loginBody,
+		response: authResponse,
+		errors: {
+			401: 'INVALID_CREDENTIALS (same for unknown number and wrong password)',
+			409: 'ACCOUNT_TYPE_MISMATCH (details.registeredAs) — only after the password matched',
+			429: 'LOGIN_LOCKED after 5 wrong passwords (15 min)',
+		},
+	})
+	login(
+		@ZBody(loginBody) body: z.output<typeof loginBody>,
+		@ClientIp() ip: string,
+		@UserAgent() userAgent?: string,
+	) {
+		return this.auth.login(
+			body.phone,
+			body.password,
+			body.device as DeviceInfo,
+			{ ip, userAgent },
 			body.accountType,
 		);
+	}
+
+	@Public()
+	@Post('password/reset')
+	@HttpCode(200)
+	@ApiContract({
+		summary:
+			'Forgot password: recovery code (or staff reset code) + new password; logs out every other phone',
+		body: resetPasswordBody,
+		response: authResponse,
+		errors: { 400: 'RESET_CODE_INVALID', 429: 'Too many tries' },
+	})
+	reset(
+		@ZBody(resetPasswordBody) body: z.output<typeof resetPasswordBody>,
+		@ClientIp() ip: string,
+		@UserAgent() userAgent?: string,
+	) {
+		return this.auth.resetPassword(
+			body.phone,
+			body.code,
+			body.newPassword,
+			body.device as DeviceInfo,
+			{ ip, userAgent },
+		);
+	}
+
+	@Post('password')
+	@HttpCode(200)
+	@ApiBearerAuth()
+	@ApiContract({
+		summary: 'Change (or, for older accounts, set) the password; other phones are logged out',
+		body: changePasswordBody,
+		errors: { 401: 'Current password wrong' },
+	})
+	changePassword(
+		@CurrentUser() user: AuthUser,
+		@ZBody(changePasswordBody) body: z.output<typeof changePasswordBody>,
+	) {
+		return this.auth.changePassword(
+			user.id,
+			user.sessionId,
+			body.currentPassword,
+			body.newPassword,
+		);
+	}
+
+	@Post('recovery-code')
+	@HttpCode(200)
+	@ApiBearerAuth()
+	@ApiContract({
+		summary: 'Make a new recovery code (needs the password); the old code stops working',
+		body: z.object({ password: z.string().min(1).max(128) }).strict(),
+		response: recoveryCodeResponse,
+	})
+	newRecoveryCode(
+		@CurrentUser() user: AuthUser,
+		@ZBody(z.object({ password: z.string().min(1).max(128) }).strict()) body: { password: string },
+	) {
+		return this.auth.newRecoveryCode(user.id, body.password);
 	}
 
 	@Public()

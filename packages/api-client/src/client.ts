@@ -132,10 +132,12 @@ import {
 	districtList,
 	geoResolveResponse,
 	meResponse,
-	otpRequestBody,
-	otpRequestResponse,
-	otpVerifyBody,
-	otpVerifyResponse,
+	authResponse,
+	changePasswordBody,
+	loginBody,
+	recoveryCodeResponse,
+	registerBody,
+	resetPasswordBody,
 	updateAddressBody,
 	updateDeviceBody,
 	updateMeBody,
@@ -145,10 +147,12 @@ import {
 	type DistrictView,
 	type GeoResolveResponse,
 	type MeResponse,
-	type OtpRequestBody,
-	type OtpRequestResponse,
-	type OtpVerifyBody,
-	type OtpVerifyResponse,
+	type AuthResponse,
+	type ChangePasswordBody,
+	type LoginBody,
+	type RecoveryCodeResponse,
+	type RegisterBody,
+	type ResetPasswordBody,
 	type UpdateAddressBody,
 	type UpdateDeviceBody,
 	type UpdateMeBody,
@@ -325,23 +329,52 @@ export function createApiClient(options: ApiClientOptions) {
 		refreshTokens,
 
 		auth: {
-			requestOtp: (body: OtpRequestBody): Promise<OtpRequestResponse> =>
-				request('POST', '/auth/otp/request', {
+			/** New account (phone + password + type). Stores the tokens; show `recoveryCode` once. */
+			async register(body: RegisterBody): Promise<AuthResponse> {
+				const result = await request('POST', '/auth/register', {
 					auth: false,
-					body: otpRequestBody.parse(body),
-					response: otpRequestResponse,
-				}),
-
-			/** Verifies the code and stores the new tokens. */
-			async verifyOtp(body: OtpVerifyBody): Promise<OtpVerifyResponse> {
-				const result = await request('POST', '/auth/otp/verify', {
-					auth: false,
-					body: otpVerifyBody.parse(body),
-					response: otpVerifyResponse,
+					body: registerBody.parse(body),
+					response: authResponse,
 				});
 				await options.tokens.set(result.tokens);
 				return result;
 			},
+
+			/** Phone + password. Stores the tokens. */
+			async login(body: LoginBody): Promise<AuthResponse> {
+				const result = await request('POST', '/auth/login', {
+					auth: false,
+					body: loginBody.parse(body),
+					response: authResponse,
+				});
+				await options.tokens.set(result.tokens);
+				return result;
+			},
+
+			/** Forgot password: recovery code or staff reset code. Stores the tokens; show the new `recoveryCode`. */
+			async resetPassword(body: ResetPasswordBody): Promise<AuthResponse> {
+				const result = await request('POST', '/auth/password/reset', {
+					auth: false,
+					body: resetPasswordBody.parse(body),
+					response: authResponse,
+				});
+				await options.tokens.set(result.tokens);
+				return result;
+			},
+
+			/** Signed in: change (or, for an SMS-era account, set) the password. */
+			changePassword: (body: ChangePasswordBody): Promise<Partial<RecoveryCodeResponse>> =>
+				request('POST', '/auth/password', {
+					body: changePasswordBody.parse(body),
+					response: recoveryCodeResponse.partial(),
+				}),
+
+			/** Signed in + password: a new recovery code (the old one stops working). */
+			newRecoveryCode: (password: string): Promise<RecoveryCodeResponse> =>
+				request('POST', '/auth/recovery-code', {
+					body: { password },
+					response: recoveryCodeResponse,
+				}),
 
 			async logout(): Promise<void> {
 				await request('POST', '/auth/logout').catch(() => undefined);

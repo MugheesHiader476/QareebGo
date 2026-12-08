@@ -66,6 +66,8 @@ export class UsersService {
 			accountType: accountTypeOf(roles),
 			capabilities,
 			needsProfile: !user.fullName,
+			phoneVerified: user.phoneVerifiedAt !== null,
+			hasPassword: user.passwordHash !== null,
 			defaultAddressId: user.addresses[0]?.id ?? null,
 		};
 	}

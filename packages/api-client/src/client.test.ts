@@ -41,6 +41,8 @@ const me = {
 	capabilities: ['buyer'],
 	needsProfile: true,
 	defaultAddressId: null,
+	phoneVerified: false,
+	hasPassword: true,
 };
 
 describe('api client', () => {
@@ -64,22 +66,20 @@ describe('api client', () => {
 			tokens: memoryStore(),
 			fetch: fetchMock,
 		});
-		expect(() => api.auth.requestOtp({ phone: '123' })).toThrow();
+		await expect(api.auth.login({ phone: '123', password: 'x-pass-word' })).rejects.toThrow();
 		expect(fetchMock).not.toHaveBeenCalled();
 	});
 
 	it('normalises the phone, sends the app version, and stores tokens after login', async () => {
 		const store = memoryStore();
-		const fetchMock = vi
-			.fn()
-			.mockResolvedValueOnce(
-				json(200, {
-					requestId: '01a1dd00-0000-7000-8000-0000000000aa',
-					resendAfterSec: 60,
-					expiresInSec: 300,
-				}),
-			)
-			.mockResolvedValueOnce(json(200, { tokens: tokens(1), user: me, isNewUser: true }));
+		const fetchMock = vi.fn().mockResolvedValueOnce(
+			json(200, {
+				tokens: tokens(1),
+				user: me,
+				isNewUser: true,
+				recoveryCode: 'ABCD-EFGH-JKLM-NPQR',
+			}),
+		);
 		const api = createApiClient({
 			baseUrl: 'http://x/v1/',
 			tokens: store,
@@ -87,16 +87,21 @@ describe('api client', () => {
 			appVersion: '0.1.0',
 		});
 
-		await api.auth.requestOtp({ phone: '0300 0000001' });
-		const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
-		expect(url).toBe('http://x/v1/auth/otp/request');
-		expect(JSON.parse(init.body as string)).toEqual({ phone: '+923000000001', purpose: 'login' });
-		expect((init.headers as Record<string, string>)['X-App-Version']).toBe('0.1.0');
-
-		const result = await api.auth.verifyOtp({
-			requestId: '01a1dd00-0000-7000-8000-0000000000aa',
-			code: '123456',
+		const result = await api.auth.register({
+			phone: '0300 0000001',
+			password: 'green-tea-2026',
+			accountType: 'BUYER',
 		});
+		const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+		expect(url).toBe('http://x/v1/auth/register');
+		expect(JSON.parse(init.body as string)).toEqual({
+			phone: '+923000000001',
+			password: 'green-tea-2026',
+			accountType: 'BUYER',
+			device: { platform: 'android' },
+		});
+		expect((init.headers as Record<string, string>)['X-App-Version']).toBe('0.1.0');
+		expect(result.recoveryCode).toBe('ABCD-EFGH-JKLM-NPQR');
 		expect(result.isNewUser).toBe(true);
 		expect(store.value?.accessToken).toBe('access-1');
 	});
@@ -152,19 +157,20 @@ describe('api client', () => {
 				.mockResolvedValueOnce(
 					json(429, {
 						error: {
-							code: 'OTP_RESEND_TOO_SOON',
-							message: 'Please wait 40 seconds',
+							code: 'LOGIN_LOCKED',
+							message: 'Too many wrong passwords',
 							details: { retryAfterSeconds: 40 },
 						},
 					}),
 				)
 				.mockRejectedValueOnce(new TypeError('Network request failed')),
 		});
-		await expect(api.auth.requestOtp({ phone: '03000000001' })).rejects.toMatchObject({
-			code: 'OTP_RESEND_TOO_SOON',
+		const creds = { phone: '03000000001', password: 'green-tea-2026' };
+		await expect(api.auth.login(creds)).rejects.toMatchObject({
+			code: 'LOGIN_LOCKED',
 			details: { retryAfterSeconds: 40 },
 		});
-		const offline = await api.auth.requestOtp({ phone: '03000000001' }).catch((e: ApiError) => e);
+		const offline = await api.auth.login(creds).catch((e: ApiError) => e);
 		expect(offline).toBeInstanceOf(ApiError);
 		expect((offline as ApiError).isNetwork).toBe(true);
 	});

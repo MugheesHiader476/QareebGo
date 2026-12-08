@@ -23,25 +23,30 @@ export async function expectNotYours(
 	expect(res.body.error?.code).toMatch(/NOT_FOUND$/);
 }
 
-/** Logs a test user in through the real API and returns their tokens and id. */
+/** Test-only password for synthetic accounts (D-089: phone + password, no SMS). */
+export const TEST_PASSWORD = 'test-pass-word-2026';
+let ipCounter = 0;
+/** A distinct client IP per call (tests trust one proxy hop), so per-IP sign-up limits do not throttle the suite. */
+export const nextTestIp = () => `10.77.${(++ipCounter >> 8) & 255}.${ipCounter & 255}`;
+
+/** Signs up (or, if the number exists, logs in) through the real API and returns its tokens. */
 export async function loginAs(
 	t: TestApp,
 	phone: string,
 	accountType?: 'BUYER' | 'SHOP_OWNER' | 'RIDER',
 ) {
-	const e164 = `+92${phone.replace(/^0/, '')}`;
-	await t.redis.client.del(`otp:resend:${e164}`);
-	const allow = (process.env.DEV_OTP_ALLOWLIST ?? '').split(',');
-	if (!allow.includes(e164)) process.env.DEV_OTP_ALLOWLIST = [...allow, e164].join(',');
-	const req = await request(t.http).post('/v1/auth/otp/request').send({ phone }).expect(200);
-	const res = await request(t.http)
-		.post('/v1/auth/otp/verify')
-		.send({
-			requestId: req.body.requestId,
-			code: '123456',
-			...(accountType ? { accountType } : {}),
-		})
-		.expect(200);
+	const reg = await request(t.http)
+		.post('/v1/auth/register')
+		.set('X-Forwarded-For', nextTestIp())
+		.send({ phone, password: TEST_PASSWORD, accountType: accountType ?? 'BUYER' });
+	const res =
+		reg.status === 201
+			? reg
+			: await request(t.http)
+					.post('/v1/auth/login')
+					.set('X-Forwarded-For', nextTestIp())
+					.send({ phone, password: TEST_PASSWORD, ...(accountType ? { accountType } : {}) })
+					.expect(200);
 	return {
 		userId: res.body.user.id as string,
 		accessToken: res.body.tokens.accessToken as string,

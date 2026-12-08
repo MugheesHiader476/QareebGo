@@ -1,9 +1,9 @@
 /**
  * Validation + API docs from the SAME Zod schemas the apps use (packages/shared contracts).
  *
- *   @Post('otp/request')
- *   @ApiContract({ summary: 'Send a login code', body: otpRequestBody, response: otpRequestResponse })
- *   request(@ZBody(otpRequestBody) body: OtpRequestBody) { … }
+ *   @Post('login')
+ *   @ApiContract({ summary: 'Log in', body: loginBody, response: authResponse })
+ *   login(@ZBody(loginBody) body: LoginBody) { … }
  *
  * `ZBody/ZQuery/ZParam` validate (unknown fields are rejected by `.strict()` schemas) and the
  * `ApiContract` decorator writes the OpenAPI description from the schemas. NestJS 12 is not yet

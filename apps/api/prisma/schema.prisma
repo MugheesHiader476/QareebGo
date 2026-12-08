@@ -379,16 +379,27 @@ enum FileStatus {
 // ───────────────────────────── 3.1 identity & access ─────────────────────────────
 
 model User {
-  id              String     @id @default(uuid(7)) @db.Uuid
-  phoneE164       String     @unique @map("phone_e164") @db.Citext
-  fullName        String?    @map("full_name")
-  preferredLang   Lang       @default(ur) @map("preferred_lang")
-  status          UserStatus @default(ACTIVE)
-  phoneVerifiedAt DateTime?  @map("phone_verified_at") @db.Timestamptz(6)
-  lastLoginAt     DateTime?  @map("last_login_at") @db.Timestamptz(6)
-  deletedAt       DateTime?  @map("deleted_at") @db.Timestamptz(6)
-  createdAt       DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt       DateTime   @updatedAt @map("updated_at") @db.Timestamptz(6)
+  id                      String     @id @default(uuid(7)) @db.Uuid
+  phoneE164               String     @unique @map("phone_e164") @db.Citext
+  fullName                String?    @map("full_name")
+  preferredLang           Lang       @default(ur) @map("preferred_lang")
+  status                  UserStatus @default(ACTIVE)
+  phoneVerifiedAt         DateTime?  @map("phone_verified_at") @db.Timestamptz(6)
+  /// How phone ownership was proven (SMS_OTP for accounts verified before 2026-12; null = not verified).
+  phoneVerificationMethod String?    @map("phone_verification_method")
+  /// argon2id; null for accounts created by SMS OTP before passwords existed (they set one later).
+  passwordHash            String?    @map("password_hash")
+  passwordSetAt           DateTime?  @map("password_set_at") @db.Timestamptz(6)
+  /// HMAC of the user's one-time recovery code (shown once; replaced when used).
+  recoveryCodeHash        Bytes?     @map("recovery_code_hash")
+  recoveryCodeCreatedAt   DateTime?  @map("recovery_code_created_at") @db.Timestamptz(6)
+  /// HMAC of a short-lived reset code issued by staff after checking identity.
+  resetCodeHash           Bytes?     @map("reset_code_hash")
+  resetCodeExpiresAt      DateTime?  @map("reset_code_expires_at") @db.Timestamptz(6)
+  lastLoginAt             DateTime?  @map("last_login_at") @db.Timestamptz(6)
+  deletedAt               DateTime?  @map("deleted_at") @db.Timestamptz(6)
+  createdAt               DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt               DateTime   @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   roles               UserRole[]
   sessions            Session[]

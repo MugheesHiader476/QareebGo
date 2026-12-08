@@ -6,7 +6,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { CategoryIndexService } from '../src/catalog/category-index.service.js';
 import { SettingsService } from '../src/settings/settings.service.js';
 import { createTestApp, type TestApp } from './helpers/app.js';
-import { loginAs } from './helpers/cross-tenant.js';
+import { loginAs, nextTestIp, TEST_PASSWORD } from './helpers/cross-tenant.js';
 import { resetDatabase } from './helpers/db.js';
 import { BUYER_POINT, setupMarket } from './helpers/market.js';
 
@@ -23,12 +23,6 @@ describe('one number = one account type', () => {
 		t.app.get(SettingsService).clearCache();
 	});
 
-	const requestCode = async (phone: string) => {
-		await t.redis.client.del(`otp:resend:+92${phone.slice(1)}`);
-		const r = await request(t.http).post('/v1/auth/otp/request').send({ phone }).expect(200);
-		return r.body.requestId as string;
-	};
-
 	it('a new number becomes exactly the chosen type', async () => {
 		const shop = await loginAs(t, '03002220031', 'SHOP_OWNER');
 		const me = await request(t.http).get('/v1/me').set(shop.auth).expect(200);
@@ -40,34 +34,37 @@ describe('one number = one account type', () => {
 		const rider = await loginAs(t, '03002220032', 'RIDER');
 		const rme = await request(t.http).get('/v1/me').set(rider.auth).expect(200);
 		expect(rme.body).toMatchObject({ accountType: 'RIDER', capabilities: ['rider:onboarding'] });
-		// An old app that sends no type still gets a buyer.
-		const buyer = await loginAs(t, '03002220033');
+		const buyer = await loginAs(t, '03002220033', 'BUYER');
 		const bme = await request(t.http).get('/v1/me').set(buyer.auth).expect(200);
 		expect(bme.body).toMatchObject({ accountType: 'BUYER', capabilities: ['buyer'] });
 	});
 
-	it('the wrong type is refused with no login, and the same code then works for the right type', async () => {
+	it('the wrong type is refused only after the right password, with no login', async () => {
 		await loginAs(t, '03002220034', 'SHOP_OWNER');
-		const requestId = await requestCode('03002220034');
-		const wrong = await request(t.http)
-			.post('/v1/auth/otp/verify')
-			.send({ requestId, code: '123456', accountType: 'BUYER' })
-			.expect(409);
+		const login = (password: string, accountType: string) =>
+			request(t.http)
+				.post('/v1/auth/login')
+				.set('X-Forwarded-For', nextTestIp())
+				.send({ phone: '03002220034', password, accountType });
+		// Wrong password: the type is never revealed.
+		const guess = await login('wrong-pass-1', 'BUYER').expect(401);
+		expect(guess.body.error.code).toBe('INVALID_CREDENTIALS');
+		expect(guess.body.error.details?.registeredAs).toBeUndefined();
+		const wrong = await login(TEST_PASSWORD, 'BUYER').expect(409);
 		expect(wrong.body.error).toMatchObject({
 			code: 'ACCOUNT_TYPE_MISMATCH',
 			details: { registeredAs: 'SHOP_OWNER' },
 		});
 		expect(wrong.body.tokens).toBeUndefined();
-		const right = await request(t.http)
-			.post('/v1/auth/otp/verify')
-			.send({ requestId, code: '123456', accountType: 'SHOP_OWNER' })
-			.expect(200);
+		const right = await login(TEST_PASSWORD, 'SHOP_OWNER').expect(200);
 		expect(right.body.user.accountType).toBe('SHOP_OWNER');
-		// Used once → gone.
-		await request(t.http)
-			.post('/v1/auth/otp/verify')
-			.send({ requestId, code: '123456', accountType: 'SHOP_OWNER' })
-			.expect(400);
+		// Signing the same number up again as another type is refused.
+		const again = await request(t.http)
+			.post('/v1/auth/register')
+			.set('X-Forwarded-For', nextTestIp())
+			.send({ phone: '03002220034', password: TEST_PASSWORD, accountType: 'RIDER' })
+			.expect(409);
+		expect(again.body.error.code).toBe('PHONE_TAKEN');
 	});
 
 	it('a buyer cannot open a shop or apply as a rider', async () => {

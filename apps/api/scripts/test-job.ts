@@ -26,7 +26,7 @@ const API = (process.env.TEST_API_URL ?? `http://127.0.0.1:${process.env.PORT ??
 	/\/$/,
 	'',
 );
-const CODE = process.env.DEV_FIXED_OTP;
+const PASSWORD = process.env.TEST_ACCOUNTS_PASSWORD ?? 'test-pass-2026'; // same as accounts:test
 const PHONES = { buyer: '+923000000001', shop: '+923000000002', rider: '+923000000003' };
 
 const prisma = new PrismaClient({
@@ -56,20 +56,15 @@ async function call<T>(
 }
 
 async function login(phone: string, accountType: 'BUYER' | 'SHOP_OWNER') {
-	await redis.del(`otp:resend:${phone}`);
-	const { requestId } = await call<{ requestId: string }>('POST', '/auth/otp/request', undefined, {
-		phone: `0${phone.slice(3)}`,
-	});
-	const r = await call<{ tokens: { accessToken: string } }>('POST', '/auth/otp/verify', undefined, {
-		requestId,
-		code: CODE,
+	const r = await call<{ tokens: { accessToken: string } }>('POST', '/auth/login', undefined, {
+		phone,
+		password: PASSWORD,
 		accountType,
 	});
 	return r.tokens.accessToken;
 }
 
 try {
-	if (!CODE) throw new Error('DEV_FIXED_OTP is not set in apps/api/.env');
 	const rider = await prisma.riderProfile.findFirst({
 		where: { user: { phoneE164: PHONES.rider } },
 		select: { lastLat: true, lastLng: true, lastSeenAt: true, availability: true, status: true },

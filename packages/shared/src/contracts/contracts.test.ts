@@ -1,29 +1,83 @@
 import { describe, expect, it } from 'vitest';
 import { adminLoginBody, adminLoginResponse, auditLogQuery } from './admin';
-import { otpRequestBody, otpVerifyBody, updateDeviceBody, updateMeBody } from './auth';
+import {
+	loginBody,
+	passwordSchema,
+	registerBody,
+	resetCodeSchema,
+	resetPasswordBody,
+	updateDeviceBody,
+	updateMeBody,
+} from './auth';
 import { MAX_UPLOAD_BYTES, uploadUrlBody } from './files';
 import { createAddressBody, geoResolveQuery, updateAddressBody } from './geo';
 
 describe('login contracts', () => {
-	it('normalises the phone and defaults the purpose', () => {
-		expect(otpRequestBody.parse({ phone: '0300-1234567' })).toEqual({
-			phone: '+923001234567',
-			purpose: 'login',
-		});
-		expect(otpRequestBody.safeParse({ phone: '0300-1234567', extra: 1 }).success).toBe(false);
+	it('normalises every Pakistani way of writing a mobile number to +92; others are refused', () => {
+		for (const phone of [
+			'0300-1234567',
+			'0300 123 4567',
+			'+92 300 1234567',
+			'923001234567',
+			'00923001234567',
+			'3001234567',
+			'۰۳۰۰۱۲۳۴۵۶۷', // Urdu digits
+		])
+			expect(loginBody.parse({ phone, password: 'x' }).phone, phone).toBe('+923001234567');
+		for (const phone of ['12345', '0400 1234567', '+44 7700 900123', '0300 12345678', 'abc', ''])
+			expect(loginBody.safeParse({ phone, password: 'x' }).success, phone).toBe(false);
 	});
 
-	it('codes are exactly 6 digits; device defaults to android', () => {
-		const ok = otpVerifyBody.parse({
-			requestId: '01a1dd00-0000-7000-8000-000000000001',
-			code: '048213',
+	it('sign-up: strict body, a real account type and a not-too-easy password; device defaults to android', () => {
+		const ok = registerBody.parse({
+			phone: '03001234567',
+			password: 'green-tea-2026',
+			accountType: 'RIDER',
 		});
 		expect(ok.device).toEqual({ platform: 'android' });
 		expect(
-			otpVerifyBody.safeParse({ requestId: '01a1dd00-0000-7000-8000-000000000001', code: '12345' })
-				.success,
+			registerBody.safeParse({ phone: '03001234567', password: 'green-tea-2026' }).success,
 		).toBe(false);
-		expect(otpVerifyBody.safeParse({ requestId: 'nope', code: '123456' }).success).toBe(false);
+		expect(
+			registerBody.safeParse({
+				phone: '03001234567',
+				password: 'green-tea-2026',
+				accountType: 'ADMIN',
+			}).success,
+		).toBe(false);
+		expect(
+			registerBody.safeParse({
+				phone: '03001234567',
+				password: 'green-tea-2026',
+				accountType: 'BUYER',
+				x: 1,
+			}).success,
+		).toBe(false);
+		for (const weak of [
+			'short1',
+			'12345678',
+			'PASSWORD',
+			'Pakistan1',
+			'aaaaaaaa',
+			'ababababab',
+			'x'.repeat(129),
+		])
+			expect(passwordSchema.safeParse(weak).success, weak).toBe(false);
+		for (const good of ['green-tea-2026', 'meri dukan 786', 'ﺟﮭﻨﮓ-بازار-1'])
+			expect(passwordSchema.safeParse(good).success, good).toBe(true);
+	});
+
+	it('recovery and reset codes ignore case, spaces and dashes', () => {
+		expect(resetCodeSchema.parse('abcd-efgh 2345-6723')).toBe('ABCDEFGH23456723');
+		for (const bad of ['ABC', 'ABCD-EFGH-1890-0000', 'ABCD!EFGH23', 'A'.repeat(21)])
+			expect(resetCodeSchema.safeParse(bad).success, bad).toBe(false);
+		expect(
+			resetPasswordBody.parse({
+				phone: '03001234567',
+				code: 'abcd efgh jk',
+				newPassword: 'green-tea-2026',
+			}).code,
+		).toBe('ABCDEFGHJK');
 	});
 
 	it('profile updates: trimmed names, no markup characters, something to update', () => {

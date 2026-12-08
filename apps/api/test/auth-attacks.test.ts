@@ -1,7 +1,8 @@
 /**
  * Attacks on sign-in that the other auth tests do not cover (QA-M07, threat model TH-02, TH-03, TH-05):
- * forged or altered tokens, learning a number's account type without its code, the daily SMS budget
- * breaker, and guessing the staff authenticator code. Each attack is paired with the legitimate case.
+ * forged or altered tokens, learning whether a number is registered (or its account type) without its
+ * password, timing differences, SMS pumping (sign-in sends no SMS at all — D-089) and guessing the staff
+ * authenticator code. Each attack is paired with the legitimate case.
  */
 import {
 	type CryptoKey,
@@ -16,16 +17,15 @@ import argon2 from 'argon2';
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { ISSUER, AUDIENCE_APP } from '../src/auth/token.service.js';
-import { ENV } from '../src/config/config.module.js';
-import type { Env } from '../src/config/env.js';
 import { unescapePem } from '../src/config/load-env.js';
 import { ConsoleSmsProvider } from '../src/notifications/sms.provider.js';
 import { SettingsService } from '../src/settings/settings.service.js';
 import { createTestApp, type TestApp } from './helpers/app.js';
+import { loginAs, nextTestIp, TEST_PASSWORD } from './helpers/cross-tenant.js';
 import { resetDatabase } from './helpers/db.js';
 
-const SHOP_PHONE = '03000000002'; // allow-listed → fixed code 123456
-const REAL_PHONE = '0301 2345678'; // random code by (console) SMS
+const SHOP_PHONE = '03000000002';
+const UNKNOWN_PHONE = '0301 2345678';
 
 describe('sign-in attacks', () => {
 	let t: TestApp;
@@ -41,24 +41,11 @@ describe('sign-in attacks', () => {
 		sms.outbox.length = 0;
 	});
 
-	/** Test setup only: clears the resend wait and per-phone counters so one test can ask for several
-	 * codes (the limits themselves are covered in auth.test.ts). */
-	const requestCode = async (phone: string, ip = '10.0.0.7', status = 200) => {
-		const e164 = `+92${phone.replace(/\D/g, '').slice(1)}`;
-		await t.redis.client.del(
-			`otp:resend:${e164}`,
-			`rl:otp:phone10m:${e164}`,
-			`rl:otp:phoneday:${e164}`,
-		);
-		const res = await request(t.http)
-			.post('/v1/auth/otp/request')
-			.set('X-Forwarded-For', ip)
-			.send({ phone });
-		expect(res.status).toBe(status);
-		return res;
-	};
-	const verify = (requestId: string, code: string, accountType?: string) =>
-		request(t.http).post('/v1/auth/otp/verify').send({ requestId, code, accountType });
+	const login = (phone: string, password: string, accountType?: string) =>
+		request(t.http)
+			.post('/v1/auth/login')
+			.set('X-Forwarded-For', nextTestIp())
+			.send({ phone, password, ...(accountType ? { accountType } : {}) });
 
 	describe('forged and altered access tokens are refused (TH-05)', () => {
 		const signWith = async (
@@ -72,9 +59,7 @@ describe('sign-in attacks', () => {
 		const realKey = () => importPKCS8(unescapePem(process.env.JWT_PRIVATE_KEY_PEM ?? ''), 'EdDSA');
 
 		it('a valid token works; alg:none, a foreign key, another issuer, expiry or an edited payload do not', async () => {
-			const req = await requestCode(SHOP_PHONE);
-			const login = await verify(req.body.requestId, '123456', 'BUYER').expect(200);
-			const good: string = login.body.tokens.accessToken;
+			const good = (await loginAs(t, SHOP_PHONE, 'BUYER')).accessToken;
 			await request(t.http).get('/v1/me').set('Authorization', `Bearer ${good}`).expect(200);
 
 			const claims = decodeJwt(good);
@@ -99,38 +84,58 @@ describe('sign-in attacks', () => {
 		});
 	});
 
-	describe("a wrong code never reveals a number's account type (TH-03, D-082)", () => {
-		it('wrong code + wrong type answers exactly like wrong code + right type', async () => {
-			const first = await requestCode(SHOP_PHONE);
-			await verify(first.body.requestId, '123456', 'SHOP_OWNER').expect(200);
-
-			const a = await requestCode(SHOP_PHONE);
-			const rightType = await verify(a.body.requestId, '000000', 'SHOP_OWNER');
-			const b = await requestCode(SHOP_PHONE, '10.0.0.8');
-			const wrongType = await verify(b.body.requestId, '000000', 'BUYER');
-
-			expect(wrongType.status).toBe(rightType.status);
-			expect(wrongType.body.error.code).toBe(rightType.body.error.code);
-			expect(JSON.stringify(wrongType.body)).not.toMatch(/SHOP_OWNER|registeredAs|ACCOUNT_TYPE/);
-			// Control: with the right code the mismatch is (by design) explained to the owner of the number.
-			const c = await requestCode(SHOP_PHONE, '10.0.0.9');
-			const mismatch = await verify(c.body.requestId, '123456', 'BUYER');
+	describe('a wrong password never reveals whether a number exists or its type (TH-03, D-082)', () => {
+		it('unknown number, wrong password and wrong password + wrong type all answer the same', async () => {
+			await loginAs(t, SHOP_PHONE, 'SHOP_OWNER');
+			const answers = [
+				await login(UNKNOWN_PHONE, 'wrong-pass-1'),
+				await login(SHOP_PHONE, 'wrong-pass-1', 'SHOP_OWNER'),
+				await login(SHOP_PHONE, 'wrong-pass-1', 'BUYER'),
+			];
+			for (const a of answers) {
+				expect(a.status).toBe(401);
+				expect(a.body.error).toMatchObject({
+					code: 'INVALID_CREDENTIALS',
+					message: answers[0]!.body.error.message,
+				});
+				expect(JSON.stringify(a.body)).not.toMatch(/SHOP_OWNER|registeredAs|ACCOUNT_TYPE/);
+			}
+			// Control: with the right password the mismatch is (by design) explained to the owner of the number.
+			const mismatch = await login(SHOP_PHONE, TEST_PASSWORD, 'BUYER');
 			expect(mismatch.body.error.code).toBe('ACCOUNT_TYPE_MISMATCH');
+		});
+
+		it('an unknown number costs the same password work as a known one (no timing oracle)', async () => {
+			await loginAs(t, SHOP_PHONE, 'SHOP_OWNER');
+			const median = async (phone: string) => {
+				const times: number[] = [];
+				for (let i = 0; i < 4; i++) {
+					await t.redis.client.del('login:fail:+923000000002', 'login:fail:+923012345678');
+					const start = performance.now();
+					await login(phone, 'wrong-pass-1').expect(401);
+					times.push(performance.now() - start);
+				}
+				return times.sort((x, y) => x - y)[2]!;
+			};
+			const known = await median(SHOP_PHONE);
+			const unknown = await median(UNKNOWN_PHONE);
+			// Both run one argon2id check (tens of ms); without the dummy hash an unknown number answers in ~1 ms.
+			expect(unknown).toBeGreaterThan(known * 0.5);
 		});
 	});
 
-	describe('daily SMS budget stops SMS pumping (TH-02)', () => {
-		it('when the budget is used up, real numbers get 503 and no SMS is sent; allow-listed test numbers are not charged', async () => {
-			const env = t.app.get<Env>(ENV);
-			const key = `sms:budget:${new Date().toISOString().slice(0, 10)}`;
-			await t.redis.client.set(key, String(env.SMS_DAILY_BUDGET - 1));
-			await requestCode(REAL_PHONE, '10.0.1.1'); // the last allowed SMS
-			expect(sms.outbox).toHaveLength(1);
-			const over = await requestCode(REAL_PHONE.replace('678', '679'), '10.0.1.2', 503);
-			expect(over.status).toBe(503);
-			expect(over.body.error.code).toBe('SMS_UNAVAILABLE');
-			expect(sms.outbox).toHaveLength(1);
-			await requestCode(SHOP_PHONE, '10.0.1.3'); // fixed code: no SMS, no charge
+	describe('sign-in sends no SMS, so there is nothing to pump (TH-02, D-089)', () => {
+		it('sign-up, login and password reset never send an SMS', async () => {
+			const me = await loginAs(t, SHOP_PHONE, 'SHOP_OWNER');
+			await login(SHOP_PHONE, TEST_PASSWORD).expect(200);
+			await login(UNKNOWN_PHONE, 'wrong-pass-1').expect(401);
+			await request(t.http)
+				.post('/v1/auth/password/reset')
+				.set('X-Forwarded-For', nextTestIp())
+				.send({ phone: SHOP_PHONE, code: 'AAAA-BBBB-CCCC-DDDD', newPassword: 'new-pass-2027' })
+				.expect(400);
+			expect(me.userId).toBeTruthy();
+			expect(sms.outbox).toHaveLength(0);
 		});
 	});
 

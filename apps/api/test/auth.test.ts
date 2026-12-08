@@ -1,203 +1,370 @@
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { ConsoleSmsProvider } from '../src/notifications/sms.provider.js';
+import { PasswordService } from '../src/auth/password.service.js';
 import { SettingsService } from '../src/settings/settings.service.js';
 import { TokenService } from '../src/auth/token.service.js';
 import { createTestApp, type TestApp } from './helpers/app.js';
 import { resetDatabase } from './helpers/db.js';
+import { nextTestIp } from './helpers/cross-tenant.js';
 
-const TEST_PHONE = '03000000001'; // allow-listed → fixed code 123456, no SMS
-const REAL_PHONE = '0301 2345678'; // gets a random code by (console) SMS
+const PHONE = '0300 0000001';
+const E164 = '+923000000001';
+const PASSWORD = 'green-tea-2026';
+const device = { platform: 'android', appVersion: '0.1.0' };
 
-describe('phone login (OTP) and tokens', () => {
+type Auth = {
+	tokens: { accessToken: string; refreshToken: string };
+	user: { id: string };
+	isNewUser: boolean;
+	recoveryCode?: string;
+};
+
+describe('phone + password sign-in (D-089) and tokens', () => {
 	let t: TestApp;
-	let sms: ConsoleSmsProvider;
 
 	beforeAll(async () => {
 		t = await createTestApp();
-		sms = t.app.get(ConsoleSmsProvider);
 	});
 	afterAll(async () => t.close());
 	beforeEach(async () => {
 		await resetDatabase(t.prisma, t.redis);
 		t.app.get(SettingsService).clearCache();
-		sms.outbox.length = 0;
 	});
 
-	const requestCode = (phone: string, ip = '10.0.0.1') =>
-		request(t.http).post('/v1/auth/otp/request').set('X-Forwarded-For', ip).send({ phone });
+	const register = (body: object, ip = nextTestIp()) =>
+		request(t.http).post('/v1/auth/register').set('X-Forwarded-For', ip).send(body);
+	const loginReq = (body: object, ip = nextTestIp()) =>
+		request(t.http).post('/v1/auth/login').set('X-Forwarded-For', ip).send(body);
+	const resetReq = (body: object, ip = nextTestIp()) =>
+		request(t.http).post('/v1/auth/password/reset').set('X-Forwarded-For', ip).send(body);
 
-	/** Logs in fully. Clears the 60-second resend wait so one test can log in several times. */
-	const login = async (phone = TEST_PHONE) => {
-		await t.redis.client.del('otp:resend:+923000000001');
-		const req = await requestCode(phone).expect(200);
-		const res = await request(t.http)
-			.post('/v1/auth/otp/verify')
-			.send({
-				requestId: req.body.requestId,
-				code: '123456',
-				device: { platform: 'android', appVersion: '0.1.0' },
-			})
-			.expect(200);
-		return res.body as {
-			tokens: { accessToken: string; refreshToken: string };
-			user: { id: string };
-			isNewUser: boolean;
-		};
+	const signUp = async (phone = PHONE, accountType = 'BUYER') =>
+		(await register({ phone, password: PASSWORD, accountType, device }).expect(201)).body as Auth;
+	/** Signs up the first time, logs in afterwards (same as the app). */
+	const login = async (phone = PHONE): Promise<Auth> => {
+		const exists = await t.prisma.user.count({ where: { phoneE164: E164 } });
+		if (!exists && phone === PHONE) return signUp(phone);
+		return (await loginReq({ phone, password: PASSWORD, device }).expect(200)).body as Auth;
 	};
 
-	it('first login creates a buyer account; second login finds it', async () => {
-		const first = await login();
+	it('sign-up creates the account with a password and shows a recovery code once', async () => {
+		const first = await signUp();
 		expect(first.isNewUser).toBe(true);
+		expect(first.recoveryCode).toMatch(/^[A-Z2-7]{4}(-[A-Z2-7]{4}){3}$/);
 		expect(first.user).toMatchObject({
-			phone: '+923000000001',
+			phone: E164,
 			roles: ['BUYER'],
 			capabilities: ['buyer'],
 			needsProfile: true,
-			preferredLang: 'ur',
+			phoneVerified: false, // no SMS: the number is NOT claimed as ownership-verified
+			hasPassword: true,
 		});
-		expect(first.tokens.accessToken).toBeTruthy();
-		const second = await login();
-		expect(second.isNewUser).toBe(false);
-		expect(second.user.id).toBe(first.user.id);
-		// The new user was announced through the outbox in the same transaction.
-		expect(await t.prisma.outboxEvent.count({ where: { eventType: 'user.registered' } })).toBe(1);
+		const row = await t.prisma.user.findUniqueOrThrow({ where: { phoneE164: E164 } });
+		expect(row.passwordHash).toMatch(/^\$argon2id\$/); // never plain text
+		expect(row.passwordHash).not.toContain(PASSWORD);
+		expect(row.phoneVerifiedAt).toBeNull();
+		expect(row.phoneVerificationMethod).toBeNull();
+		expect(Buffer.from(row.recoveryCodeHash ?? []).toString('utf8')).not.toContain(
+			first.recoveryCode!.replace(/-/g, ''),
+		);
+
+		const second = await loginReq({ phone: '+92 300-0000001', password: PASSWORD }).expect(200);
+		expect(second.body.isNewUser).toBe(false);
+		expect(second.body.recoveryCode).toBeUndefined();
+		expect(second.body.user.id).toBe(first.user.id);
 	});
 
-	it('a real number gets a random code by SMS; the code is never stored in plain text', async () => {
-		const res = await requestCode(REAL_PHONE).expect(200);
-		expect(res.body).toMatchObject({ resendAfterSec: 60, expiresInSec: 300 });
-		expect(sms.outbox).toHaveLength(1);
-		const code = /code: (\d{6})/.exec(sms.outbox[0]?.text ?? '')?.[1];
-		expect(code).toMatch(/^\d{6}$/);
-		const stored = await t.redis.client.get(`otp:req:${res.body.requestId}`);
-		expect(stored).not.toContain(code);
-
-		const ok = await request(t.http)
-			.post('/v1/auth/otp/verify')
-			.send({ requestId: res.body.requestId, code })
-			.expect(200);
-		expect(ok.body.user.phone).toBe('+923012345678');
-	});
-
-	it('rejects invalid phone numbers with a clear validation error', async () => {
-		const res = await requestCode('12345').expect(400);
-		expect(res.body.error.code).toBe('VALIDATION_FAILED');
-		expect(res.body.error.details[0].message).toMatch(/Pakistani mobile/);
-	});
-
-	it('wrong code: tells you how many tries are left, then locks after 5', async () => {
-		const { body } = await requestCode(TEST_PHONE).expect(200);
-		for (let attempt = 1; attempt <= 4; attempt += 1) {
-			const res = await request(t.http)
-				.post('/v1/auth/otp/verify')
-				.send({ requestId: body.requestId, code: '000000' })
-				.expect(400);
-			expect(res.body.error).toMatchObject({
-				code: 'OTP_INVALID',
-				details: { attemptsLeft: 5 - attempt },
-			});
+	it('the number is normalised silently: every Pakistani way of writing it is one account', async () => {
+		await signUp('03000000001');
+		for (const phone of [
+			'+923000000001',
+			'00923000000001',
+			'923000000001',
+			'0300-000 0001',
+			'۰۳۰۰۰۰۰۰۰۰۱',
+		]) {
+			const dup = await register({ phone, password: PASSWORD, accountType: 'BUYER' }).expect(409);
+			expect(dup.body.error.code).toBe('PHONE_TAKEN');
 		}
-		const locked = await request(t.http)
-			.post('/v1/auth/otp/verify')
-			.send({ requestId: body.requestId, code: '000000' })
-			.expect(429);
-		expect(locked.body.error.code).toBe('OTP_LOCKED');
-		// Even the right code no longer works — the code is destroyed and the request stays locked.
-		const after = await request(t.http)
-			.post('/v1/auth/otp/verify')
-			.send({ requestId: body.requestId, code: '123456' })
-			.expect(429);
-		expect(after.body.error.code).toBe('OTP_LOCKED');
+		expect(await t.prisma.user.count()).toBe(1);
 	});
 
-	it('parallel wrong guesses cannot get more than 5 tries at one code', async () => {
-		const { body } = await requestCode(TEST_PHONE).expect(200);
-		const guesses = await Promise.all(
-			Array.from({ length: 20 }, (_, i) =>
-				request(t.http)
-					.post('/v1/auth/otp/verify')
-					.send({ requestId: body.requestId, code: String(100000 + i) }),
+	it('one number = one account type, also when two sign-ups race (D-082)', async () => {
+		const [a, b] = await Promise.all([
+			register({ phone: PHONE, password: PASSWORD, accountType: 'BUYER' }),
+			register({ phone: PHONE, password: PASSWORD, accountType: 'RIDER' }),
+		]);
+		expect([a.status, b.status].sort()).toEqual([201, 409]);
+		expect(await t.prisma.user.count()).toBe(1);
+	});
+
+	it('rejects invalid numbers and weak passwords with clear validation errors', async () => {
+		for (const phone of ['12345', '0400 1234567', '+44 7700 900123', '']) {
+			const res = await register({ phone, password: PASSWORD, accountType: 'BUYER' }).expect(400);
+			expect(res.body.error.code).toBe('VALIDATION_FAILED');
+		}
+		for (const password of ['short', '12345678', 'Password', 'aaaaaaaaaa', 'x'.repeat(129)]) {
+			await register({ phone: PHONE, password, accountType: 'BUYER' }).expect(400);
+		}
+		const same = await register({
+			phone: PHONE,
+			password: '3000000001',
+			accountType: 'BUYER',
+		}).expect(400);
+		expect(same.body.error.code).toBe('PASSWORD_WEAK');
+		await register({ phone: PHONE, password: PASSWORD, accountType: 'ADMIN' }).expect(400);
+		await register({
+			phone: PHONE,
+			password: PASSWORD,
+			accountType: 'BUYER',
+			role: 'ADMIN',
+		}).expect(400);
+		expect(await t.prisma.user.count()).toBe(0);
+	});
+
+	it('wrong password and unknown number get the identical answer (no account discovery)', async () => {
+		await signUp();
+		const wrong = await loginReq({ phone: PHONE, password: 'not-my-password' }).expect(401);
+		const unknown = await loginReq({ phone: '0301 2345678', password: 'not-my-password' }).expect(
+			401,
+		);
+		expect(wrong.body.error.code).toBe('INVALID_CREDENTIALS');
+		expect(unknown.body.error).toMatchObject({
+			code: wrong.body.error.code,
+			message: wrong.body.error.message,
+		});
+	});
+
+	it('locks the number after 5 wrong passwords; even the right one waits', async () => {
+		await signUp();
+		for (let i = 0; i < 5; i++)
+			await loginReq({ phone: PHONE, password: `wrong-${i}-pass` }).expect(401);
+		const locked = await loginReq({ phone: PHONE, password: PASSWORD }).expect(429);
+		expect(locked.body.error.code).toBe('LOGIN_LOCKED');
+		expect(Number(locked.headers['retry-after'])).toBeGreaterThan(0);
+	});
+
+	it('a right password resets the wrong-try count', async () => {
+		await signUp();
+		for (let i = 0; i < 4; i++)
+			await loginReq({ phone: PHONE, password: `wrong-${i}-pass` }).expect(401);
+		await loginReq({ phone: PHONE, password: PASSWORD }).expect(200);
+		for (let i = 0; i < 4; i++)
+			await loginReq({ phone: PHONE, password: `wrong-${i}-pass` }).expect(401);
+		await loginReq({ phone: PHONE, password: PASSWORD }).expect(200);
+	});
+
+	it('parallel guesses from many addresses cannot get more than 5 tries', async () => {
+		await signUp();
+		const results = await Promise.all(
+			Array.from({ length: 12 }, (_, i) => loginReq({ phone: PHONE, password: `guess-${i}-xx` })),
+		);
+		expect(results.filter((r) => r.status === 401)).toHaveLength(5);
+		expect(results.filter((r) => r.status === 429)).toHaveLength(7);
+	});
+
+	it('rate limits: one internet address cannot try many numbers or create many accounts', async () => {
+		const ip = '10.9.9.9';
+		for (let i = 0; i < 30; i++)
+			await loginReq({ phone: `0301${String(1_000_000 + i)}`, password: 'whatever-1' }, ip).expect(
+				401,
+			);
+		const blocked = await loginReq({ phone: '03019999999', password: 'whatever-1' }, ip).expect(
+			429,
+		);
+		expect(blocked.body.error.code).toBe('RATE_LIMITED');
+		for (let i = 0; i < 10; i++)
+			await register(
+				{ phone: `0302${String(1_000_000 + i)}`, password: PASSWORD, accountType: 'BUYER' },
+				ip,
+			).expect(201);
+		await register({ phone: '03029999999', password: PASSWORD, accountType: 'BUYER' }, ip).expect(
+			429,
+		);
+	});
+
+	it('blocked numbers cannot sign up', async () => {
+		await t.prisma.bannedIdentity.create({ data: { phoneE164: '+923012345678', reason: 'fraud' } });
+		const res = await register({
+			phone: '0301 2345678',
+			password: PASSWORD,
+			accountType: 'BUYER',
+		}).expect(403);
+		expect(res.body.error.code).toBe('ACCOUNT_BLOCKED');
+		expect(await t.prisma.user.count()).toBe(0);
+	});
+
+	it('suspended or banned accounts cannot log in or refresh (only after the password matched)', async () => {
+		for (const status of ['SUSPENDED', 'BANNED'] as const) {
+			await resetDatabase(t.prisma, t.redis);
+			const { tokens, user } = await signUp();
+			await t.prisma.user.update({ where: { id: user.id }, data: { status } });
+			const refresh = await request(t.http)
+				.post('/v1/auth/refresh')
+				.send({ refreshToken: tokens.refreshToken })
+				.expect(403);
+			expect(refresh.body.error.code).toBe('ACCOUNT_BLOCKED');
+			const ok = await loginReq({ phone: PHONE, password: PASSWORD }).expect(403);
+			expect(ok.body.error.code).toBe('ACCOUNT_BLOCKED');
+			const bad = await loginReq({ phone: PHONE, password: 'wrong-pass-1' }).expect(401);
+			expect(bad.body.error.code).toBe('INVALID_CREDENTIALS'); // status not revealed to guessers
+		}
+	});
+
+	it('SMS-era accounts without a password cannot log in with any password', async () => {
+		await t.prisma.user.create({
+			data: {
+				phoneE164: E164,
+				phoneVerifiedAt: new Date(),
+				phoneVerificationMethod: 'SMS_OTP',
+				roles: { create: { role: 'BUYER' } },
+			},
+		});
+		const res = await loginReq({ phone: PHONE, password: PASSWORD }).expect(401);
+		expect(res.body.error.code).toBe('INVALID_CREDENTIALS');
+	});
+
+	it('changing the password needs the current one and signs out other phones', async () => {
+		const phoneA = await signUp();
+		const phoneB = (await loginReq({ phone: PHONE, password: PASSWORD }).expect(200)).body as Auth;
+		const authA = { Authorization: `Bearer ${phoneA.tokens.accessToken}` };
+		const wrong = await request(t.http)
+			.post('/v1/auth/password')
+			.set(authA)
+			.send({ currentPassword: 'nope-nope-1', newPassword: 'new-pass-2027' })
+			.expect(401);
+		expect(wrong.body.error.code).toBe('INVALID_CREDENTIALS');
+		await request(t.http)
+			.post('/v1/auth/password')
+			.set(authA)
+			.send({ newPassword: 'new-pass-2027' })
+			.expect(401);
+		await request(t.http)
+			.post('/v1/auth/password')
+			.set(authA)
+			.send({ currentPassword: PASSWORD, newPassword: 'new-pass-2027' })
+			.expect(200);
+		await request(t.http).get('/v1/me').set(authA).expect(200); // this phone stays signed in
+		await request(t.http)
+			.get('/v1/me')
+			.set('Authorization', `Bearer ${phoneB.tokens.accessToken}`)
+			.expect(401);
+		await loginReq({ phone: PHONE, password: PASSWORD }).expect(401);
+		await loginReq({ phone: PHONE, password: 'new-pass-2027' }).expect(200);
+	});
+
+	it('forgot password: the recovery code works once, signs out every phone and gives a new code', async () => {
+		const first = await signUp();
+		const wrong = await resetReq({
+			phone: PHONE,
+			code: 'AAAA-BBBB-CCCC-DDDD',
+			newPassword: 'new-pass-2027',
+		}).expect(400);
+		expect(wrong.body.error.code).toBe('RESET_CODE_INVALID');
+		const unknown = await resetReq({
+			phone: '0301 2345678',
+			code: first.recoveryCode,
+			newPassword: 'new-pass-2027',
+		}).expect(400);
+		expect(unknown.body.error).toMatchObject({
+			code: wrong.body.error.code,
+			message: wrong.body.error.message,
+		});
+
+		const reset = await resetReq({
+			phone: PHONE,
+			code: first.recoveryCode!.toLowerCase(), // case and dashes do not matter
+			newPassword: 'new-pass-2027',
+		}).expect(200);
+		expect(reset.body.recoveryCode).toMatch(/^[A-Z2-7]{4}(-[A-Z2-7]{4}){3}$/);
+		expect(reset.body.recoveryCode).not.toBe(first.recoveryCode);
+		await request(t.http)
+			.get('/v1/me')
+			.set('Authorization', `Bearer ${first.tokens.accessToken}`)
+			.expect(401);
+		await request(t.http)
+			.post('/v1/auth/refresh')
+			.send({ refreshToken: first.tokens.refreshToken })
+			.expect(401);
+		await request(t.http)
+			.get('/v1/me')
+			.set('Authorization', `Bearer ${reset.body.tokens.accessToken}`)
+			.expect(200);
+		await loginReq({ phone: PHONE, password: 'new-pass-2027' }).expect(200);
+		// the old code is used up
+		await resetReq({
+			phone: PHONE,
+			code: first.recoveryCode,
+			newPassword: 'other-pass-2028',
+		}).expect(400);
+	});
+
+	it('two parallel resets with the same code: only one wins', async () => {
+		const first = await signUp();
+		const results = await Promise.all(
+			['pass-one-2027', 'pass-two-2027'].map((newPassword) =>
+				resetReq({ phone: PHONE, code: first.recoveryCode, newPassword }),
 			),
 		);
-		const codes = guesses.map((res) => res.body.error?.code as string);
-		// Only 5 guesses are ever compared: 4 say "wrong", the 5th and every later one say "locked".
-		expect(codes.filter((c) => c === 'OTP_INVALID')).toHaveLength(4);
-		expect(codes.filter((c) => c === 'OTP_LOCKED')).toHaveLength(16);
-		const after = await request(t.http)
-			.post('/v1/auth/otp/verify')
-			.send({ requestId: body.requestId, code: '123456' })
-			.expect(429);
-		expect(after.body.error.code).toBe('OTP_LOCKED');
+		expect(results.map((r) => r.status).sort()).toEqual([200, 400]);
 	});
 
-	it('the right code still works on the 5th try', async () => {
-		const { body } = await requestCode(TEST_PHONE).expect(200);
-		for (let attempt = 1; attempt <= 4; attempt += 1) {
-			await request(t.http)
-				.post('/v1/auth/otp/verify')
-				.send({ requestId: body.requestId, code: '000000' })
-				.expect(400);
-		}
+	it('a staff reset code works once and only for 30 minutes', async () => {
+		const { user } = await signUp();
+		const pw = t.app.get(PasswordService);
+		const issue = async (expiresAt: Date) => {
+			const c = pw.newResetCode();
+			await t.prisma.user.update({
+				where: { id: user.id },
+				data: { resetCodeHash: c.hash, resetCodeExpiresAt: expiresAt },
+			});
+			return c.code;
+		};
+		const expired = await issue(new Date(Date.now() - 1000));
+		await resetReq({ phone: PHONE, code: expired, newPassword: 'new-pass-2027' }).expect(400);
+		const fresh = await issue(new Date(Date.now() + 30 * 60_000));
+		await resetReq({ phone: PHONE, code: fresh, newPassword: 'new-pass-2027' }).expect(200);
+		await resetReq({ phone: PHONE, code: fresh, newPassword: 'other-pass-2028' }).expect(400);
+		const row = await t.prisma.user.findUniqueOrThrow({ where: { id: user.id } });
+		expect(row.resetCodeHash).toBeNull();
+	});
+
+	it('reset tries are limited per number (no code guessing)', async () => {
+		await signUp();
+		for (let i = 0; i < 5; i++)
+			await resetReq({
+				phone: PHONE,
+				code: 'AAAA-BBBB-CCCC-DDDD',
+				newPassword: 'new-pass-2027',
+			}).expect(400);
+		await resetReq({
+			phone: PHONE,
+			code: 'AAAA-BBBB-CCCC-DDDD',
+			newPassword: 'new-pass-2027',
+		}).expect(429);
+	});
+
+	it('a new recovery code needs the password; the old code stops working', async () => {
+		const first = await signUp();
+		const auth = { Authorization: `Bearer ${first.tokens.accessToken}` };
 		await request(t.http)
-			.post('/v1/auth/otp/verify')
-			.send({ requestId: body.requestId, code: '123456' })
+			.post('/v1/auth/recovery-code')
+			.set(auth)
+			.send({ password: 'wrong-pass-1' })
+			.expect(401);
+		const next = await request(t.http)
+			.post('/v1/auth/recovery-code')
+			.set(auth)
+			.send({ password: PASSWORD })
 			.expect(200);
-	});
-
-	it('expired codes are rejected, and a code works only once', async () => {
-		const { body } = await requestCode(TEST_PHONE).expect(200);
-		await t.redis.client.del(`otp:req:${body.requestId}`); // simulate the 5 minutes passing
-		const expired = await request(t.http)
-			.post('/v1/auth/otp/verify')
-			.send({ requestId: body.requestId, code: '123456' })
-			.expect(400);
-		expect(expired.body.error.code).toBe('OTP_EXPIRED');
-
-		await t.redis.client.del('otp:resend:+923000000001');
-		const again = await requestCode(TEST_PHONE).expect(200);
-		await request(t.http)
-			.post('/v1/auth/otp/verify')
-			.send({ requestId: again.body.requestId, code: '123456' })
-			.expect(200);
-		const reused = await request(t.http)
-			.post('/v1/auth/otp/verify')
-			.send({ requestId: again.body.requestId, code: '123456' })
-			.expect(400);
-		expect(reused.body.error.code).toBe('OTP_EXPIRED');
-	});
-
-	it('rate limits: resend wait, then per-phone limit of 3 codes in 10 minutes', async () => {
-		await requestCode(REAL_PHONE).expect(200);
-		const tooSoon = await requestCode(REAL_PHONE).expect(429);
-		expect(tooSoon.body.error.code).toBe('OTP_RESEND_TOO_SOON');
-		expect(Number(tooSoon.headers['retry-after'])).toBeGreaterThan(0);
-
-		for (let i = 0; i < 2; i += 1) {
-			await t.redis.client.del('otp:resend:+923012345678');
-			await requestCode(REAL_PHONE).expect(200);
-		}
-		await t.redis.client.del('otp:resend:+923012345678');
-		const limited = await requestCode(REAL_PHONE).expect(429);
-		expect(limited.body.error.code).toBe('RATE_LIMITED');
-		expect(sms.outbox).toHaveLength(3);
-	});
-
-	it('rate limits: one internet address cannot request codes for many numbers', async () => {
-		for (let i = 0; i < 20; i += 1) {
-			await requestCode(`0301${String(1000000 + i)}`, '10.9.9.9').expect(200);
-		}
-		const res = await requestCode('03019999999', '10.9.9.9').expect(429);
-		expect(res.body.error.code).toBe('RATE_LIMITED');
-		// A different address is unaffected.
-		await requestCode('03019999999', '10.9.9.10').expect(200);
-	});
-
-	it('blocked numbers cannot get a code', async () => {
-		await t.prisma.bannedIdentity.create({ data: { phoneE164: '+923012345678', reason: 'fraud' } });
-		const res = await requestCode(REAL_PHONE).expect(403);
-		expect(res.body.error.code).toBe('ACCOUNT_BLOCKED');
-		expect(sms.outbox).toHaveLength(0);
+		await resetReq({ phone: PHONE, code: first.recoveryCode, newPassword: 'new-pass-2027' }).expect(
+			400,
+		);
+		await resetReq({
+			phone: PHONE,
+			code: next.body.recoveryCode,
+			newPassword: 'new-pass-2027',
+		}).expect(200);
 	});
 
 	it('/me needs a valid token and returns my account; I can set my name and language', async () => {
@@ -288,23 +455,6 @@ describe('phone login (OTP) and tokens', () => {
 			.expect(401);
 	});
 
-	it('suspended accounts cannot log in or refresh', async () => {
-		const { tokens, user } = await login();
-		await t.prisma.user.update({ where: { id: user.id }, data: { status: 'SUSPENDED' } });
-		await t.redis.client.del('otp:resend:+923000000001');
-		const refresh = await request(t.http)
-			.post('/v1/auth/refresh')
-			.send({ refreshToken: tokens.refreshToken })
-			.expect(403);
-		expect(refresh.body.error.code).toBe('ACCOUNT_BLOCKED');
-		const req = await requestCode(TEST_PHONE).expect(200);
-		const verify = await request(t.http)
-			.post('/v1/auth/otp/verify')
-			.send({ requestId: req.body.requestId, code: '123456' })
-			.expect(403);
-		expect(verify.body.error.code).toBe('ACCOUNT_BLOCKED');
-	});
-
 	it('an admin token can never be used as an app token', async () => {
 		const adminToken = await t.app.get(TokenService).signAdmin({
 			sub: '00000000-0000-7000-8000-000000000009',
@@ -342,19 +492,13 @@ describe('phone login (OTP) and tokens', () => {
 			data: { key: 'app.minVersion', value: { android: '0.2.0' } },
 		});
 		t.app.get(SettingsService).clearCache();
-		const old = await request(t.http)
-			.post('/v1/auth/otp/request')
+		const old = await loginReq({ phone: PHONE, password: PASSWORD })
 			.set('X-App-Version', '0.1.9')
-			.send({ phone: TEST_PHONE })
 			.expect(426);
 		expect(old.body.error).toMatchObject({
 			code: 'UPGRADE_REQUIRED',
 			details: { minVersion: '0.2.0' },
 		});
-		await request(t.http)
-			.post('/v1/auth/otp/request')
-			.set('X-App-Version', '0.2.0')
-			.send({ phone: TEST_PHONE })
-			.expect(200);
+		await loginReq({ phone: PHONE, password: PASSWORD }).set('X-App-Version', '0.2.0').expect(401);
 	});
 });

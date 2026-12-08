@@ -5,7 +5,8 @@ import { AuthController, MeController } from './auth.controller.js';
 import { AuthGuard } from './auth.guard.js';
 import { AccountDeletionService } from './account-deletion.service.js';
 import { AuthService } from './auth.service.js';
-import { OtpService } from './otp.service.js';
+import { PasswordService } from './password.service.js';
+import { PhoneVerificationPolicy } from './phone-verification.js';
 import { SessionService } from './session.service.js';
 import { TokenService } from './token.service.js';
 import { UsersService } from './users.service.js';
@@ -14,7 +15,8 @@ import { UsersService } from './users.service.js';
 	controllers: [AuthController, MeController],
 	providers: [
 		TokenService,
-		OtpService,
+		PasswordService,
+		PhoneVerificationPolicy,
 		SessionService,
 		UsersService,
 		AuthService,

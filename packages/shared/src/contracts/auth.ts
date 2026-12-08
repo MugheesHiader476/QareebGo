@@ -7,24 +7,44 @@ import { z } from 'zod';
 import { Lang, Role, UserStatus } from '../enums';
 import { pkMobileSchema } from '../schemas/common';
 
-export const OTP_LENGTH = 6;
+/**
+ * Sign-in without SMS (D-089): phone number + password. The phone is a contact number and the
+ * account key; it is NOT proof of ownership (that is `phoneVerified`, set only by real verification).
+ */
+const COMMON_PASSWORDS = new Set([
+	'12345678',
+	'123456789',
+	'1234567890',
+	'87654321',
+	'11111111',
+	'00000000',
+	'12341234',
+	'password',
+	'password1',
+	'qwerty123',
+	'pakistan',
+	'pakistan1',
+	'qareebgo',
+	'qareebgo1',
+	'abcd1234',
+	'iloveyou',
+	'11223344',
+	'12121212',
+	'01234567',
+]);
+export const PASSWORD_MIN = 8;
+export const passwordSchema = z
+	.string()
+	.min(PASSWORD_MIN, `Use at least ${PASSWORD_MIN} characters`)
+	.max(128, 'Password is too long')
+	.refine((v) => !COMMON_PASSWORDS.has(v.toLowerCase()), 'This password is too easy to guess')
+	.refine((v) => new Set(v).size > 2, 'This password is too easy to guess');
 
-export const otpRequestBody = z
-	.object({
-		phone: pkMobileSchema,
-		purpose: z.literal('login').default('login'),
-	})
-	.strict();
-export type OtpRequestBody = z.input<typeof otpRequestBody>;
-
-export const otpRequestResponse = z.object({
-	requestId: z.uuid(),
-	/** Seconds before "Resend code" may be tapped. */
-	resendAfterSec: z.number().int(),
-	/** Seconds until the code stops working. */
-	expiresInSec: z.number().int(),
-});
-export type OtpRequestResponse = z.infer<typeof otpRequestResponse>;
+/** One-time recovery code (shown once) or a staff-issued reset code; dashes and case ignored. */
+export const resetCodeSchema = z
+	.string()
+	.transform((v) => v.replace(/[\s-]/g, '').toUpperCase())
+	.pipe(z.string().regex(/^[A-Z2-7]{10,20}$/, 'Check the code and try again'));
 
 export const devicePlatform = z.enum(['android', 'ios', 'web']);
 
@@ -38,20 +58,46 @@ export const deviceInfo = z
 	.strict();
 export type DeviceInfo = z.input<typeof deviceInfo>;
 
-export const otpVerifyBody = z
+export const registerBody = z
 	.object({
-		requestId: z.uuid(),
-		code: z.string().regex(/^\d{6}$/, 'The code has 6 digits'),
+		phone: pkMobileSchema,
+		password: passwordSchema,
+		/** One phone number = one account type (D-082). */
+		accountType: Role.schema,
 		device: deviceInfo.default({ platform: 'android' }),
-		/**
-		 * Which account the person is logging in to (D-082). A new number is created as this type;
-		 * an existing number of another type is refused (409 ACCOUNT_TYPE_MISMATCH) and the code
-		 * stays valid, so the app can retry with the right type. Omitted = buyer for new numbers.
-		 */
-		accountType: Role.schema.optional(),
 	})
 	.strict();
-export type OtpVerifyBody = z.input<typeof otpVerifyBody>;
+export type RegisterBody = z.input<typeof registerBody>;
+
+export const loginBody = z
+	.object({
+		phone: pkMobileSchema,
+		password: z.string().min(1).max(128),
+		/** The account the person expects; another type → 409 ACCOUNT_TYPE_MISMATCH (only after the password matched). */
+		accountType: Role.schema.optional(),
+		device: deviceInfo.default({ platform: 'android' }),
+	})
+	.strict();
+export type LoginBody = z.input<typeof loginBody>;
+
+export const changePasswordBody = z
+	.object({
+		/** Required when the account already has a password (accounts from the SMS era may not). */
+		currentPassword: z.string().min(1).max(128).optional(),
+		newPassword: passwordSchema,
+	})
+	.strict();
+export type ChangePasswordBody = z.input<typeof changePasswordBody>;
+
+export const resetPasswordBody = z
+	.object({
+		phone: pkMobileSchema,
+		code: resetCodeSchema,
+		newPassword: passwordSchema,
+		device: deviceInfo.default({ platform: 'android' }),
+	})
+	.strict();
+export type ResetPasswordBody = z.input<typeof resetPasswordBody>;
 
 export const authTokens = z.object({
 	accessToken: z.string(),
@@ -84,16 +130,25 @@ export const meResponse = z.object({
 	capabilities: z.array(Capability),
 	/** True until the person has entered their name (onboarding step). */
 	needsProfile: z.boolean(),
+	/** True only after real ownership proof (SMS-era accounts); never set by typing a number. */
+	phoneVerified: z.boolean(),
+	/** False for accounts made by SMS OTP before passwords existed: the app asks them to set one. */
+	hasPassword: z.boolean(),
 	defaultAddressId: z.uuid().nullable(),
 });
 export type MeResponse = z.infer<typeof meResponse>;
 
-export const otpVerifyResponse = z.object({
+export const authResponse = z.object({
 	tokens: authTokens,
 	user: meResponse,
 	isNewUser: z.boolean(),
+	/** Shown ONCE (sign-up, reset, new code): the person must save it to recover a forgotten password. */
+	recoveryCode: z.string().optional(),
 });
-export type OtpVerifyResponse = z.infer<typeof otpVerifyResponse>;
+export type AuthResponse = z.infer<typeof authResponse>;
+
+export const recoveryCodeResponse = z.object({ recoveryCode: z.string() });
+export type RecoveryCodeResponse = z.infer<typeof recoveryCodeResponse>;
 
 export const refreshBody = z.object({ refreshToken: z.string().min(20).max(200) }).strict();
 export type RefreshBody = z.infer<typeof refreshBody>;
@@ -118,12 +173,13 @@ export type UpdateDeviceBody = z.input<typeof updateDeviceBody>;
 
 /** Machine codes the app shows friendly Urdu/English messages for. */
 export const AuthErrorCode = z.enum([
-	'OTP_EXPIRED',
-	'OTP_INVALID',
-	'OTP_LOCKED',
-	'OTP_RESEND_TOO_SOON',
+	'INVALID_CREDENTIALS',
+	'LOGIN_LOCKED',
+	'PHONE_TAKEN',
+	'PASSWORD_WEAK',
+	'RESET_CODE_INVALID',
+	'ACCOUNT_TYPE_MISMATCH',
 	'RATE_LIMITED',
-	'SMS_UNAVAILABLE',
 	'ACCOUNT_BLOCKED',
 	'REFRESH_INVALID',
 	'REFRESH_REUSED',
