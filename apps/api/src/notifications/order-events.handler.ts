@@ -50,6 +50,9 @@ export class OrderEventsHandler implements OnModuleInit {
 
 	onModuleInit(): void {
 		for (const type of ORDER_EVENTS) this.bus.on(type, (e) => this.onOrderEvent(e));
+		// Account security (D-089): tell every phone of the account at once.
+		this.bus.on('user.reset_code_issued', (e) => this.onSecurity(e, 'securityResetCodeIssued'));
+		this.bus.on('user.password_changed', (e) => this.onSecurity(e, 'securityPasswordChanged'));
 		this.bus.on('shop.verification.approved', (e) =>
 			this.onVerification(e, 'verificationApproved'),
 		);
@@ -105,7 +108,7 @@ export class OrderEventsHandler implements OnModuleInit {
 					{
 						...opts,
 						push: 'orders',
-						smsIfNoAck: { key: 'newOrderFallback', values: { orderNo: p.orderNo } },
+						repushIfNoAck: true,
 					},
 				);
 				await toBuyer('orderPlacedBuyer'); // inbox only
@@ -124,18 +127,10 @@ export class OrderEventsHandler implements OnModuleInit {
 				));
 			}
 			case 'order.rejected':
-				return void (await toBuyer('orderRejectedBuyer', {
-					...opts,
-					push: 'updates',
-					sms: { key: 'orderRejected', values: { orderNo: p.orderNo } },
-				}));
+				return void (await toBuyer('orderRejectedBuyer', { ...opts, push: 'updates' }));
 			case 'order.cancelled':
 				if (p.reason === 'SHOP_TIMEOUT') {
-					await toBuyer('orderTimeoutBuyer', {
-						...opts,
-						push: 'updates',
-						sms: { key: 'orderRejected', values: { orderNo: p.orderNo } },
-					});
+					await toBuyer('orderTimeoutBuyer', { ...opts, push: 'updates' });
 					await toShop('orderTimeoutShop', { ...opts, push: 'updates' });
 				} else if (p.actor === 'BUYER') {
 					await toShop('orderCancelledShop', { ...opts, push: 'orders' });
@@ -147,13 +142,9 @@ export class OrderEventsHandler implements OnModuleInit {
 			case 'order.ready':
 				return void (await toBuyer('orderReadyBuyer', { ...opts, push: 'updates' }));
 			case 'order.out_for_delivery': {
-				// The buyer needs the delivery code at the door: push + SMS (12 §2 "SMS with delivery code").
+				// The buyer needs the delivery code at the door: push + inbox (it is also on the order screen).
 				const code = (await this.orders.deliveryCodeFor(p.orderId)) ?? '';
-				await toBuyer(
-					'orderOutForDeliveryBuyer',
-					{ ...opts, push: 'updates', sms: { key: 'deliveryCode', values: { code } } },
-					{ code },
-				);
+				await toBuyer('orderOutForDeliveryBuyer', { ...opts, push: 'updates' }, { code });
 				return;
 			}
 			case 'order.delivered':
@@ -163,6 +154,14 @@ export class OrderEventsHandler implements OnModuleInit {
 			default:
 				return; // delivery_failed / returned / completed: live hint only for now
 		}
+	}
+
+	private async onSecurity(
+		event: PublishedEvent,
+		key: 'securityResetCodeIssued' | 'securityPasswordChanged',
+	) {
+		const p = event.payload as { userId: string };
+		await this.notifications.notify(p.userId, key, {}, { eventId: event.eventId, push: 'updates' });
 	}
 
 	private async onVerification(
@@ -177,7 +176,6 @@ export class OrderEventsHandler implements OnModuleInit {
 			{
 				eventId: event.eventId,
 				push: 'updates',
-				sms: { key: 'verificationResult' },
 				data: { shopId: p.shopId },
 			},
 		);

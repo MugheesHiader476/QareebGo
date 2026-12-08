@@ -8,6 +8,8 @@ export const ADMIN_PERMISSIONS = [
 	'kyc.review',
 	'kyc.documents.view',
 	'users.suspend',
+	/** Issue a one-time password reset code after an identity check (D-089). */
+	'users.login_reset',
 	'catalog.manage',
 	'orders.view',
 	'orders.manage',
@@ -27,6 +29,7 @@ export const ROLE_PERMISSIONS: Record<AdminRole, readonly AdminPermission[]> = {
 		'kyc.review',
 		'kyc.documents.view',
 		'users.suspend',
+		'users.login_reset',
 		'orders.view',
 		'orders.manage',
 		'tickets.manage',

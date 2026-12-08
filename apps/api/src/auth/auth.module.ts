@@ -10,9 +10,11 @@ import { PhoneVerificationPolicy } from './phone-verification.js';
 import { SessionService } from './session.service.js';
 import { TokenService } from './token.service.js';
 import { UsersService } from './users.service.js';
+import { UsersAdminController } from './users-admin.controller.js';
+import { UsersAdminService } from './users-admin.service.js';
 
 @Module({
-	controllers: [AuthController, MeController],
+	controllers: [AuthController, MeController, UsersAdminController],
 	providers: [
 		TokenService,
 		PasswordService,
@@ -21,6 +23,7 @@ import { UsersService } from './users.service.js';
 		UsersService,
 		AuthService,
 		AccountDeletionService,
+		UsersAdminService,
 		// Every route requires a login unless marked @Public().
 		{ provide: APP_GUARD, useClass: AuthGuard },
 	],

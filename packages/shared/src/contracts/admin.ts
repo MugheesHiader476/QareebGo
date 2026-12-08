@@ -4,6 +4,7 @@
  */
 import { z } from 'zod';
 import { AdminRole } from '../enums';
+import { pkMobileSchema } from '../schemas/common';
 
 export const adminLoginBody = z
 	.object({
@@ -93,3 +94,62 @@ export const auditLogPage = z.object({
 	nextCursor: z.string().nullable(),
 });
 export type AuditLogPage = z.infer<typeof auditLogPage>;
+
+// ───────────── Staff: account help (D-089 — recovery without SMS, bans) ─────────────
+
+export const adminUserLookupQuery = z.object({ phone: pkMobileSchema }).strict();
+export type AdminUserLookupQuery = z.input<typeof adminUserLookupQuery>;
+
+export const adminUserView = z.object({
+	id: z.uuid(),
+	/** Masked (last 4 digits): staff already typed the number to find the account. */
+	phone: z.string(),
+	fullName: z.string().nullable(),
+	accountType: z.enum(['BUYER', 'SHOP_OWNER', 'RIDER']),
+	status: z.enum(['ACTIVE', 'SUSPENDED', 'BANNED', 'DELETED']),
+	createdAt: z.iso.datetime(),
+	lastLoginAt: z.iso.datetime().nullable(),
+	hasPassword: z.boolean(),
+	/** True only when a provider proved ownership (SMS era: SMS_OTP). Never set by staff. */
+	phoneVerified: z.boolean(),
+	phoneVerificationMethod: z.string().nullable(),
+	/** Approved shop / rider KYC on file (CNIC + selfie) — allows the KYC_SELFIE identity check. */
+	kycOnFile: z.boolean(),
+	ordersCount: z.number().int(),
+	resetCodeActiveUntil: z.iso.datetime().nullable(),
+	banned: z.boolean(),
+});
+export type AdminUserView = z.infer<typeof adminUserView>;
+
+/**
+ * How staff proved the caller owns the account before issuing a reset code:
+ *  KYC_SELFIE    — live selfie / CNIC compared with the approved shop or rider KYC on file
+ *  ORDER_DETAILS — buyer answered details of their own past orders (shop, items, dates, address area)
+ *  OTHER         — exceptional; super admin only, with a full written note
+ */
+export const IdentityCheck = z.enum(['KYC_SELFIE', 'ORDER_DETAILS', 'OTHER']);
+export type IdentityCheck = z.infer<typeof IdentityCheck>;
+
+export const adminIssueResetCodeBody = z
+	.object({
+		identityCheck: IdentityCheck,
+		/** What was checked and how (audit-logged). No CNIC numbers or passwords. */
+		note: z.string().trim().min(10).max(500),
+	})
+	.strict();
+export type AdminIssueResetCodeBody = z.input<typeof adminIssueResetCodeBody>;
+
+export const adminResetCodeResponse = z.object({
+	/** Tell the person by voice call or in person; never message it to a different number. */
+	code: z.string(),
+	expiresAt: z.iso.datetime(),
+});
+export type AdminResetCodeResponse = z.infer<typeof adminResetCodeResponse>;
+
+export const adminUserStatusBody = z
+	.object({
+		status: z.enum(['ACTIVE', 'SUSPENDED', 'BANNED']),
+		reason: z.string().trim().min(5).max(500),
+	})
+	.strict();
+export type AdminUserStatusBody = z.input<typeof adminUserStatusBody>;

@@ -6,7 +6,6 @@ import { RateLimitModule } from './common/rate-limit.service.js';
 import { ConfigModule, ENV } from './config/config.module.js';
 import type { Env } from './config/env.js';
 import { EventsModule } from './events/events.module.js';
-import { SmsModule } from './notifications/sms.provider.js';
 import { PrismaModule } from './prisma/prisma.service.js';
 import { QueueModule } from './queue/queue.service.js';
 import { RedisModule } from './redis/redis.service.js';
@@ -22,7 +21,6 @@ import { SettingsModule } from './settings/settings.service.js';
 		EventsModule,
 		SettingsModule,
 		RateLimitModule,
-		SmsModule,
 	],
 	exports: [
 		ConfigModule,
@@ -32,7 +30,6 @@ import { SettingsModule } from './settings/settings.service.js';
 		EventsModule,
 		SettingsModule,
 		RateLimitModule,
-		SmsModule,
 	],
 })
 export class CoreModule {}

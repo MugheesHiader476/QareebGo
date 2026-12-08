@@ -1,7 +1,6 @@
 /**
- * Push / inbox / SMS texts in Urdu and English (docs/plan/12 §2–3). Chosen by the recipient's
- * preferred language. SMS texts are short (one segment where possible) and never contain more
- * personal data than needed.
+ * Push / inbox texts in Urdu and English (docs/plan/12 §2–3). Chosen by the recipient's preferred
+ * language. QareebGo sends no SMS (D-089): push + the in-app inbox are the only channels.
  */
 import type { Lang } from '../enums';
 import { interpolate, type LocalizedText } from './index';
@@ -224,31 +223,24 @@ export const NOTIFICATION_TEMPLATES = {
 		title: { ur: 'شکایت {{orderNo}} بند', en: 'Complaint {{orderNo}} closed' },
 		body: { ur: 'QareebGo کا فیصلہ ایپ میں دیکھیں۔', en: 'See QareebGo’s decision in the app.' },
 	},
+	/** Account security (D-089): tell the real owner at once, on every logged-in phone. */
+	securityResetCodeIssued: {
+		title: { ur: 'پاس ورڈ ری سیٹ کوڈ جاری ہوا', en: 'Password reset code issued' },
+		body: {
+			ur: 'قریب گو سپورٹ نے آپ کے اکاؤنٹ کے لیے ری سیٹ کوڈ بنایا ہے۔ اگر آپ نے نہیں مانگا تو فوراً سپورٹ سے رابطہ کریں۔',
+			en: 'QareebGo support made a reset code for your account. If you did not ask for it, contact support now.',
+		},
+	},
+	securityPasswordChanged: {
+		title: { ur: 'آپ کا پاس ورڈ تبدیل ہوا', en: 'Your password was changed' },
+		body: {
+			ur: 'اگر یہ آپ نے نہیں کیا تو فوراً قریب گو سپورٹ سے رابطہ کریں۔',
+			en: 'If this was not you, contact QareebGo support now.',
+		},
+	},
 } as const satisfies Record<string, NotificationTemplate>;
 
 export type NotificationKey = keyof typeof NOTIFICATION_TEMPLATES;
-
-/** SMS texts — sent only where the plan lists SMS (costs money). */
-export const SMS_TEMPLATES = {
-	newOrderFallback: {
-		ur: 'QareebGo: نیا آرڈر {{orderNo}}۔ ایپ کھول کر قبول کریں۔',
-		en: 'QareebGo: new order {{orderNo}}. Open the app to accept.',
-	},
-	orderRejected: {
-		ur: 'QareebGo: آرڈر {{orderNo}} منسوخ۔ کسی اور دکان سے آرڈر کریں۔',
-		en: 'QareebGo: order {{orderNo}} cancelled. Please try another shop.',
-	},
-	deliveryCode: {
-		ur: 'QareebGo: ڈیلیوری کوڈ {{code}}۔ سامان ملنے پر ہی بتائیں۔',
-		en: 'QareebGo: delivery code {{code}}. Share only when you get the parcel.',
-	},
-	verificationResult: {
-		ur: 'QareebGo: آپ کی دکان کی درخواست کا فیصلہ ہو گیا۔ ایپ دیکھیں۔',
-		en: 'QareebGo: your shop application has been decided. Open the app.',
-	},
-} as const satisfies Record<string, LocalizedText>;
-
-export type SmsKey = keyof typeof SMS_TEMPLATES;
 
 export function renderNotification(
 	key: NotificationKey,
@@ -258,6 +250,3 @@ export function renderNotification(
 	const t: NotificationTemplate = NOTIFICATION_TEMPLATES[key];
 	return { title: interpolate(t.title[lang], values), body: interpolate(t.body[lang], values) };
 }
-
-export const renderSms = (key: SmsKey, lang: Lang, values: Record<string, string | number>) =>
-	interpolate(SMS_TEMPLATES[key][lang], values);

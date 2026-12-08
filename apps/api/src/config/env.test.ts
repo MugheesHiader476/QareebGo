@@ -56,39 +56,23 @@ describe('parseEnv', () => {
 		);
 	});
 
-	it('a real SMS provider needs its settings (D-088)', () => {
-		expect(() => parseEnv({ ...base, SMS_PROVIDER: 'twilio' })).toThrow(/TWILIO_ACCOUNT_SID/);
-		expect(() =>
-			parseEnv({
-				...base,
-				SMS_PROVIDER: 'http',
-				SMS_HTTP_URL: 'http://gw.pk/send?to={to}&msg={text}',
-			}),
-		).toThrow(/SMS_HTTP_URL/);
-		expect(() =>
-			parseEnv({
-				...base,
-				SMS_PROVIDER: 'http',
-				SMS_HTTP_URL: 'https://gw.pk/send?k={key}&to={to}&m={text}',
-			}),
-		).toThrow(/SMS_HTTP_API_KEY/);
-		const ok = parseEnv({
-			...base,
-			SMS_PROVIDER: 'http',
-			SMS_HTTP_URL: 'https://gw.pk/send?k={key}&to={to}&m={text}',
-			SMS_HTTP_API_KEY: 'k',
-		});
-		expect(ok.SMS_PROVIDER).toBe('http');
+	it('needs no SMS settings at all (D-089) and ignores old SMS variables', () => {
+		const env = parseEnv({ ...base, SMS_PROVIDER: 'twilio', TWILIO_AUTH_TOKEN: 'old' });
+		expect(env).not.toHaveProperty('SMS_PROVIDER');
+		expect(env).not.toHaveProperty('TWILIO_AUTH_TOKEN');
 	});
 
 	it('blocks development shortcuts and placeholder secrets in production', () => {
-		const prod = { ...base, NODE_ENV: 'production', SMS_PROVIDER: 'console' };
+		const prod = { ...base, NODE_ENV: 'production', TRUST_PROXY_HOPS: '2' };
+		expect(() => parseEnv(prod)).not.toThrow(); // production boots without any SMS provider
 		expect(() => parseEnv({ ...base, PHONE_VERIFICATION: 'sms' })).toThrow(/PHONE_VERIFICATION/);
 		expect(() => parseEnv({ ...prod, DEV_ANY_LOCATION: 'true' })).toThrow(/DEV_ANY_LOCATION/);
 		expect(() =>
 			parseEnv({ ...prod, OTP_HMAC_SECRET: 'replace-me-with-32-random-bytes-xxxx' }),
 		).toThrow(/OTP_HMAC_SECRET/);
-		expect(() => parseEnv(prod)).toThrow(/SMS_PROVIDER/);
+		expect(() => parseEnv({ ...prod, TEST_ACCOUNTS_PASSWORD: 'test-pass-2026' })).toThrow(
+			/TEST_ACCOUNTS_PASSWORD/,
+		);
 	});
 
 	it('proxy hops: 0 (ignore X-Forwarded-For) unless set; production must set it', () => {

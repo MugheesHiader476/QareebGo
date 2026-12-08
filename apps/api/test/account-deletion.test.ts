@@ -92,7 +92,7 @@ describe('account deletion', () => {
 		const owes = await remove(m.owner.auth).expect(409);
 		expect(owes.body.error.code).toBe('SHOP_OWES_QAREEBGO');
 
-		const fresh = await loginAs(t, '03001110005');
+		const fresh = await loginAs(t, '03001110005', 'SHOP_OWNER');
 		const shop = await t.prisma.shop.create({
 			data: {
 				ownerUserId: fresh.userId,
@@ -104,7 +104,6 @@ describe('account deletion', () => {
 				status: 'ACTIVE',
 			},
 		});
-		await t.prisma.userRole.create({ data: { userId: fresh.userId, role: 'SHOP_OWNER' } });
 		await remove(fresh.auth).expect(204);
 		expect(await t.prisma.shop.findUniqueOrThrow({ where: { id: shop.id } })).toMatchObject({
 			status: 'CLOSED',

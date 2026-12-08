@@ -179,12 +179,17 @@ describe('phone + password sign-in (D-089) and tokens', () => {
 
 	it('guessing spread over many networks stops at 50 a day; the recovery code unlocks the number', async () => {
 		const first = await signUp();
-		const guesses = await Promise.all(
-			Array.from({ length: LOGIN_DAILY_MAX_FAILS }, (_, i) =>
-				loginReq({ phone: PHONE, password: `spread-${i}-xx` }),
-			),
-		);
-		expect(guesses.every((g) => g.status === 401)).toBe(true);
+		// In waves of 10 (the burst behaviour is covered by the one-network parallel test above).
+		const statuses: number[] = [];
+		for (let wave = 0; wave < LOGIN_DAILY_MAX_FAILS / 10; wave++) {
+			const results = await Promise.all(
+				Array.from({ length: 10 }, (_, i) =>
+					loginReq({ phone: PHONE, password: `spread-${wave}-${i}-xx` }),
+				),
+			);
+			statuses.push(...results.map((r) => r.status));
+		}
+		expect(statuses.filter((s) => s !== 401)).toEqual([]);
 		const locked = await loginReq({ phone: PHONE, password: PASSWORD }).expect(429);
 		expect(locked.body.error.code).toBe('LOGIN_LOCKED');
 		await resetReq({ phone: PHONE, code: first.recoveryCode, newPassword: 'new-pass-2027' }).expect(

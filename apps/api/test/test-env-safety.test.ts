@@ -19,7 +19,6 @@ describe('test environment safety', () => {
 	it('turns every outside service off', () => {
 		const env = parseEnv(process.env);
 		expect(env.PUSH_PROVIDER).toBe('console');
-		expect(env.SMS_PROVIDER).toBe('console');
 		expect(env.LLM_PROVIDER).toBe('none');
 		expect(env.ANTHROPIC_API_KEY ?? '').toBe('');
 		expect(env.SENTRY_DSN ?? '').toBe('');

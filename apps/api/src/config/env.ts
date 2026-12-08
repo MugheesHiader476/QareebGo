@@ -77,28 +77,6 @@ const envSchema = z
 		DATA_ENCRYPTION_KEY: z.string().min(1),
 		CNIC_HMAC_SECRET: z.string().min(32),
 
-		/**
-		 * Login-code SMS (D-088): console (dev log only), twilio, or http — a generic Pakistani
-		 * bulk-SMS gateway described by a URL template.
-		 */
-		SMS_PROVIDER: z.enum(['console', 'twilio', 'http']).default('console'),
-		TWILIO_ACCOUNT_SID: z.string().optional(),
-		TWILIO_AUTH_TOKEN: z.string().optional(),
-		/** A sender number (+1…) or a Messaging Service SID (MG…). */
-		TWILIO_FROM: z.string().optional(),
-		/**
-		 * https URL with placeholders {to} {text} and optionally {key} {sender}, e.g.
-		 * https://api.example.pk/send?api_key={key}&mask={sender}&to={to}&msg={text}
-		 */
-		SMS_HTTP_URL: z.string().optional(),
-		SMS_HTTP_METHOD: z.enum(['GET', 'POST']).default('GET'),
-		SMS_HTTP_API_KEY: z.string().optional(),
-		SMS_HTTP_SENDER: z.string().optional(),
-		/** How {to} is written: +923001234567 (e164), 923001234567 (92) or 03001234567 (0). */
-		SMS_HTTP_PHONE_FORMAT: z.enum(['e164', '92', '0']).default('92'),
-		/** Optional text the gateway's answer must contain to count as sent (many answer 200 on errors). */
-		SMS_HTTP_OK_MATCH: z.string().optional(),
-		SMS_DAILY_BUDGET: z.coerce.number().int().min(0).default(2000),
 		/** Push notifications: console (log only) or fcm (Firebase Cloud Messaging). */
 		PUSH_PROVIDER: z.enum(['console', 'fcm']).default('console'),
 		/** Firebase service-account JSON, base64-encoded (only for PUSH_PROVIDER=fcm). Never commit it. */
@@ -140,32 +118,6 @@ const envSchema = z
 					'must be 32 random bytes, base64-encoded (run: pnpm --filter @qareebgo/api keys:generate)',
 			});
 		}
-		if (
-			env.SMS_PROVIDER === 'twilio' &&
-			!(env.TWILIO_ACCOUNT_SID && env.TWILIO_AUTH_TOKEN && env.TWILIO_FROM)
-		) {
-			ctx.addIssue({
-				code: 'custom',
-				path: ['TWILIO_ACCOUNT_SID'],
-				message:
-					'TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN and TWILIO_FROM are required for SMS_PROVIDER=twilio',
-			});
-		}
-		if (env.SMS_PROVIDER === 'http') {
-			const url = env.SMS_HTTP_URL ?? '';
-			if (!url.startsWith('https://') || !url.includes('{to}') || !url.includes('{text}'))
-				ctx.addIssue({
-					code: 'custom',
-					path: ['SMS_HTTP_URL'],
-					message: 'must be an https:// URL containing {to} and {text} for SMS_PROVIDER=http',
-				});
-			if (url.includes('{key}') && !env.SMS_HTTP_API_KEY)
-				ctx.addIssue({
-					code: 'custom',
-					path: ['SMS_HTTP_API_KEY'],
-					message: 'is required by {key}',
-				});
-		}
 		if (env.NODE_ENV !== 'production') return;
 		// Production safety: no dev shortcuts, no placeholders.
 		if (env.DEV_ANY_LOCATION) {
@@ -199,13 +151,6 @@ const envSchema = z
 				path: ['TRUST_PROXY_HOPS'],
 				message:
 					'must be set in production to the number of proxies in front of the API (e.g. 2 for Cloudflare + load balancer)',
-			});
-		}
-		if (env.SMS_PROVIDER === 'console') {
-			ctx.addIssue({
-				code: 'custom',
-				path: ['SMS_PROVIDER'],
-				message: 'console SMS cannot be used in production',
 			});
 		}
 	});

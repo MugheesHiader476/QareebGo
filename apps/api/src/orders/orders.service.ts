@@ -894,7 +894,7 @@ export class OrdersService implements OnModuleInit {
 		);
 	}
 
-	/** Decrypted delivery code for the notification SMS (worker only). */
+	/** Decrypted delivery code for the buyer's push / inbox text (worker only). */
 	async deliveryCodeFor(orderId: string): Promise<string | null> {
 		const o = await this.prisma.order.findUnique({
 			where: { id: orderId },

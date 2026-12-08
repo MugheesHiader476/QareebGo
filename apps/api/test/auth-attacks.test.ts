@@ -14,11 +14,11 @@ import {
 } from 'jose';
 import { generate } from 'otplib';
 import argon2 from 'argon2';
+import { ModulesContainer } from '@nestjs/core';
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { ISSUER, AUDIENCE_APP } from '../src/auth/token.service.js';
 import { unescapePem } from '../src/config/load-env.js';
-import { ConsoleSmsProvider } from '../src/notifications/sms.provider.js';
 import { SettingsService } from '../src/settings/settings.service.js';
 import { createTestApp, type TestApp } from './helpers/app.js';
 import { loginAs, nextTestIp, TEST_PASSWORD } from './helpers/cross-tenant.js';
@@ -29,16 +29,13 @@ const UNKNOWN_PHONE = '0301 2345678';
 
 describe('sign-in attacks', () => {
 	let t: TestApp;
-	let sms: ConsoleSmsProvider;
 	beforeAll(async () => {
 		t = await createTestApp();
-		sms = t.app.get(ConsoleSmsProvider);
 	});
 	afterAll(async () => t.close());
 	beforeEach(async () => {
 		await resetDatabase(t.prisma, t.redis);
 		t.app.get(SettingsService).clearCache();
-		sms.outbox.length = 0;
 	});
 
 	const login = (phone: string, password: string, accountType?: string) =>
@@ -135,7 +132,11 @@ describe('sign-in attacks', () => {
 				.send({ phone: SHOP_PHONE, code: 'AAAA-BBBB-CCCC-DDDD', newPassword: 'new-pass-2027' })
 				.expect(400);
 			expect(me.userId).toBeTruthy();
-			expect(sms.outbox).toHaveLength(0);
+			// There is no SMS sender in the app at all (D-089): nothing can be pumped.
+			const providers = [...t.app.get(ModulesContainer).values()].flatMap((mod) =>
+				[...mod.providers.keys()].map((k) => (typeof k === 'function' ? k.name : String(k))),
+			);
+			expect(providers.filter((n) => /sms|twilio/i.test(n))).toEqual([]);
 		});
 	});
 

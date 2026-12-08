@@ -11,6 +11,7 @@ import { EventBus } from '../src/events/event-bus.js';
 import { SettingsService } from '../src/settings/settings.service.js';
 import { loginAdmin } from './helpers/admin.js';
 import { createTestApp, type TestApp } from './helpers/app.js';
+import { addLegacySecondRole } from './helpers/catalog.js';
 import { expectNotYours, loginAs } from './helpers/cross-tenant.js';
 import { resetDatabase } from './helpers/db.js';
 import { photo, uploadPhoto } from './helpers/files.js';
@@ -67,8 +68,10 @@ describe('delivery (M4)', () => {
 		at = NEAR,
 		data: Partial<{ vehicleClass: 'BIKE' | 'RICKSHAW' | 'PICKUP'; cashInHandPaisa: bigint }> = {},
 		phone = nextPhone(),
+		/** Pre-D-082 data: this person already has another account type (legacy two-role account). */
+		legacySecondRole = false,
 	): Promise<Rider> {
-		const u = await loginAs(t, phone);
+		const u = await loginAs(t, phone, legacySecondRole ? undefined : 'RIDER');
 		await t.prisma.user.update({
 			where: { id: u.userId },
 			data: { fullName: `Rider ${phone.slice(-2)}` },
@@ -86,11 +89,8 @@ describe('delivery (M4)', () => {
 					cashInHandPaisa: data.cashInHandPaisa ?? 0n,
 				},
 			}));
-		await t.prisma.userRole.upsert({
-			where: { userId_role: { userId: u.userId, role: 'RIDER' } },
-			create: { userId: u.userId, role: 'RIDER' },
-			update: {},
-		});
+		const hasRider = await t.prisma.userRole.count({ where: { userId: u.userId, role: 'RIDER' } });
+		if (legacySecondRole && !hasRider) await addLegacySecondRole(t.prisma, u.userId, 'RIDER');
 		await request(t.http)
 			.post('/v1/rider/availability')
 			.set(u.auth)
@@ -575,8 +575,8 @@ describe('delivery (M4)', () => {
 		});
 
 		it('riders are filtered: own shop, vehicle size, parcel value, cash to collect (D-067)', async () => {
-			// The shop owner is also a rider: never offered their own shop's job.
-			const ownerRider = await rider(NEAR, {}, '03001110001');
+			// A pre-D-082 account that is shop owner AND rider: never offered their own shop's job.
+			const ownerRider = await rider(NEAR, {}, '03001110001', true);
 			const bike = await rider(NEAR);
 			const rickshaw = await rider(NEAR, { vehicleClass: 'RICKSHAW' });
 			const carrying = await rider(NEAR, { cashInHandPaisa: 960_000n });
@@ -1199,8 +1199,8 @@ describe('delivery (M4)', () => {
 		});
 
 		it('a rider is never offered a delivery of their own order', async () => {
-			// The buyer is also an approved rider standing next to the shop.
-			const buyerAsRider = await rider(NEAR, {}, '03001110002');
+			// A pre-D-082 account that is buyer AND approved rider, standing next to the shop.
+			const buyerAsRider = await rider(NEAR, {}, '03001110002', true);
 			const o = await order();
 			await requestRider(o.id).expect(200);
 			expect(await offers(buyerAsRider)).toHaveLength(0);

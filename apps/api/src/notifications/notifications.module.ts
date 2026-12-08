@@ -1,4 +1,4 @@
-/** Notifications (task 3.5): inbox API, push/SMS fan-out from domain events, ack fallback. */
+/** Notifications (task 3.5): inbox API, push fan-out from domain events, ack re-ring. */
 import { Controller, Get, HttpCode, Module, Post } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { ackBody, notificationPage, orderListQuery } from '@qareebgo/shared';
@@ -31,7 +31,10 @@ export class NotificationsController {
 
 	@Post('ack')
 	@HttpCode(204)
-	@ApiContract({ summary: 'The phone showed this push (stops the SMS fallback)', body: ackBody })
+	@ApiContract({
+		summary: 'The phone showed this push (stops the second ring and staff alert)',
+		body: ackBody,
+	})
 	async ack(@CurrentUser() user: AuthUser, @ZBody(ackBody) body: z.output<typeof ackBody>) {
 		await this.notifications.ack(user, body.notificationId);
 	}

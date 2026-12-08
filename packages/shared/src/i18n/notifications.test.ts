@@ -1,10 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-	NOTIFICATION_TEMPLATES,
-	renderNotification,
-	renderSms,
-	SMS_TEMPLATES,
-} from './notifications';
+import { NOTIFICATION_TEMPLATES, renderNotification } from './notifications';
 
 const placeholders = (text: string) =>
 	[...text.matchAll(/\{\{\s*(\w+)\s*\}\}/g)].map((m) => m[1]).sort();
@@ -19,9 +14,6 @@ describe('notification templates', () => {
 				expect(placeholders(part.ur), key).toEqual(placeholders(part.en));
 			}
 		}
-		for (const [key, t] of Object.entries(SMS_TEMPLATES)) {
-			expect(placeholders(t.ur), key).toEqual(placeholders(t.en));
-		}
 	});
 
 	it('fills in values in the chosen language', () => {
@@ -35,13 +27,5 @@ describe('notification templates', () => {
 			renderNotification('orderPlacedShop', 'ur', { orderNo: 'QG-1', count: 3, total: 'Rs 1,200' })
 				.title,
 		).toBe('نیا آرڈر! QG-1');
-		expect(renderSms('deliveryCode', 'en', { code: '4821' })).toContain('4821');
-	});
-
-	it('SMS texts stay short (one or two segments)', () => {
-		for (const [key, t] of Object.entries(SMS_TEMPLATES)) {
-			expect(t.en.length, key).toBeLessThanOrEqual(160);
-			expect(t.ur.length, key).toBeLessThanOrEqual(134);
-		}
 	});
 });

@@ -9,7 +9,6 @@ import { CategoryIndexService } from '../src/catalog/category-index.service.js';
 import { EventBus } from '../src/events/event-bus.js';
 import { TimersService } from '../src/events/timers.service.js';
 import { ConsolePushProvider } from '../src/notifications/push.provider.js';
-import { ConsoleSmsProvider } from '../src/notifications/sms.provider.js';
 import { rooms, RealtimeService } from '../src/realtime/realtime.service.js';
 import { SettingsService } from '../src/settings/settings.service.js';
 import { createTestApp, type TestApp } from './helpers/app.js';
@@ -21,7 +20,6 @@ describe('notifications and live updates', () => {
 	let t: TestApp;
 	let m: Awaited<ReturnType<typeof setupMarket>>;
 	let push: ConsolePushProvider;
-	let sms: ConsoleSmsProvider;
 	let url: string;
 
 	beforeAll(async () => {
@@ -29,7 +27,6 @@ describe('notifications and live updates', () => {
 		await t.app.listen(0, '127.0.0.1');
 		url = `http://127.0.0.1:${(t.app.getHttpServer().address() as AddressInfo).port}`;
 		push = t.app.get(ConsolePushProvider);
-		sms = t.app.get(ConsoleSmsProvider);
 	});
 	afterAll(async () => t.close());
 	beforeEach(async () => {
@@ -37,7 +34,6 @@ describe('notifications and live updates', () => {
 		t.app.get(CategoryIndexService).invalidate();
 		t.app.get(SettingsService).clearCache();
 		push.sent.length = 0;
-		sms.outbox.length = 0;
 		m = await setupMarket(t);
 		await request(t.http)
 			.put('/v1/me/device')
@@ -110,39 +106,59 @@ describe('notifications and live updates', () => {
 			expect(buyerInbox.body.items[0].type).toBe('orderPlacedBuyer');
 		});
 
-		it('no acknowledgement from the shop phone within 60 s → SMS; acknowledged → no SMS', async () => {
+		it('no acknowledgement from the shop phone within 60 s → rings again + staff alert (no SMS)', async () => {
 			const o = await placeOrder();
 			await drainOutbox();
 			const timers = t.app.get(TimersService);
-			const n = await t.prisma.notification.findFirstOrThrow({
-				where: { type: 'orderPlacedShop' },
-			});
-			const job = {
-				timer: 'notify.ack-check',
-				entityId: n.id,
-				version: 1,
-				data: {
-					userId: m.owner.userId,
-					sms: { key: 'newOrderFallback', values: { orderNo: o.orderNo } },
-					orderId: o.id,
-				},
+			const realtime = t.app.get(RealtimeService);
+			const alerts: unknown[] = [];
+			const emit = realtime.emit.bind(realtime);
+			realtime.emit = (to, event, payload) => {
+				if (event === 'order.alert') alerts.push({ to, payload });
+				return emit(to, event, payload);
 			};
-			await timers.fire(job);
-			expect(sms.outbox.map((s) => s.text)).toEqual([
-				`QareebGo: نیا آرڈر ${o.orderNo}۔ ایپ کھول کر قبول کریں۔`,
-			]);
+			try {
+				const n = await t.prisma.notification.findFirstOrThrow({
+					where: { type: 'orderPlacedShop' },
+				});
+				const job = {
+					timer: 'notify.ack-check',
+					entityId: n.id,
+					version: 1,
+					data: { userId: m.owner.userId, channel: 'orders', orderId: o.id },
+				};
+				push.sent.length = 0;
+				await timers.fire(job);
+				expect(push.sent).toHaveLength(1);
+				expect(push.sent[0]?.message).toMatchObject({
+					title: `نیا آرڈر! ${o.orderNo}`,
+					channel: 'orders',
+					data: { notificationId: n.id, repeat: '1' },
+				});
+				expect(alerts).toEqual([
+					{ to: [rooms.adminOrders], payload: { orderId: o.id, reason: 'SHOP_NOT_ACKNOWLEDGED' } },
+				]);
 
-			sms.outbox.length = 0;
-			await request(t.http)
-				.post('/v1/notifications/ack')
-				.set(m.owner.auth)
-				.send({ notificationId: n.id })
-				.expect(204);
-			await timers.fire(job);
-			expect(sms.outbox).toEqual([]);
+				push.sent.length = 0;
+				alerts.length = 0;
+				await request(t.http)
+					.post('/v1/notifications/ack')
+					.set(m.owner.auth)
+					.send({ notificationId: n.id })
+					.expect(204);
+				await timers.fire(job);
+				expect(push.sent).toEqual([]);
+				expect(alerts).toEqual([]);
+				// A timer queued before D-089 (it carried an SMS, no channel) still rings, never texts.
+				await t.redis.client.del(`notif:ack:${n.id}`);
+				await timers.fire({ ...job, data: { userId: m.owner.userId, orderId: o.id, sms: {} } });
+				expect(push.sent.at(-1)?.message.channel).toBe('orders');
+			} finally {
+				realtime.emit = emit;
+			}
 		});
 
-		it('buyer hears about each step; rejection also by SMS; the delivery code comes by SMS in their language', async () => {
+		it('buyer hears about each step by push in their language; the delivery code is in the push', async () => {
 			await t.prisma.user.update({ where: { id: m.buyer.userId }, data: { preferredLang: 'en' } });
 			const o = await placeOrder();
 			await request(t.http)
@@ -156,14 +172,16 @@ describe('notifications and live updates', () => {
 				.set(m.owner.auth)
 				.expect(200);
 			await drainOutbox();
-			const buyerPushes = push.sent
-				.filter((p) => p.tokens[0] === 'buyer-phone-token-1')
-				.map((p) => p.message.title);
-			expect(buyerPushes).toEqual(['Order accepted', 'Order packed', 'Order on the way']);
+			const buyerPushes = push.sent.filter((p) => p.tokens[0] === 'buyer-phone-token-1');
+			expect(buyerPushes.map((p) => p.message.title)).toEqual([
+				'Order accepted',
+				'Order packed',
+				'Order on the way',
+			]);
 			const code = (await request(t.http).get(`/v1/orders/${o.id}`).set(m.buyer.auth).expect(200))
 				.body.deliveryCode;
-			expect(sms.outbox.at(-1)?.text).toBe(
-				`QareebGo: delivery code ${code}. Share only when you get the parcel.`,
+			expect(buyerPushes.at(-1)?.message.body).toBe(
+				`Your delivery code is ${code}. Give it only when you receive the parcel.`,
 			);
 
 			const second = await placeOrder();
@@ -173,9 +191,10 @@ describe('notifications and live updates', () => {
 				.send({ reasonCode: 'OUT_OF_STOCK' })
 				.expect(200);
 			await drainOutbox();
-			expect(sms.outbox.at(-1)?.text).toBe(
-				`QareebGo: order ${second.orderNo} cancelled. Please try another shop.`,
-			);
+			expect(push.sent.at(-1)?.message).toMatchObject({
+				title: 'Order not accepted',
+				data: { type: 'orderRejectedBuyer' },
+			});
 		});
 
 		it('dead device tokens are removed when push says so', async () => {
@@ -214,7 +233,7 @@ describe('notifications and live updates', () => {
 			).toBe(0);
 		});
 
-		it('shop verification results reach the owner by push and SMS', async () => {
+		it('shop verification results reach the owner by push', async () => {
 			const outbox = await t.prisma.outboxEvent.create({
 				data: {
 					aggregateType: 'shop',
@@ -225,7 +244,6 @@ describe('notifications and live updates', () => {
 			});
 			await drainOutbox();
 			expect(push.sent.at(-1)?.message.data.type).toBe('verificationApproved');
-			expect(sms.outbox.at(-1)?.to).toBe('+923001110001');
 			expect(outbox.id).toBeTruthy();
 		});
 	});

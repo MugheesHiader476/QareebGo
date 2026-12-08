@@ -20,7 +20,6 @@ process.env.LOG_LEVEL = 'silent';
 process.env.LOG_PRETTY = 'false';
 // Never reach real services from tests, whatever the developer's .env says (e.g. PUSH_PROVIDER=fcm).
 process.env.PUSH_PROVIDER = 'console';
-process.env.SMS_PROVIDER = 'console';
 process.env.LLM_PROVIDER = 'none'; // no paid Claude calls with product text
 process.env.ANTHROPIC_API_KEY = '';
 process.env.SENTRY_DSN = ''; // test errors must not reach error monitoring

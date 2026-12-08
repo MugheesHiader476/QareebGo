@@ -12,7 +12,7 @@ export const QUEUES = {
 	events: 'events',
 	/** Delayed business timers (shop response timeout, dispatch waves …). */
 	timers: 'timers',
-	/** Push / SMS / in-app notifications. */
+	/** Push / in-app notifications. */
 	notifications: 'notifications',
 	/** Image checks and thumbnails. */
 	images: 'images',

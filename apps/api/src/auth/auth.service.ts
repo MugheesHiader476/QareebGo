@@ -158,13 +158,19 @@ export class AuthService {
 		this.assertStrong(next, user.phoneE164);
 		const firstPassword = !user.passwordHash;
 		const recovery = firstPassword ? this.passwords.newRecoveryCode() : null;
-		await this.prisma.user.update({
-			where: { id: userId },
-			data: {
-				passwordHash: await this.passwords.hash(next),
-				passwordSetAt: new Date(),
-				...(recovery ? { recoveryCodeHash: recovery.hash, recoveryCodeCreatedAt: new Date() } : {}),
-			},
+		const passwordHash = await this.passwords.hash(next);
+		await this.prisma.$transaction(async (tx) => {
+			await tx.user.update({
+				where: { id: userId },
+				data: {
+					passwordHash,
+					passwordSetAt: new Date(),
+					...(recovery
+						? { recoveryCodeHash: recovery.hash, recoveryCodeCreatedAt: new Date() }
+						: {}),
+				},
+			});
+			await this.passwordChangedEvent(tx, userId, firstPassword ? 'FIRST_PASSWORD' : 'CHANGED');
 		});
 		// Other devices must sign in again with the new password.
 		await this.sessions.revokeAllForUser(userId, 'PASSWORD_CHANGED', sessionId);
@@ -211,6 +217,7 @@ export class AuthService {
 				},
 			});
 			if (used.count !== 1) throw BAD_CODE();
+			await this.passwordChangedEvent(tx, user.id, byRecovery ? 'RECOVERY_CODE' : 'STAFF_CODE');
 			await this.sessions.revokeAllForUser(user.id, 'PASSWORD_RESET', undefined, tx);
 			return this.startSession(tx, user.id, device, meta);
 		});
@@ -230,6 +237,16 @@ export class AuthService {
 			data: { recoveryCodeHash: recovery.hash, recoveryCodeCreatedAt: new Date() },
 		});
 		return { recoveryCode: recovery.code };
+	}
+
+	/** Every phone of the account gets "your password was changed" (alerts the real owner). */
+	private passwordChangedEvent(tx: Db, userId: string, how: string) {
+		return this.outbox.add(tx, {
+			aggregateType: 'user',
+			aggregateId: userId,
+			eventType: 'user.password_changed',
+			payload: { userId, how },
+		});
 	}
 
 	private assertStrong(password: string, phoneE164: string): void {

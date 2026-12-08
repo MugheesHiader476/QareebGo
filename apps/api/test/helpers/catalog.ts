@@ -38,6 +38,33 @@ export async function seedCategories(prisma: PrismaService): Promise<Map<string,
 	return ids;
 }
 
+type Role = 'BUYER' | 'SHOP_OWNER' | 'RIDER';
+
+/**
+ * Test fixture: make a freshly signed-up account the given type (D-082: exactly one type per
+ * account — the database refuses a second one). Same as signing up with that type.
+ */
+export async function setAccountType(prisma: PrismaService, userId: string, role: Role) {
+	await prisma.userRole.deleteMany({ where: { userId, role: { not: role } } });
+	await prisma.userRole.upsert({
+		where: { userId_role: { userId, role } },
+		create: { userId, role },
+		update: {},
+	});
+}
+
+/**
+ * Test fixture for data created BEFORE D-082 (accounts that hold two types, e.g. the owner's dev
+ * database). New data cannot look like this; it exists only to prove the app stays safe with it.
+ */
+export async function addLegacySecondRole(prisma: PrismaService, userId: string, role: Role) {
+	await prisma.$transaction(async (tx) => {
+		await tx.$executeRawUnsafe('ALTER TABLE user_roles DISABLE TRIGGER user_roles_one_per_user');
+		await tx.userRole.create({ data: { userId, role } });
+		await tx.$executeRawUnsafe('ALTER TABLE user_roles ENABLE TRIGGER user_roles_one_per_user');
+	});
+}
+
 /** A shop for an existing user, directly in the database (the onboarding flow has its own tests). */
 export async function createShop(
 	prisma: PrismaService,
@@ -45,11 +72,7 @@ export async function createShop(
 	districtId: string,
 	status: 'PENDING_VERIFICATION' | 'ACTIVE' | 'SUSPENDED' = 'ACTIVE',
 ) {
-	await prisma.userRole.upsert({
-		where: { userId_role: { userId: ownerUserId, role: 'SHOP_OWNER' } },
-		create: { userId: ownerUserId, role: 'SHOP_OWNER' },
-		update: {},
-	});
+	await setAccountType(prisma, ownerUserId, 'SHOP_OWNER');
 	return prisma.shop.create({
 		data: {
 			ownerUserId,
