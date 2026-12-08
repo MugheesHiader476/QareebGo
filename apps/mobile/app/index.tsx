@@ -1,6 +1,6 @@
 /**
  * Decides where to go on start-up (docs/plan/10 §2, D-082):
- * language → welcome (buy / sell / deliver) → phone → code → name → the account's own area:
+ * language → welcome (buy / sell / deliver) → phone + password → (recovery code) → name → own area:
  *   buyer → delivery location → buyer home
  *   shop owner → shop application until approved → shop orders
  *   rider → rider application until approved → rider jobs
@@ -43,6 +43,8 @@ export default function Gate() {
 	}
 
 	const user = me.data;
+	// SMS-era accounts must set a password first (D-089); no skip.
+	if (!user.hasPassword) return <Redirect href="/onboarding/set-password" />;
 	if (user.needsProfile) return <Redirect href="/onboarding/name" />;
 	if (user.accountType === 'SHOP_OWNER')
 		return user.capabilities.includes('shop:active') ? (

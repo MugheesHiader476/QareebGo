@@ -39,18 +39,22 @@ describe('translations', () => {
 	it('Urdu texts are really written in Urdu script', () => {
 		const latinOnly = Object.entries(urFlat).filter(([, v]) => !/[؀-ۿ]/.test(v));
 		// Numbers-only examples such as the phone placeholder are allowed.
-		expect(latinOnly.map(([k]) => k)).toEqual(['phone.placeholder']);
+		expect(latinOnly.map(([k]) => k).sort()).toEqual([
+			'auth.phonePlaceholder',
+			'forgot.codePlaceholder',
+		]);
 	});
 
 	it('every API error code the app may show has a message', () => {
 		for (const code of [
 			'NETWORK_ERROR',
-			'OTP_INVALID',
-			'OTP_EXPIRED',
-			'OTP_LOCKED',
-			'OTP_RESEND_TOO_SOON',
+			'INVALID_CREDENTIALS',
+			'LOGIN_LOCKED',
+			'PHONE_TAKEN',
+			'PASSWORD_WEAK',
+			'RESET_CODE_INVALID',
+			'ACCOUNT_TYPE_MISMATCH',
 			'RATE_LIMITED',
-			'SMS_UNAVAILABLE',
 			'ACCOUNT_BLOCKED',
 			'OUTSIDE_SERVICE_AREA',
 			'UPGRADE_REQUIRED',

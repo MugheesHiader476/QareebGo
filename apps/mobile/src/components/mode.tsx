@@ -283,6 +283,23 @@ export function AccountScreen({ mode, onBack }: { mode: Mode; onBack?: () => voi
 				/>
 			</ListGroup>
 
+			<ListGroup title={t('account.security')}>
+				<ListRow
+					testID="change-password"
+					icon="lock-closed-outline"
+					title={t('account.changePassword')}
+					onPress={() => router.push('/security/password')}
+				/>
+				<ListRow
+					testID="new-recovery-code"
+					icon="key-outline"
+					title={t('account.recoveryCode')}
+					subtitle={t('account.recoveryCodeHint')}
+					onPress={() => router.push('/security/recovery-code')}
+					last
+				/>
+			</ListGroup>
+
 			<ListGroup title={t('account.about')}>
 				{WEB_URL ? (
 					<>

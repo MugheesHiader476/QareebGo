@@ -826,8 +826,7 @@ export function CodeBoxes({
 				onFocus={() => setFocused(true)}
 				onBlur={() => setFocused(false)}
 				keyboardType="number-pad"
-				autoComplete="sms-otp"
-				textContentType="oneTimeCode"
+				autoComplete="off"
 				maxLength={length}
 				autoFocus={autoFocus}
 				caretHidden
