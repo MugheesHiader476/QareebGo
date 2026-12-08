@@ -152,6 +152,8 @@ export class AuthService {
 		current: string | undefined,
 		next: string,
 	) {
+		// A stolen session must not be able to guess the current password (5 tries / 15 min).
+		await this.rateLimit.consume(`password-change:user:${userId}`, 5, 900);
 		const user = await this.prisma.user.findUniqueOrThrow({ where: { id: userId } });
 		if (user.passwordHash && !(await this.passwords.verify(user.passwordHash, current ?? '')))
 			throw AppError.unauthorized('INVALID_CREDENTIALS', 'Your current password is wrong.');

@@ -338,6 +338,22 @@ describe('phone + password sign-in (D-089) and tokens', () => {
 		await loginReq({ phone: PHONE, password: 'new-pass-2027' }).expect(200);
 	});
 
+	it('a signed-in phone cannot guess the current password (5 tries / 15 min)', async () => {
+		const first = await signUp();
+		const auth = { Authorization: `Bearer ${first.tokens.accessToken}` };
+		for (let i = 0; i < 5; i++)
+			await request(t.http)
+				.post('/v1/auth/password')
+				.set(auth)
+				.send({ currentPassword: `guess-${i}-xx`, newPassword: 'new-pass-2027' })
+				.expect(401);
+		await request(t.http)
+			.post('/v1/auth/password')
+			.set(auth)
+			.send({ currentPassword: PASSWORD, newPassword: 'new-pass-2027' })
+			.expect(429);
+	});
+
 	it('forgot password: the recovery code works once, signs out every phone and gives a new code', async () => {
 		const first = await signUp();
 		const wrong = await resetReq({
