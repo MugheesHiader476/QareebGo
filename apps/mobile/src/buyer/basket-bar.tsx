@@ -10,7 +10,7 @@ import { basketSummary, useBasket } from '@/state/basket';
 import { colors, shadow, space, touch } from '@/theme';
 
 export function BasketBar() {
-	const { t } = useLang();
+	const { t, rtl } = useLang();
 	const lines = useBasket((s) => s.lines);
 	const insets = useSafeAreaInsets();
 	const { count, subtotalPaisa } = basketSummary(lines);
@@ -26,7 +26,7 @@ export function BasketBar() {
 				pressed && { opacity: 0.92 },
 			]}>
 			<View style={styles.count}>
-				<AppText variant="small" weight="bold" color={colors.ink.strong}>
+				<AppText variant="small" weight="bold" color={colors.saffron.on}>
 					{String(count)}
 				</AppText>
 			</View>
@@ -36,7 +36,7 @@ export function BasketBar() {
 			<AppText weight="bold" color={colors.ink.inverse}>
 				{formatPKR(subtotalPaisa)}
 			</AppText>
-			<Ionicons name="arrow-forward" size={18} color={colors.ink.inverse} />
+			<Ionicons name={rtl ? 'arrow-back' : 'arrow-forward'} size={18} color={colors.ink.inverse} />
 		</Pressable>
 	);
 }
@@ -51,7 +51,7 @@ const styles = StyleSheet.create({
 		marginHorizontal: space[4],
 		paddingHorizontal: space[4],
 		borderRadius: 18,
-		backgroundColor: colors.ink.strong,
+		backgroundColor: colors.deep.DEFAULT,
 		...shadow.raised,
 	},
 	count: {
@@ -61,6 +61,6 @@ const styles = StyleSheet.create({
 		paddingHorizontal: 6,
 		alignItems: 'center',
 		justifyContent: 'center',
-		backgroundColor: colors.surface.DEFAULT,
+		backgroundColor: colors.saffron.DEFAULT,
 	},
 });

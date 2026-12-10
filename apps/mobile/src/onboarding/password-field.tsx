@@ -32,7 +32,6 @@ export function PasswordField(props: {
 			/>
 			<Pressable
 				accessibilityRole="button"
-				hitSlop={12}
 				onPress={() => setShown((s) => !s)}
 				style={styles.toggle}>
 				<AppText variant="small" weight="semibold" color={colors.brand[700]}>
@@ -45,5 +44,11 @@ export function PasswordField(props: {
 
 const styles = StyleSheet.create({
 	wrap: { gap: space[1] },
-	toggle: { alignSelf: 'flex-end', minHeight: 32, justifyContent: 'center' },
+	toggle: {
+		alignSelf: 'flex-end',
+		minHeight: 48,
+		minWidth: 48,
+		justifyContent: 'center',
+		alignItems: 'center',
+	},
 });

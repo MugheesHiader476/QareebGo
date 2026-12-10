@@ -34,7 +34,7 @@ import {
 } from '@/components/ui';
 import { errorMessage, useLang } from '@/i18n';
 import { useBasket, useBasketQuantity } from '@/state/basket';
-import { colors, shadow, space } from '@/theme';
+import { colors, radius, space } from '@/theme';
 
 export default function ProductScreen() {
 	const { t, lang, rtl } = useLang();
@@ -138,7 +138,7 @@ export default function ProductScreen() {
 							onPress={() =>
 								router.push({ pathname: '/browse/shop/[id]', params: { id: p.shop.id } })
 							}
-							style={({ pressed }) => [styles.shop, shadow.card, pressed && { opacity: 0.88 }]}>
+							style={({ pressed }) => [styles.shop, pressed && { opacity: 0.88 }]}>
 							<Avatar name={name(p.shop)} size={44} />
 							<View style={styles.flex}>
 								<AppText weight="bold" color={colors.ink.strong} numberOfLines={1}>
@@ -206,9 +206,11 @@ export default function ProductScreen() {
 const styles = StyleSheet.create({
 	flex: { flex: 1 },
 	gallery: {
-		borderRadius: 22,
+		borderRadius: radius.card,
 		overflow: 'hidden',
 		backgroundColor: colors.surface.DEFAULT,
+		borderWidth: 1,
+		borderColor: colors.surface.line,
 		marginTop: -space[2],
 	},
 	noPhoto: { flex: 1, alignItems: 'center', justifyContent: 'center' },
@@ -233,8 +235,10 @@ const styles = StyleSheet.create({
 		alignItems: 'center',
 		gap: space[3],
 		padding: space[3],
-		borderRadius: 18,
+		borderRadius: radius.card,
 		backgroundColor: colors.surface.DEFAULT,
+		borderWidth: 1,
+		borderColor: colors.surface.line,
 	},
 	stepper: { width: 160 },
 	grid: {

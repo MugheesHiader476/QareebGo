@@ -131,12 +131,8 @@ export default function ShopOrderScreen() {
 			{o ? (
 				<>
 					<Card style={styles.statusCard}>
-						<View style={styles.row}>
-							<AppText variant="heading" color={colors.ink.strong} style={styles.flex}>
-								{t(`status.${o.status}`)}
-							</AppText>
-							<StatusPill status={o.status} />
-						</View>
+						{/* The status once, in words + tone; the actions below are only the ones allowed now. */}
+						<StatusPill status={o.status} />
 						{left !== null && o.status === 'PLACED' ? (
 							<View style={styles.countdown}>
 								<Ionicons name="timer-outline" size={22} color={colors.status.pending.fg} />

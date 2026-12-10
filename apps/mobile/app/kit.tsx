@@ -1,5 +1,5 @@
 /** Design kit: the template's building blocks converted to native components (docs/plan/10 §0). */
-import { router } from 'expo-router';
+import { Redirect, router } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import {
@@ -16,7 +16,13 @@ import {
 import { useLang } from '@/i18n';
 import { colors, space } from '@/theme';
 
-export default function DesignKit() {
+/** Development only (F2): release builds send a deep link to /kit back to the start. */
+export default function DesignKitRoute() {
+	if (!__DEV__) return <Redirect href="/" />;
+	return <DesignKit />;
+}
+
+function DesignKit() {
 	const { t } = useLang();
 	const [qty, setQty] = useState(1);
 	const [cardQty, setCardQty] = useState(0);

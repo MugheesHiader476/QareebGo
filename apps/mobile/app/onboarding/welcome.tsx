@@ -10,7 +10,7 @@ import { AppText, Logo, Screen } from '@/components/ui';
 import { useLang } from '@/i18n';
 import { ACCOUNT_CHOICES } from '@/onboarding/account-types';
 import { useSession, type Mode } from '@/state/session';
-import { colors, shadow, space } from '@/theme';
+import { colors, radius, space } from '@/theme';
 
 const WEB_URL = (process.env.EXPO_PUBLIC_WEB_URL ?? '').replace(/\/$/, '');
 
@@ -52,7 +52,7 @@ export default function WelcomeScreen() {
 				<AppText variant="title" color={colors.ink.inverse} style={styles.heroTitle}>
 					{t('welcome.title')}
 				</AppText>
-				<AppText color={colors.brand[100]}>{t('welcome.subtitle')}</AppText>
+				<AppText color={colors.deep.muted}>{t('welcome.subtitle')}</AppText>
 				<View style={styles.heroIcons}>
 					{ACCOUNT_CHOICES.map((c) => (
 						<View key={c.mode} style={styles.heroIcon}>
@@ -73,7 +73,6 @@ export default function WelcomeScreen() {
 					onPress={() => void choose(c.mode)}
 					style={({ pressed }) => [
 						styles.card,
-						shadow.card,
 						last === c.mode && styles.cardLast,
 						pressed && styles.pressed,
 					]}>
@@ -91,7 +90,7 @@ export default function WelcomeScreen() {
 					<Ionicons
 						name={rtl ? 'chevron-back' : 'chevron-forward'}
 						size={20}
-						color={colors.ink.subtle}
+						color={colors.ink.muted}
 					/>
 				</Pressable>
 			))}
@@ -143,25 +142,25 @@ const styles = StyleSheet.create({
 	},
 	langOption: {
 		minWidth: 48,
-		minHeight: 34,
+		minHeight: 48,
 		paddingHorizontal: space[3],
 		borderRadius: 99,
 		alignItems: 'center',
 		justifyContent: 'center',
 	},
-	langOn: { backgroundColor: colors.ink.strong },
+	langOn: { backgroundColor: colors.deep.DEFAULT },
 	hero: {
 		gap: space[2],
 		padding: space[5],
 		borderRadius: 24,
-		backgroundColor: colors.brand[600],
+		backgroundColor: colors.deep.DEFAULT,
 	},
 	heroTitle: { fontSize: 30, lineHeight: 40 },
 	heroIcons: { flexDirection: 'row', gap: space[2], marginTop: space[2] },
 	heroIcon: {
 		width: 40,
 		height: 40,
-		borderRadius: 20,
+		borderRadius: radius.card,
 		alignItems: 'center',
 		justifyContent: 'center',
 		backgroundColor: 'rgba(255,255,255,0.16)',
@@ -171,7 +170,7 @@ const styles = StyleSheet.create({
 		alignItems: 'center',
 		gap: space[4],
 		padding: space[4],
-		borderRadius: 20,
+		borderRadius: radius.card,
 		borderWidth: 1.5,
 		borderColor: 'transparent',
 		backgroundColor: colors.surface.DEFAULT,

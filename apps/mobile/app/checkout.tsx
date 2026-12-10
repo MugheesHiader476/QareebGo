@@ -27,7 +27,7 @@ import {
 import { errorMessage, useLang } from '@/i18n';
 import { invalidateOrder } from '@/realtime';
 import { useBasket } from '@/state/basket';
-import { colors, space } from '@/theme';
+import { colors, radius, space } from '@/theme';
 
 const QUOTE_ERRORS = new Set([
 	'QUOTE_EXPIRED',
@@ -250,7 +250,7 @@ const styles = StyleSheet.create({
 		borderRadius: 13,
 		alignItems: 'center',
 		justifyContent: 'center',
-		backgroundColor: colors.ink.strong,
+		backgroundColor: colors.deep.DEFAULT,
 	},
 	iconTile: {
 		width: 40,
@@ -267,11 +267,11 @@ const styles = StyleSheet.create({
 		borderRadius: 8,
 		alignItems: 'center',
 		justifyContent: 'center',
-		backgroundColor: colors.surface.soft,
+		backgroundColor: colors.surface.tint,
 	},
 	payment: {
 		padding: space[3],
-		borderRadius: 14,
+		borderRadius: radius.control,
 		borderWidth: 1.5,
 		borderColor: colors.brand[600],
 		backgroundColor: colors.brand[50],

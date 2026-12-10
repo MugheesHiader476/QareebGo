@@ -25,7 +25,7 @@ import { formatWhen } from '@/components/market';
 import { AppText, Avatar, BottomSheet, Button, IconButton, Notice } from '@/components/ui';
 import { errorMessage, useLang } from '@/i18n';
 import { ORDER_KEYS, invalidateOrder } from '@/realtime';
-import { colors, space, typeStyle } from '@/theme';
+import { colors, radius, space, typeStyle } from '@/theme';
 import { PhotoError, takePhoto, uploadPhoto } from '@/upload';
 
 export default function ChatScreen() {
@@ -290,7 +290,7 @@ const styles = StyleSheet.create({
 		gap: 4,
 		paddingHorizontal: space[3],
 		paddingVertical: space[2],
-		borderRadius: 18,
+		borderRadius: radius.card,
 	},
 	mine: { backgroundColor: colors.brand[600], borderBottomRightRadius: 6 },
 	theirs: {
@@ -320,21 +320,21 @@ const styles = StyleSheet.create({
 		borderTopWidth: StyleSheet.hairlineWidth,
 		borderTopColor: colors.surface.lineStrong,
 	},
-	attach: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+	attach: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
 	input: {
 		flex: 1,
 		maxHeight: 120,
-		minHeight: 44,
+		minHeight: 48,
 		paddingHorizontal: space[4],
 		paddingVertical: space[2],
-		borderRadius: 22,
+		borderRadius: radius.card,
 		backgroundColor: colors.surface.soft,
 		color: colors.ink.strong,
 	},
 	send: {
-		width: 44,
-		height: 44,
-		borderRadius: 22,
+		width: 48,
+		height: 48,
+		borderRadius: radius.card,
 		alignItems: 'center',
 		justifyContent: 'center',
 		backgroundColor: colors.brand[600],

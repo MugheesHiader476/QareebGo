@@ -40,7 +40,7 @@ import { startTracking } from '@/rider/location';
 import { RIDER_KEYS } from '@/rider/queries';
 import { useMyPosition } from '@/rider/use-my-position';
 import { useRoute } from '@/rider/use-route';
-import { colors, shadow, space } from '@/theme';
+import { colors, radius, space } from '@/theme';
 import { PhotoError, takePhoto, uploadPhoto } from '@/upload';
 
 type Sheet = 'pickup' | 'deliver' | 'fail' | 'returned' | 'drop' | null;
@@ -202,10 +202,10 @@ export default function ActiveJobScreen() {
 			{job ? (
 				<>
 					<View style={styles.stepBanner}>
-						<AppText variant="small" weight="semibold" color="rgba(255,255,255,0.8)">
+						<AppText variant="small" weight="semibold" color={colors.deep.muted}>
 							{toShop ? t('rider.leg1') : t('rider.leg2')}
 						</AppText>
-						<AppText variant="heading" color={colors.ink.inverse}>
+						<AppText variant="section" color={colors.ink.inverse}>
 							{t(`rider.steps.${job.status}`, { defaultValue: t(`deliveryStatus.${job.status}`) })}
 						</AppText>
 						<View style={styles.legs}>
@@ -214,7 +214,7 @@ export default function ActiveJobScreen() {
 						</View>
 					</View>
 
-					<View style={[styles.mapCard, shadow.card]}>
+					<View style={[styles.mapCard]}>
 						<LiveMap
 							shop={{ lat: job.shop.lat, lng: job.shop.lng }}
 							drop={{ lat: job.buyer.lat, lng: job.buyer.lng }}
@@ -597,12 +597,18 @@ const styles = StyleSheet.create({
 	flex: { flex: 1 },
 	row: { flexDirection: 'row', alignItems: 'center', gap: space[3] },
 	actions: { flexDirection: 'row', gap: space[3] },
-	mapCard: { borderRadius: 22, overflow: 'hidden', backgroundColor: colors.surface.DEFAULT },
+	mapCard: {
+		borderRadius: radius.card,
+		overflow: 'hidden',
+		backgroundColor: colors.surface.DEFAULT,
+		borderWidth: 1,
+		borderColor: colors.surface.line,
+	},
 	eta: { flexDirection: 'row', alignItems: 'center', gap: space[3], padding: space[4] },
 	stepBanner: {
 		gap: space[1],
-		backgroundColor: colors.brand[700],
-		borderRadius: 22,
+		backgroundColor: colors.deep.DEFAULT,
+		borderRadius: radius.card,
 		padding: space[4],
 	},
 	legs: { flexDirection: 'row', gap: 4, marginTop: space[2] },

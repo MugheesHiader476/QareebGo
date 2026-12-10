@@ -1,97 +1,137 @@
 /**
- * Buyer home (docs/plan/10 §3.2): delivery address, search, category shortcuts, nearby shops
- * (open first) and popular items from open shops nearby.
+ * Buyer home (docs/plan/10 §3.2; redesign D-090): brand + delivery address + inbox, search, then
+ * either the one "add your address" step or the real nearby shops and popular items. No greeting
+ * banner — the first screen is for finding things. Every state is its own message: address list
+ * failed, no address yet, home failed (incl. outside the service area), no shops, shops.
  */
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
-import {
-	ActivityIndicator,
-	Pressable,
-	RefreshControl,
-	ScrollView,
-	StyleSheet,
-	View,
-} from 'react-native';
+import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { api } from '@/api';
+import { departmentIcon } from '@/buyer/departments';
 import { useDeliveryAddress } from '@/buyer/point';
 import { BuyProductCard, EmptyState, ShopRow } from '@/components/market';
-import { AppText, IconButton, Logo, Notice, SectionHeader } from '@/components/ui';
+import {
+	AppText,
+	Button,
+	HeaderBand,
+	IconButton,
+	Logo,
+	Notice,
+	SectionHeader,
+	Skeleton,
+} from '@/components/ui';
 import { errorMessage, useLang } from '@/i18n';
-import { useSession } from '@/state/session';
-import { colors, shadow, space, touch } from '@/theme';
+import { colors, radius, space, touch } from '@/theme';
 
 export default function BuyerHome() {
 	const { t, lang, rtl } = useLang();
-	const user = useSession((s) => s.user);
-	const { address, isPending: addressPending } = useDeliveryAddress();
+	const {
+		address,
+		isPending: addressPending,
+		error: addressError,
+		refetch: refetchAddresses,
+	} = useDeliveryAddress();
 	const home = useQuery({
 		queryKey: ['home', address?.id],
 		queryFn: () => api.browse.home(address!.lat, address!.lng),
 		enabled: Boolean(address),
 	});
-	const firstName = user?.fullName?.split(' ')[0];
+	const departments = useQuery({
+		queryKey: ['categories', address?.districtId ?? null],
+		queryFn: () => api.catalog.categories(address?.districtId),
+		enabled: Boolean(address),
+	});
+	const deptList = (departments.data?.items ?? []).filter(
+		(c) => c.level === 1 && c.productCount > 0,
+	);
+	const needsAddress = !addressPending && !addressError && !address;
 
 	return (
 		<SafeAreaView
 			style={[styles.flex, styles.bg, { direction: rtl ? 'rtl' : 'ltr' }]}
-			edges={['top']}>
-			<ScrollView
-				contentContainerStyle={styles.content}
-				refreshControl={
-					<RefreshControl
-						refreshing={home.isRefetching}
-						onRefresh={() => void home.refetch()}
-						colors={[colors.brand[600]]}
-					/>
-				}>
+			edges={['left', 'right']}>
+			<HeaderBand>
 				<View style={styles.top}>
-					<Logo size={36} />
+					<View style={styles.logoWell}>
+						<Logo size={26} />
+					</View>
 					<Pressable
+						testID="home-address"
 						accessibilityRole="button"
+						accessibilityHint={t('home.deliverTo')}
 						onPress={() => router.push('/onboarding/location')}
-						style={styles.address}>
-						<AppText variant="small" color={colors.ink.muted}>
+						style={({ pressed }) => [styles.address, pressed && styles.bandPressed]}>
+						<AppText variant="small" color={colors.deep.muted}>
 							{t('home.deliverTo')}
 						</AppText>
 						<View style={styles.addressLine}>
-							<Ionicons name="location" size={16} color={colors.brand[600]} />
-							<AppText weight="bold" numberOfLines={1} style={styles.shrink}>
+							<AppText
+								weight="semibold"
+								color={colors.ink.inverse}
+								numberOfLines={1}
+								style={styles.shrink}>
 								{address
 									? `${address.landmarkText} · ${lang === 'ur' ? address.districtNameUr : address.districtNameEn}`
 									: t('home.noAddress')}
 							</AppText>
-							<Ionicons name="chevron-down" size={16} color={colors.ink.strong} />
+							<Ionicons name="chevron-down" size={16} color={colors.ink.inverse} />
 						</View>
 					</Pressable>
 					<IconButton
+						inverse
 						icon="notifications-outline"
 						label={t('account.notifications')}
 						onPress={() => router.push('/inbox')}
 					/>
 				</View>
-
-				<View style={styles.hero}>
-					<View style={styles.flex}>
-						<AppText variant="title" color={colors.ink.inverse}>
-							{firstName ? t('home.greeting', { name: firstName }) : t('home.greetingNoName')}
-						</AppText>
-						<AppText color={colors.brand[100]}>{t('home.tagline')}</AppText>
-					</View>
-					<Ionicons name="bicycle" size={56} color="rgba(255,255,255,0.28)" />
-				</View>
-
 				<Pressable
 					testID="home-search"
 					accessibilityRole="search"
+					accessibilityLabel={t('home.search')}
 					onPress={() => router.push('/browse/search')}
-					style={[styles.search, shadow.raised]}>
-					<Ionicons name="search" size={20} color={colors.brand[600]} />
-					<AppText color={colors.ink.subtle}>{t('home.search')}</AppText>
+					style={({ pressed }) => [styles.search, pressed && styles.searchPressed]}>
+					<Ionicons name="search" size={20} color={colors.brand[800]} />
+					<AppText color={colors.ink.subtle} numberOfLines={1} style={styles.shrink}>
+						{t('home.search')}
+					</AppText>
 				</Pressable>
+				<View style={styles.cod}>
+					<View style={styles.codMark}>
+						<Ionicons name="cash-outline" size={14} color={colors.saffron.on} />
+					</View>
+					<AppText variant="small" color={colors.deep.muted} style={styles.shrink}>
+						{t('checkout.cod')}
+					</AppText>
+				</View>
+			</HeaderBand>
+			<ScrollView
+				contentContainerStyle={styles.content}
+				keyboardShouldPersistTaps="handled"
+				refreshControl={
+					<RefreshControl
+						refreshing={home.isRefetching}
+						onRefresh={() => void (address ? home.refetch() : refetchAddresses())}
+						colors={[colors.brand[600]]}
+					/>
+				}>
+				{addressPending ? <Skeleton rows={3} height={76} /> : null}
 
-				{!addressPending && !address ? (
+				{addressError ? (
+					<>
+						<Notice tone="problem">{errorMessage(t, addressError)}</Notice>
+						<Button
+							kind="secondary"
+							icon="refresh"
+							title={t('common.retry')}
+							onPress={() => void refetchAddresses()}
+						/>
+					</>
+				) : null}
+
+				{needsAddress ? (
 					<EmptyState
 						icon="location-outline"
 						title={t('browse.addressTitle')}
@@ -103,8 +143,18 @@ export default function BuyerHome() {
 					/>
 				) : null}
 
-				{home.isPending && address ? <ActivityIndicator color={colors.brand[600]} /> : null}
-				{home.isError ? <Notice tone="problem">{errorMessage(t, home.error)}</Notice> : null}
+				{address && home.isPending ? <Skeleton rows={3} height={76} /> : null}
+				{address && home.isError ? (
+					<>
+						<Notice tone="problem">{errorMessage(t, home.error)}</Notice>
+						<Button
+							kind="secondary"
+							icon="refresh"
+							title={t('common.retry')}
+							onPress={() => void home.refetch()}
+						/>
+					</>
+				) : null}
 
 				{home.data && home.data.shops.length === 0 ? (
 					<EmptyState
@@ -116,36 +166,53 @@ export default function BuyerHome() {
 
 				{home.data && home.data.shops.length > 0 ? (
 					<>
-						<Pressable
-							accessibilityRole="button"
-							onPress={() => router.push('/buyer/categories')}
-							style={({ pressed }) => [
-								styles.categories,
-								shadow.card,
-								pressed && { opacity: 0.9 },
-							]}>
-							<View style={styles.categoriesIcon}>
-								<Ionicons name="grid-outline" size={22} color={colors.brand[700]} />
-							</View>
-							<View style={styles.flex}>
-								<AppText weight="bold" color={colors.ink.strong}>
-									{t('browse.categories')}
-								</AppText>
-								<AppText variant="small" color={colors.ink.muted}>
-									{t('home.categoriesHint')}
-								</AppText>
-							</View>
-							<Ionicons
-								name={rtl ? 'chevron-back' : 'chevron-forward'}
-								size={20}
-								color={colors.ink.muted}
-							/>
-						</Pressable>
+						{deptList.length > 0 ? (
+							<>
+								<SectionHeader
+									title={t('home.departments')}
+									action={{
+										label: t('home.seeAll'),
+										onPress: () => router.push('/buyer/categories'),
+									}}
+								/>
+								<ScrollView
+									horizontal
+									showsHorizontalScrollIndicator={false}
+									contentContainerStyle={styles.depts}
+									style={styles.deptScroller}>
+									{deptList.map((d) => (
+										<Pressable
+											key={d.id}
+											accessibilityRole="button"
+											onPress={() =>
+												router.push({
+													pathname: '/buyer/categories',
+													params: { open: d.id, at: String(Date.now()) },
+												})
+											}
+											style={({ pressed }) => [styles.dept, pressed && styles.pressed]}>
+											<View style={styles.deptIcon}>
+												<Ionicons
+													name={departmentIcon(d.slug)}
+													size={26}
+													color={colors.brand[800]}
+												/>
+											</View>
+											<AppText variant="small" weight="semibold" center numberOfLines={2}>
+												{lang === 'ur' ? d.nameUr : d.nameEn}
+											</AppText>
+										</Pressable>
+									))}
+								</ScrollView>
+							</>
+						) : null}
 
 						<SectionHeader title={t('browse.nearbyShops')} />
-						{home.data.shops.map((s) => (
-							<ShopRow key={s.id} shop={s} />
-						))}
+						<View style={styles.list}>
+							{home.data.shops.map((s) => (
+								<ShopRow key={s.id} shop={s} />
+							))}
+						</View>
 
 						{home.data.popular.length > 0 ? (
 							<>
@@ -168,46 +235,68 @@ const styles = StyleSheet.create({
 	flex: { flex: 1 },
 	shrink: { flexShrink: 1 },
 	bg: { backgroundColor: colors.surface.soft },
-	content: { padding: space[4], gap: space[4], paddingBottom: space[10] },
-	top: { flexDirection: 'row', alignItems: 'center', gap: space[3] },
-	address: { flex: 1, minHeight: touch.min, justifyContent: 'center' },
-	addressLine: { flexDirection: 'row', alignItems: 'center', gap: space[1] },
-	hero: {
-		flexDirection: 'row',
-		alignItems: 'center',
-		gap: space[3],
-		padding: space[5],
+	pressed: { backgroundColor: colors.surface.tint },
+	content: {
+		paddingHorizontal: space[4],
+		paddingTop: space[4],
 		paddingBottom: space[10],
-		borderRadius: 22,
-		backgroundColor: colors.brand[600],
+		gap: space[4],
 	},
+	top: { flexDirection: 'row', alignItems: 'center', gap: space[3] },
+	address: {
+		flex: 1,
+		minHeight: touch.min,
+		justifyContent: 'center',
+		borderRadius: radius.md,
+		paddingHorizontal: space[1],
+	},
+	addressLine: { flexDirection: 'row', alignItems: 'center', gap: space[1] },
 	search: {
 		flexDirection: 'row',
 		alignItems: 'center',
 		gap: space[3],
-		minHeight: touch.primary,
+		minHeight: 52,
 		paddingHorizontal: space[4],
-		borderRadius: 16,
-		backgroundColor: colors.surface.DEFAULT,
-		marginTop: -space[8],
-		marginHorizontal: space[3],
-	},
-	categories: {
-		flexDirection: 'row',
-		alignItems: 'center',
-		gap: space[3],
-		padding: space[3],
-		borderRadius: 18,
+		borderRadius: radius.control,
 		backgroundColor: colors.surface.DEFAULT,
 	},
-	categoriesIcon: {
-		width: 44,
-		height: 44,
-		borderRadius: 12,
+	searchPressed: { backgroundColor: colors.surface.tint },
+	bandPressed: { backgroundColor: colors.deep.soft },
+	logoWell: {
+		width: 40,
+		height: 40,
+		borderRadius: 20,
+		backgroundColor: colors.surface.DEFAULT,
 		alignItems: 'center',
 		justifyContent: 'center',
-		backgroundColor: colors.surface.tint,
 	},
+	cod: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
+	codMark: {
+		width: 22,
+		height: 22,
+		borderRadius: 11,
+		backgroundColor: colors.saffron.DEFAULT,
+		alignItems: 'center',
+		justifyContent: 'center',
+	},
+	deptScroller: { marginHorizontal: -space[4] },
+	depts: { paddingHorizontal: space[4], gap: space[3] },
+	dept: {
+		width: 84,
+		alignItems: 'center',
+		gap: space[2],
+		paddingVertical: space[1],
+		borderRadius: radius.control,
+	},
+	deptIcon: {
+		width: 64,
+		height: 64,
+		borderRadius: 32,
+		backgroundColor: colors.surface.tint,
+		alignItems: 'center',
+		justifyContent: 'center',
+	},
+	list: { gap: space[2] },
 	grid: {
 		flexDirection: 'row',
 		flexWrap: 'wrap',

@@ -38,12 +38,21 @@ import {
 } from '@/components/ui';
 import { errorMessage, useLang } from '@/i18n';
 import { ORDER_KEYS, invalidateOrder } from '@/realtime';
-import { colors, space } from '@/theme';
+import { colors, radius, space } from '@/theme';
 
 const ACTIVE = new Set(['PLACED', 'CONFIRMED', 'READY_FOR_PICKUP', 'OUT_FOR_DELIVERY']);
 
 export default function OrderScreen() {
 	const { t } = useLang();
+	// Cancel/reject codes come from the buyer, the shop or the system — show them in words.
+	const reasonText = (code: string) =>
+		code === 'SHOP_TIMEOUT'
+			? t('orders.shopTimeout')
+			: t(`orders.cancelReasons.${code}`, {
+					defaultValue: t(`shopOrders.reasons.${code}`, {
+						defaultValue: t('orders.cancelReasons.OTHER'),
+					}),
+				});
 	const name = useLocalName();
 	const queryClient = useQueryClient();
 	const { id, placed } = useLocalSearchParams<{ id: string; placed?: string }>();
@@ -84,13 +93,25 @@ export default function OrderScreen() {
 							{`${t('orders.placedTitle')} ${t('orders.placedBody', { shop: name(o.shop) })}`}
 						</Notice>
 					) : null}
+					{/* One status headline: what is happening and what comes next (no competing labels). */}
 					<Card style={styles.statusCard}>
-						<View style={styles.row}>
-							<AppText variant="heading" color={colors.ink.strong} style={styles.flex}>
-								{t(`status.${o.status}`)}
-							</AppText>
-							<StatusPill status={o.status} />
-						</View>
+						{ACTIVE.has(o.status) ? (
+							<View style={styles.headline}>
+								<AppText variant="section" color={colors.brand[700]}>
+									{t(`orders.headline.${o.status}`)}
+								</AppText>
+								<AppText color={colors.ink.muted}>{t(`orders.next.${o.status}`)}</AppText>
+							</View>
+						) : (
+							<View style={styles.headline}>
+								<StatusPill status={o.status} />
+								{o.cancelReasonCode ? (
+									<AppText color={colors.ink.DEFAULT}>
+										{t('orders.reason', { reason: reasonText(o.cancelReasonCode) })}
+									</AppText>
+								) : null}
+							</View>
+						)}
 						<OrderProgress status={o.status} />
 						{o.prepMinutes && o.status === 'CONFIRMED' ? (
 							<AppText variant="small" color={colors.ink.muted}>
@@ -131,7 +152,7 @@ export default function OrderScreen() {
 									</View>
 								))}
 							</View>
-							<AppText variant="small" color="rgba(255,255,255,0.8)">
+							<AppText variant="small" color={colors.deep.muted}>
 								{t('orders.deliveryCodeHelp')}
 							</AppText>
 						</View>
@@ -288,18 +309,19 @@ const styles = StyleSheet.create({
 	gap: { gap: space[2] },
 	row: { flexDirection: 'row', alignItems: 'center', gap: space[3] },
 	statusCard: { gap: space[3] },
+	headline: { gap: space[1] },
 	verified: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 2 },
 	code: {
 		gap: space[3],
 		padding: space[4],
-		borderRadius: 22,
-		backgroundColor: colors.brand[700],
+		borderRadius: 16,
+		backgroundColor: colors.deep.DEFAULT,
 	},
 	digits: { flexDirection: 'row', gap: space[2], direction: 'ltr' },
 	digit: {
 		flex: 1,
 		height: 64,
-		borderRadius: 14,
+		borderRadius: radius.control,
 		alignItems: 'center',
 		justifyContent: 'center',
 		backgroundColor: colors.surface.DEFAULT,

@@ -67,7 +67,9 @@ A number that already has another type is refused at login (the app offers "Cont
 ### Visual system
 
 - Colours, radii, spacing and font sizes come from `packages/design-tokens` (extracted from the web template's `globals.css`), so the app matches the chosen design. Logo and icons from `packages/brand`.
-- Mode accents: Buyer = brand green, Shop = blue, Rider = orange.
+- ~~Mode accents: Buyer = brand green, Shop = blue, Rider = orange.~~ Superseded by D-080 (one accent).
+- **Emerald & Saffron (D-091, supersedes D-090 colours):** deep emerald `#0B4D3B` header bands on Buyer Home, Shop Orders and Rider Jobs only; action `#0E7A5F`; saffron `#E8A33D` only as a fill/mark (basket count, new order, cash on delivery, rider Go online); warm ivory canvas `#FBF8F1`; success `#247A4D`.
+- **Redesign 2026-12 (D-090):** one accent (`#0F766E`) for actions, one deep anchor panel (`#094642`) per screen at most, flat hairline groups (no shadows except overlays), 48 dp minimum targets, title 28 / section 20 / money 34. Mobile palette lives in `apps/mobile/src/theme.ts`.
 - Status colours: pending = amber, in progress = blue, done = green, problem = red — always paired with an icon & word.
 - Fonts: Noto Naskh Arabic (Urdu UI), Inter (English). Line height for Urdu ≥ 1.6.
 

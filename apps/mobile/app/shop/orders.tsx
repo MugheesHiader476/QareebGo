@@ -16,7 +16,7 @@ import {
 	Card,
 	Chip,
 	ChipRow,
-	Header,
+	HeaderBand,
 	Notice,
 	Screen,
 	Skeleton,
@@ -26,7 +26,7 @@ import { pushSupported } from '@/push';
 import { ORDER_KEYS } from '@/realtime';
 import { mmss, useCountdown } from '@/shop/countdown';
 import { SHOP_QUERY } from '@/shop/queries';
-import { colors, shadow, space } from '@/theme';
+import { colors, radius, space } from '@/theme';
 
 type Tab = (typeof SHOP_ORDER_TABS)[number];
 
@@ -51,24 +51,35 @@ export default function ShopOrdersScreen() {
 	const items = list.data?.pages.flatMap((p) => p.items) ?? [];
 
 	return (
-		<Screen>
-			<Header
-				title={t('shopOrders.title')}
-				right={
-					s ? (
-						<View style={[styles.state, { backgroundColor: openTone(s).bg }]}>
-							<View style={[styles.stateDot, { backgroundColor: openTone(s).fg }]} />
-							<AppText variant="small" weight="bold" color={openTone(s).fg}>
-								{!s.isOpen
-									? t('shopOrders.paused')
-									: s.isOpenNow
-										? t('browse.openNow')
-										: t('browse.closedNow')}
+		<Screen
+			header={
+				<HeaderBand testID="shop-orders-band">
+					<View style={styles.row}>
+						<View style={styles.flex}>
+							<AppText variant="title" color={colors.ink.inverse}>
+								{t('shopOrders.title')}
 							</AppText>
+							{s ? (
+								<AppText color={colors.deep.muted} numberOfLines={1}>
+									{s.name}
+								</AppText>
+							) : null}
 						</View>
-					) : undefined
-				}
-			/>
+						{s ? (
+							<View style={[styles.state, { backgroundColor: openTone(s).bg }]}>
+								<View style={[styles.stateDot, { backgroundColor: openTone(s).fg }]} />
+								<AppText variant="small" weight="bold" color={openTone(s).fg}>
+									{!s.isOpen
+										? t('shopOrders.paused')
+										: s.isOpenNow
+											? t('browse.openNow')
+											: t('browse.closedNow')}
+								</AppText>
+							</View>
+						) : null}
+					</View>
+				</HeaderBand>
+			}>
 			{s && !s.isOpen ? (
 				<Card style={styles.paused}>
 					<View style={styles.row}>
@@ -95,7 +106,7 @@ export default function ShopOrdersScreen() {
 			) : null}
 			{!pushSupported() ? <Notice tone="info">{t('shopOrders.pushOff')}</Notice> : null}
 
-			<ChipRow>
+			<ChipRow wrap>
 				{SHOP_ORDER_TABS.map((k) => (
 					<Chip
 						key={k}
@@ -111,7 +122,7 @@ export default function ShopOrdersScreen() {
 			{list.data && items.length === 0 ? (
 				<EmptyState
 					icon={tab === 'new' ? 'notifications-outline' : 'file-tray-outline'}
-					title={t('shopOrders.empty')}
+					title={t(`shopOrders.emptyTabs.${tab}`)}
 					{...(tab === 'new' ? { body: t('shopOrders.emptyNewBody') } : {})}
 				/>
 			) : null}
@@ -148,9 +159,8 @@ function OrderRow({ order: o, since }: { order: ShopOrderView; since: number }) 
 			onPress={() => router.push({ pathname: '/shop-order/[id]', params: { id: o.id } })}
 			style={({ pressed }) => [
 				styles.card,
-				shadow.card,
 				isNew && styles.cardNew,
-				pressed && { opacity: 0.88 },
+				pressed && { backgroundColor: colors.surface.tint },
 			]}>
 			<View style={styles.row}>
 				<AppText weight="bold" color={colors.ink.strong} style={styles.flex}>
@@ -158,8 +168,8 @@ function OrderRow({ order: o, since }: { order: ShopOrderView; since: number }) 
 				</AppText>
 				{left !== null ? (
 					<View style={styles.timer}>
-						<Ionicons name="timer-outline" size={14} color={colors.ink.inverse} />
-						<AppText variant="small" weight="bold" color={colors.ink.inverse}>
+						<Ionicons name="timer-outline" size={14} color={colors.saffron.on} />
+						<AppText variant="small" weight="bold" color={colors.saffron.on}>
 							{mmss(left)}
 						</AppText>
 					</View>
@@ -167,7 +177,7 @@ function OrderRow({ order: o, since }: { order: ShopOrderView; since: number }) 
 					<StatusPill status={o.status} />
 				)}
 			</View>
-			<AppText color={colors.ink.DEFAULT} numberOfLines={1}>
+			<AppText color={colors.ink.DEFAULT} numberOfLines={2}>
 				{preview}
 				{o.items.length > 2 ? ` +${o.items.length - 2}` : ''}
 			</AppText>
@@ -200,16 +210,17 @@ const styles = StyleSheet.create({
 		borderRadius: 99,
 	},
 	stateDot: { width: 8, height: 8, borderRadius: 4 },
-	paused: { gap: space[3], borderColor: colors.status.problem.bg, borderWidth: 1 },
+	paused: { gap: space[3], borderColor: colors.status.problem.fg },
 	card: {
 		gap: space[2],
 		padding: space[4],
-		borderRadius: 18,
+		borderRadius: radius.card,
 		backgroundColor: colors.surface.DEFAULT,
 		borderWidth: 1,
-		borderColor: 'transparent',
+		borderColor: colors.surface.line,
 	},
-	cardNew: { borderColor: colors.status.pending.fg, borderWidth: 1.5 },
+	/** A waiting order: saffron edge on the reading side + the countdown chip (never colour alone). */
+	cardNew: { borderColor: colors.saffron.DEFAULT, borderStartWidth: 4 },
 	timer: {
 		flexDirection: 'row',
 		alignItems: 'center',
@@ -217,6 +228,6 @@ const styles = StyleSheet.create({
 		paddingHorizontal: space[2],
 		paddingVertical: 3,
 		borderRadius: 99,
-		backgroundColor: colors.status.pending.fg,
+		backgroundColor: colors.saffron.DEFAULT,
 	},
 });

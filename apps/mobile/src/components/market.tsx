@@ -10,12 +10,13 @@ import {
 	type ShopCard,
 } from '@qareebgo/shared';
 import { router } from 'expo-router';
-import { Linking, Pressable, StyleSheet, View } from 'react-native';
+import { Linking, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { formatDistance } from '@/buyer/point';
 import { useLang } from '@/i18n';
 import { useBasket, useBasketQuantity } from '@/state/basket';
-import { colors, radius, shadow, space, touch } from '@/theme';
-import { AppText, Avatar, BottomSheet, Button, Card, ProductCard } from './ui';
+import { ORDER_STAGES, STAGE_OF } from '@/state/order-stage';
+import { colors, radius, space } from '@/theme';
+import { AppText, Avatar, BottomSheet, Button, ProductCard } from './ui';
 
 type Tone = keyof typeof colors.status;
 
@@ -47,41 +48,54 @@ export function StatusPill({ status }: { status: OrderStatus }) {
 	);
 }
 
-const STAGES = ['placed', 'packing', 'onTheWay', 'delivered'] as const;
-const STAGE_OF: Partial<Record<OrderStatus, number>> = {
-	PLACED: 0,
-	CONFIRMED: 1,
-	READY_FOR_PICKUP: 1,
-	OUT_FOR_DELIVERY: 2,
-	DELIVERED: 3,
-	COMPLETED: 3,
-};
+const STAGES = ORDER_STAGES;
 
-/** Four-step progress bar (placed → packing → on the way → delivered) for an order. */
+/** Five-step tracker (placed → packing → packed → on the way → delivered); hidden for ended orders. */
 export function OrderProgress({ status }: { status: OrderStatus }) {
 	const { t } = useLang();
+	const { width, fontScale } = useWindowDimensions();
+	const compact = width < 360 || fontScale > 1.3;
 	const at = STAGE_OF[status];
 	if (at === undefined) return null;
 	return (
-		<View style={styles.progress}>
+		<View
+			style={styles.progress}
+			accessible
+			accessibilityRole="progressbar"
+			accessibilityLabel={t('orders.stageOf', {
+				step: at + 1,
+				total: STAGES.length,
+				stage: t(`orders.stage.${STAGES[at]}`),
+			})}>
 			<View style={styles.bars}>
 				{STAGES.map((s, i) => (
 					<View key={s} style={[styles.bar, i <= at && styles.barOn]} />
 				))}
 			</View>
-			<View style={styles.stageRow}>
-				{STAGES.map((s, i) => (
-					<AppText
-						key={s}
-						variant="small"
-						weight={i === at ? 'bold' : 'regular'}
-						color={i <= at ? colors.ink.strong : colors.ink.subtle}
-						style={styles.stage}
-						numberOfLines={1}>
-						{t(`orders.stage.${s}`)}
-					</AppText>
-				))}
-			</View>
+			{compact ? (
+				// Narrow phone or big text: one readable line instead of five squeezed labels.
+				<AppText variant="small" weight="semibold" color={colors.ink.strong}>
+					{t('orders.stageOf', {
+						step: at + 1,
+						total: STAGES.length,
+						stage: t(`orders.stage.${STAGES[at]}`),
+					})}
+				</AppText>
+			) : (
+				<View style={styles.stageRow}>
+					{STAGES.map((s, i) => (
+						<AppText
+							key={s}
+							variant="small"
+							weight={i === at ? 'bold' : 'regular'}
+							color={i === at ? colors.ink.strong : colors.ink.muted}
+							style={styles.stage}
+							numberOfLines={2}>
+							{t(`orders.stage.${s}`)}
+						</AppText>
+					))}
+				</View>
+			)}
 		</View>
 	);
 }
@@ -100,10 +114,13 @@ export function ShopRow({ shop }: { shop: ShopCard }) {
 		<Pressable
 			accessibilityRole="button"
 			onPress={() => router.push({ pathname: '/browse/shop/[id]', params: { id: shop.id } })}
-			style={({ pressed }) => [styles.shopRow, shadow.card, pressed && { opacity: 0.88 }]}>
-			<Avatar name={name(shop)} size={52} />
+			style={({ pressed }) => [
+				styles.shopRow,
+				pressed && { backgroundColor: colors.surface.tint },
+			]}>
+			<Avatar name={name(shop)} size={48} color={colors.deep.soft} />
 			<View style={styles.flex}>
-				<AppText weight="semibold" numberOfLines={1}>
+				<AppText weight="semibold" color={colors.ink.strong} numberOfLines={2}>
 					{name(shop)}
 				</AppText>
 				{shop.ratingCount > 0 ? (
@@ -114,7 +131,7 @@ export function ShopRow({ shop }: { shop: ShopCard }) {
 						</AppText>
 					</View>
 				) : null}
-				<AppText variant="small" color={colors.ink.muted} numberOfLines={1}>
+				<AppText variant="small" color={colors.ink.muted} numberOfLines={2}>
 					{[
 						t('browse.away', { distance: formatDistance(shop.distanceM) }),
 						shop.todaysHours === 'closed'
@@ -310,11 +327,11 @@ export function EmptyState({
 	action?: { label: string; onPress: () => void };
 }) {
 	return (
-		<Card style={styles.empty}>
+		<View style={styles.empty}>
 			<View style={styles.emptyIcon}>
-				<Ionicons name={icon} size={36} color={colors.brand[600]} />
+				<Ionicons name={icon} size={28} color={colors.brand[700]} />
 			</View>
-			<AppText variant="heading" center>
+			<AppText variant="heading" color={colors.ink.strong} center>
 				{title}
 			</AppText>
 			{body ? (
@@ -322,8 +339,12 @@ export function EmptyState({
 					{body}
 				</AppText>
 			) : null}
-			{action ? <Button title={action.label} onPress={action.onPress} /> : null}
-		</Card>
+			{action ? (
+				<View style={styles.emptyAction}>
+					<Button title={action.label} onPress={action.onPress} />
+				</View>
+			) : null}
+		</View>
 	);
 }
 
@@ -344,10 +365,10 @@ const styles = StyleSheet.create({
 		flexDirection: 'row',
 		alignItems: 'center',
 		gap: space[3],
-		minHeight: touch.primary,
+		minHeight: 76,
 		padding: space[3],
-		borderRadius: 18,
-		borderWidth: StyleSheet.hairlineWidth,
+		borderRadius: radius.card,
+		borderWidth: 1,
 		borderColor: colors.surface.line,
 		backgroundColor: colors.surface.DEFAULT,
 	},
@@ -375,16 +396,17 @@ const styles = StyleSheet.create({
 	empty: {
 		alignItems: 'center',
 		paddingVertical: space[8],
-		paddingHorizontal: space[5],
-		gap: space[3],
+		paddingHorizontal: space[4],
+		gap: space[2],
 	},
 	emptyIcon: {
-		width: 76,
-		height: 76,
-		borderRadius: 38,
+		width: 56,
+		height: 56,
+		borderRadius: 28,
 		alignItems: 'center',
 		justifyContent: 'center',
-		backgroundColor: colors.brand[50],
-		marginBottom: space[1],
+		backgroundColor: colors.surface.tint,
+		marginBottom: space[2],
 	},
+	emptyAction: { alignSelf: 'stretch', marginTop: space[3] },
 });

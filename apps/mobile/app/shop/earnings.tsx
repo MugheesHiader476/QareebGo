@@ -11,6 +11,7 @@ import { StyleSheet, View } from 'react-native';
 import { api } from '@/api';
 import { EmptyState } from '@/components/market';
 import {
+	AnchorPanel,
 	AppText,
 	Avatar,
 	Button,
@@ -24,7 +25,7 @@ import {
 	Skeleton,
 } from '@/components/ui';
 import { errorMessage, useLang } from '@/i18n';
-import { colors, space } from '@/theme';
+import { colors, radius, space } from '@/theme';
 
 export const MONEY_KEY = ['shop-money'] as const;
 
@@ -42,13 +43,37 @@ export default function MoneyScreen() {
 		<Screen>
 			<Header title={t('money.title')} />
 			{money.isPending ? <Skeleton rows={3} height={96} /> : null}
-			{money.isError ? <Notice tone="problem">{errorMessage(t, money.error)}</Notice> : null}
+			{money.isError ? (
+				<>
+					<Notice tone="problem">{errorMessage(t, money.error)}</Notice>
+					<Button
+						kind="secondary"
+						icon="refresh"
+						title={t('common.retry')}
+						onPress={() => void money.refetch()}
+					/>
+				</>
+			) : null}
 			{m ? (
 				<>
-					<View style={styles.wallet}>
-						<View style={styles.row}>
-							<Ionicons name="wallet-outline" size={18} color="rgba(255,255,255,0.8)" />
-							<AppText variant="small" weight="semibold" color="rgba(255,255,255,0.8)">
+					{/* One balance, named for what it is: the shop's account with QareebGo (D-074). */}
+					<AnchorPanel testID="money-balance">
+						<AppText variant="small" weight="semibold" color={colors.deep.muted}>
+							{t('money.balanceTitle')}
+						</AppText>
+						<AppText variant="display" color={colors.ink.inverse}>
+							{m.balance.state === 'SETTLED' ? formatPKR(0) : formatPKR(m.balance.amountPaisa)}
+						</AppText>
+						<View style={[styles.state, owes && styles.stateOwes]}>
+							<Ionicons
+								name={owes ? 'alert-circle' : 'checkmark-circle'}
+								size={16}
+								color={owes ? colors.status.problem.fg : colors.status.done.fg}
+							/>
+							<AppText
+								variant="small"
+								weight="semibold"
+								color={owes ? colors.status.problem.fg : colors.status.done.fg}>
 								{m.balance.state === 'OWES'
 									? t('money.owes')
 									: m.balance.state === 'CREDIT'
@@ -56,20 +81,28 @@ export default function MoneyScreen() {
 										: t('money.settled')}
 							</AppText>
 						</View>
-						<AppText variant="title" color={colors.ink.inverse} style={styles.amount}>
-							{m.balance.state === 'SETTLED' ? formatPKR(0) : formatPKR(m.balance.amountPaisa)}
-						</AppText>
-						<View style={[styles.weekPill, owes && styles.weekPillOwes]}>
-							<AppText variant="small" weight="semibold" color={colors.ink.inverse}>
-								{t('money.thisWeek', {
-									count: m.currentWeek.ordersCount,
-									amount: formatPKR(m.currentWeek.chargesPaisa),
-								})}
-							</AppText>
-						</View>
-					</View>
+					</AnchorPanel>
+
+					<ListGroup title={t('money.weekTitle')}>
+						<ListRow
+							icon="bag-check-outline"
+							iconColor={colors.ink.muted}
+							title={t('money.weekOrders')}
+							value={String(m.currentWeek.ordersCount)}
+							strongValue
+						/>
+						<ListRow
+							icon="receipt-outline"
+							iconColor={colors.ink.muted}
+							title={t('money.weekCharges')}
+							subtitle={t('money.weekChargesHint')}
+							value={formatPKR(m.currentWeek.chargesPaisa)}
+							strongValue
+							last
+						/>
+					</ListGroup>
 					<View style={styles.note}>
-						<Ionicons name="information-circle-outline" size={16} color={colors.ink.muted} />
+						<Ionicons name="information-circle-outline" size={18} color={colors.ink.muted} />
 						<AppText variant="small" color={colors.ink.muted} style={styles.flex}>
 							{t('money.howItWorks')}
 						</AppText>
@@ -82,7 +115,7 @@ export default function MoneyScreen() {
 							{m.cashWithRiders.map((c) => (
 								<Card key={c.deliveryId} style={styles.cashCard}>
 									<View style={styles.row}>
-										<Avatar name={c.riderName} size={40} color={colors.ink.subtle} />
+										<Avatar name={c.riderName} size={40} color={colors.deep.soft} />
 										<View style={styles.flex}>
 											<AppText weight="bold" color={colors.ink.strong}>
 												{formatPKR(c.amountPaisa)}
@@ -124,6 +157,7 @@ export default function MoneyScreen() {
 										b.status === 'ISSUED' ? ` · ${t('money.due', { date: b.dueDate })}` : ''
 									}`}
 									value={formatPKR(b.amountPaisa)}
+									strongValue
 									last={i === m.bills.length - 1}
 									onPress={() => router.push({ pathname: '/bill/[id]', params: { id: b.id } })}
 								/>
@@ -148,22 +182,22 @@ export default function MoneyScreen() {
 const styles = StyleSheet.create({
 	flex: { flex: 1 },
 	row: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
-	wallet: {
-		gap: space[2],
-		padding: space[5],
-		borderRadius: 22,
-		backgroundColor: colors.ink.strong,
-	},
-	amount: { fontSize: 36, lineHeight: 46 },
-	weekPill: {
+	state: {
 		alignSelf: 'flex-start',
+		flexDirection: 'row',
+		alignItems: 'center',
+		gap: 6,
 		paddingHorizontal: space[3],
-		paddingVertical: 6,
-		borderRadius: 99,
-		backgroundColor: 'rgba(255,255,255,0.14)',
-		marginTop: space[1],
+		paddingVertical: 4,
+		borderRadius: radius.full,
+		backgroundColor: colors.status.done.bg,
 	},
-	weekPillOwes: { backgroundColor: 'rgba(180,35,24,0.55)' },
-	note: { flexDirection: 'row', gap: space[2], alignItems: 'flex-start' },
+	stateOwes: { backgroundColor: colors.status.problem.bg },
+	note: {
+		flexDirection: 'row',
+		gap: space[2],
+		alignItems: 'flex-start',
+		paddingHorizontal: space[1],
+	},
 	cashCard: { gap: space[3] },
 });

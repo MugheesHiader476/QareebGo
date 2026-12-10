@@ -9,8 +9,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { randomUUID } from 'expo-crypto';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import Ionicons from '@expo/vector-icons/Ionicons';
-import { StyleSheet, View } from 'react-native';
+import { Linking, StyleSheet, View } from 'react-native';
 import { api } from '@/api';
 import { EmptyState } from '@/components/market';
 import {
@@ -19,11 +18,13 @@ import {
 	Button,
 	Card,
 	Header,
+	HeaderBand,
+	ListGroup,
+	ListRow,
 	Notice,
 	Screen,
 	SectionHeader,
 	Skeleton,
-	StatTile,
 } from '@/components/ui';
 import { errorMessage, useLang } from '@/i18n';
 import {
@@ -35,7 +36,7 @@ import {
 import { km, useDismissedOffers } from '@/rider/offer-alarm';
 import { RIDER_KEYS } from '@/rider/queries';
 import { useRider } from '@/rider/use-rider';
-import { colors, radius, space } from '@/theme';
+import { colors, space } from '@/theme';
 
 const DISCLOSURE_KEY = 'qg.rider.locationDisclosure';
 
@@ -53,6 +54,9 @@ export default function JobsScreen() {
 		refetchInterval: 15_000,
 	});
 	const dismiss = useDismissedOffers((s) => s.dismiss);
+	const overLimit = Boolean(
+		rider && rider.cashLimitPaisa > 0 && rider.cashInHandPaisa >= rider.cashLimitPaisa,
+	);
 	// Google Play "prominent disclosure": explain location sharing before the first time online.
 	const [disclosure, setDisclosure] = useState(false);
 	const goOnline = async () => {
@@ -95,8 +99,66 @@ export default function JobsScreen() {
 	});
 
 	return (
-		<Screen>
-			<Header title={t('tabs.jobs')} />
+		<Screen
+			header={
+				rider && active ? (
+					<HeaderBand testID="rider-status-band">
+						{/* One status + one action. "Online" only shows once the server has confirmed it. */}
+						<View style={styles.row}>
+							<AppText variant="title" color={colors.ink.inverse} style={styles.flex}>
+								{t('tabs.jobs')}
+							</AppText>
+							<View style={[styles.statePill, online ? styles.stateOn : styles.stateOff]}>
+								<View
+									style={[
+										styles.stateDot,
+										{ backgroundColor: online ? colors.status.done.fg : colors.ink.muted },
+									]}
+								/>
+								<AppText
+									variant="small"
+									weight="bold"
+									color={online ? colors.status.done.fg : colors.ink.DEFAULT}>
+									{online ? t('rider.online') : t('rider.offline')}
+								</AppText>
+							</View>
+						</View>
+						<AppText color={colors.deep.muted}>
+							{online ? t('rider.onlineHelp') : t('rider.offlineHelp')}
+						</AppText>
+						{toggle.isError ? (
+							<Notice tone="problem">{errorMessage(t, toggle.error)}</Notice>
+						) : null}
+						{toggle.isError &&
+						(toggle.error as { code?: string } | null)?.code === 'LOCATION_PERMISSION' ? (
+							<Button
+								kind="inverse"
+								icon="settings-outline"
+								title={t('permissions.openSettings')}
+								onPress={() => void Linking.openSettings()}
+							/>
+						) : null}
+						{rider.availability !== 'ON_JOB' ? (
+							<Button
+								testID="online-toggle"
+								kind={online ? 'inverse' : 'accent'}
+								icon={online ? 'pause' : 'power'}
+								title={online ? t('rider.goOffline') : t('rider.goOnline')}
+								loading={toggle.isPending}
+								onPress={() => (online ? toggle.mutate(false) : void goOnline())}
+							/>
+						) : (
+							<Button
+								kind="accent"
+								icon="navigate"
+								title={t('tabs.active')}
+								onPress={() => router.push('/rider/active')}
+							/>
+						)}
+					</HeaderBand>
+				) : undefined
+			}>
+			{rider && active ? null : <Header title={t('tabs.jobs')} />}
 			{me.isPending ? <Skeleton rows={2} height={120} /> : null}
 			{me.isError ? <Notice tone="problem">{errorMessage(t, me.error)}</Notice> : null}
 
@@ -131,67 +193,29 @@ export default function JobsScreen() {
 
 			{rider && active ? (
 				<>
-					<View style={[styles.status, online ? styles.statusOn : styles.statusOff]}>
-						<View style={styles.row}>
-							<View style={[styles.pulse, online ? styles.pulseOn : styles.pulseOff]}>
-								<Ionicons
-									name={online ? 'radio' : 'moon-outline'}
-									size={22}
-									color={online ? colors.ink.inverse : colors.ink.muted}
-								/>
-							</View>
-							<View style={styles.flex}>
-								<AppText variant="heading" color={online ? colors.ink.inverse : colors.ink.strong}>
-									{online ? t('rider.online') : t('rider.offline')}
-								</AppText>
-								<AppText
-									variant="small"
-									color={online ? 'rgba(255,255,255,0.85)' : colors.ink.muted}>
-									{online ? t('rider.onlineHelp') : t('rider.offlineHelp')}
-								</AppText>
-							</View>
-						</View>
-						{toggle.isError ? (
-							<Notice tone="problem">{errorMessage(t, toggle.error)}</Notice>
-						) : null}
-						{rider.availability !== 'ON_JOB' ? (
-							<Button
-								testID="online-toggle"
-								kind={online ? 'secondary' : 'primary'}
-								icon={online ? 'pause' : 'power'}
-								title={online ? t('rider.goOffline') : t('rider.goOnline')}
-								loading={toggle.isPending}
-								onPress={() => (online ? toggle.mutate(false) : void goOnline())}
-							/>
-						) : (
-							<Button
-								kind="secondary"
-								icon="navigate"
-								title={t('tabs.active')}
-								onPress={() => router.push('/rider/active')}
-							/>
-						)}
-					</View>
+					{overLimit ? <Notice tone="problem">{t('errors.CASH_LIMIT_EXCEEDED')}</Notice> : null}
 
-					<View style={styles.tiles}>
-						<StatTile
+					<ListGroup>
+						<ListRow
 							icon="cash-outline"
-							label={t('rider.cashTile')}
+							iconColor={overLimit ? colors.status.problem.fg : colors.ink.muted}
+							title={t('rider.cashHeld')}
+							subtitle={t('rider.limitTile', { limit: formatPKR(rider.cashLimitPaisa) })}
 							value={formatPKR(rider.cashInHandPaisa)}
-							hint={t('rider.limitTile', { limit: formatPKR(rider.cashLimitPaisa) })}
+							strongValue
 						/>
-						<StatTile
+						<ListRow
 							icon="ribbon-outline"
-							label={t('rider.levelTile')}
-							value={t(`rider.tiers.${rider.trustTier}`)}
+							iconColor={colors.ink.muted}
+							title={t('rider.levelTile')}
 							{...(rider.recentStrikes > 0
-								? {
-										hint: t('rider.strikes', { count: rider.recentStrikes }),
-										tone: 'problem' as const,
-									}
+								? { subtitle: t('rider.strikes', { count: rider.recentStrikes }) }
 								: {})}
+							value={t(`rider.tiers.${rider.trustTier}`)}
+							strongValue
+							last
 						/>
-					</View>
+					</ListGroup>
 
 					{online && rider.availability === 'ONLINE' ? (
 						<>
@@ -292,27 +316,22 @@ export default function JobsScreen() {
 	);
 }
 
+/** Online = the deep anchor panel; offline = a plain white group (same layout, same action place). */
 const styles = StyleSheet.create({
 	flex: { flex: 1 },
 	gap: { gap: space[2] },
 	row: { flexDirection: 'row', alignItems: 'center', gap: space[3] },
-	status: { gap: space[4], padding: space[4], borderRadius: 22 },
-	statusOn: { backgroundColor: colors.brand[700] },
-	statusOff: {
-		backgroundColor: colors.surface.DEFAULT,
-		borderWidth: StyleSheet.hairlineWidth,
-		borderColor: colors.surface.line,
-	},
-	pulse: {
-		width: 48,
-		height: 48,
-		borderRadius: radius.full,
+	statePill: {
+		flexDirection: 'row',
 		alignItems: 'center',
-		justifyContent: 'center',
+		gap: 6,
+		paddingHorizontal: space[3],
+		paddingVertical: 6,
+		borderRadius: 99,
 	},
-	pulseOn: { backgroundColor: 'rgba(255,255,255,0.18)' },
-	pulseOff: { backgroundColor: colors.surface.soft },
-	tiles: { flexDirection: 'row', gap: space[3] },
+	stateOn: { backgroundColor: colors.status.done.bg },
+	stateOff: { backgroundColor: colors.surface.soft },
+	stateDot: { width: 8, height: 8, borderRadius: 4 },
 	offer: { gap: space[3] },
 	kmPill: {
 		paddingHorizontal: space[3],

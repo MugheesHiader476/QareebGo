@@ -2,12 +2,15 @@
  * Base building blocks, converted from the web template (docs/plan/10 §0):
  *   Screen (page + RTL), AppText, Button, TextField, Card, Chip, Stepper, ProductCard,
  *   BottomSheet (replaces web dropdowns), Header, IconButton, Avatar, SectionHeader,
- *   ListGroup + ListRow (settings-style lists), Notice.
+ *   ListGroup + ListRow (settings-style lists), Notice, AnchorPanel.
+ * Redesign 2026-12 (D-090): flat surfaces (no shadows except overlays), hairline groups, 48 dp targets.
  * Rules: touch targets ≥ 48 dp (main buttons 56), icon + text, Urdu right-to-left.
  */
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { formatPKR, type Paisa } from '@qareebgo/shared';
 import { Image } from 'expo-image';
+import { useIsFocused } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
 import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react';
 import {
 	AccessibilityInfo,
@@ -30,7 +33,7 @@ import {
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useLang } from '@/i18n';
 import logoSymbol from '../../assets/symbol.png';
-import { colors, radius, shadow, space, touch, typeStyle, type TextVariant } from '@/theme';
+import { colors, radius, space, touch, typeStyle, type TextVariant } from '@/theme';
 
 export type IconName = ComponentProps<typeof Ionicons>['name'];
 
@@ -39,10 +42,13 @@ export function Screen({
 	children,
 	scroll = true,
 	style,
+	header,
 }: {
 	children: ReactNode;
 	scroll?: boolean;
 	style?: StyleProp<ViewStyle>;
+	/** A HeaderBand that stays on top and runs behind the status bar. */
+	header?: ReactNode;
 }) {
 	const { rtl } = useLang();
 	const content = scroll ? (
@@ -57,7 +63,8 @@ export function Screen({
 	return (
 		<SafeAreaView
 			style={[styles.flex, styles.screen, { direction: rtl ? 'rtl' : 'ltr' }]}
-			edges={['top', 'left', 'right']}>
+			edges={header ? ['left', 'right'] : ['top', 'left', 'right']}>
+			{header}
 			<KeyboardAvoidingView style={styles.flex} behavior="padding">
 				{content}
 			</KeyboardAvoidingView>
@@ -108,7 +115,11 @@ export function AppText({
 	);
 }
 
-type ButtonKind = 'primary' | 'secondary' | 'ghost' | 'danger';
+/**
+ * `accent` = saffron fill with ink text (7.4 : 1) — only for the one decisive action on a deep band
+ * (rider "Go online" / "Open active job"). `inverse` = outlined white on a deep band.
+ */
+type ButtonKind = 'primary' | 'secondary' | 'ghost' | 'danger' | 'accent' | 'inverse';
 
 export function Button({
 	title,
@@ -129,8 +140,11 @@ export function Button({
 	compact?: boolean;
 	testID?: string;
 }) {
+	const { rtl } = useLang();
 	const palette = BUTTON_COLORS[kind];
 	const inactive = disabled || loading;
+	// Arrows point the reading direction: "forward" is left in Urdu.
+	const shown = icon && rtl ? (FLIP[String(icon)] ?? icon) : icon;
 	return (
 		<Pressable
 			testID={testID}
@@ -142,18 +156,17 @@ export function Button({
 				styles.button,
 				{
 					minHeight: compact ? touch.min : touch.primary,
-					backgroundColor: palette.bg,
+					backgroundColor: pressed ? palette.pressed : palette.bg,
 					borderColor: palette.border,
 				},
-				kind === 'primary' && !inactive ? shadow.card : null,
-				pressed && { opacity: 0.88, transform: [{ scale: 0.985 }] },
+				pressed && { transform: [{ scale: 0.98 }] },
 				inactive && { opacity: 0.5 },
 			]}>
 			{loading ? (
 				<ActivityIndicator color={palette.fg} />
 			) : (
 				<>
-					{icon ? <Ionicons name={icon} size={20} color={palette.fg} /> : null}
+					{shown ? <Ionicons name={shown} size={20} color={palette.fg} /> : null}
 					<AppText variant="label" weight="bold" color={palette.fg} center>
 						{title}
 					</AppText>
@@ -163,18 +176,52 @@ export function Button({
 	);
 }
 
-const BUTTON_COLORS: Record<ButtonKind, { bg: string; fg: string; border: string }> = {
-	primary: { bg: colors.brand[600], fg: colors.ink.inverse, border: colors.brand[600] },
+const FLIP: Record<string, IconName> = {
+	'arrow-forward': 'arrow-back',
+	'arrow-back': 'arrow-forward',
+	'chevron-forward': 'chevron-back',
+	'chevron-back': 'chevron-forward',
+};
+
+const BUTTON_COLORS: Record<
+	ButtonKind,
+	{ bg: string; fg: string; border: string; pressed: string }
+> = {
+	primary: {
+		bg: colors.brand[600],
+		fg: colors.ink.inverse,
+		border: colors.brand[600],
+		pressed: colors.brand[700],
+	},
 	secondary: {
 		bg: colors.surface.DEFAULT,
 		fg: colors.brand[700],
-		border: colors.surface.lineStrong,
+		border: colors.brand[300],
+		pressed: colors.brand[50],
 	},
-	ghost: { bg: 'transparent', fg: colors.brand[700], border: 'transparent' },
+	ghost: {
+		bg: 'transparent',
+		fg: colors.brand[700],
+		border: 'transparent',
+		pressed: colors.brand[50],
+	},
 	danger: {
-		bg: colors.status.problem.bg,
+		bg: colors.surface.DEFAULT,
 		fg: colors.status.problem.fg,
-		border: colors.status.problem.bg,
+		border: colors.status.problem.fg,
+		pressed: colors.status.problem.bg,
+	},
+	accent: {
+		bg: colors.saffron.DEFAULT,
+		fg: colors.saffron.on,
+		border: colors.saffron.DEFAULT,
+		pressed: '#d9922b',
+	},
+	inverse: {
+		bg: 'transparent',
+		fg: colors.ink.inverse,
+		border: 'rgba(255,255,255,0.6)',
+		pressed: colors.deep.soft,
 	},
 };
 
@@ -232,7 +279,59 @@ export function TextField({
 }
 
 export function Card({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
-	return <View style={[styles.card, shadow.card, style]}>{children}</View>;
+	return <View style={[styles.card, style]}>{children}</View>;
+}
+
+/**
+ * The deep "anchor" panel — at most one per screen, for the figure or status the screen exists
+ * for (shop balance, rider availability, the live order). Text inside uses ink.inverse / deep.muted.
+ */
+export function AnchorPanel({
+	children,
+	style,
+	testID,
+}: {
+	children: ReactNode;
+	style?: StyleProp<ViewStyle>;
+	testID?: string;
+}) {
+	return (
+		<View testID={testID} style={[styles.anchor, style]}>
+			{children}
+		</View>
+	);
+}
+
+/**
+ * Deep-emerald header band (D-091) — only where it adds hierarchy: Buyer Home, Shop Orders,
+ * Rider Jobs. Runs behind the status bar (light icons while the screen is focused). Text inside
+ * uses ink.inverse / deep.muted; controls inside use the `inverse` variants.
+ */
+export function HeaderBand({
+	children,
+	style,
+	testID,
+}: {
+	children: ReactNode;
+	style?: StyleProp<ViewStyle>;
+	testID?: string;
+}) {
+	const insets = useSafeAreaInsets();
+	const { rtl } = useLang();
+	// Declarative, so the root layout's dark StatusBar cannot override it while this screen shows.
+	const focused = useIsFocused();
+	return (
+		<View
+			testID={testID}
+			style={[
+				styles.band,
+				{ paddingTop: insets.top + space[3], direction: rtl ? 'rtl' : 'ltr' },
+				style,
+			]}>
+			{focused ? <StatusBar style="light" /> : null}
+			{children}
+		</View>
+	);
 }
 
 /** Coloured message box with an icon (never colour alone — docs/plan/10 §1). */
@@ -283,9 +382,16 @@ export function Chip({
 			accessibilityRole="button"
 			accessibilityState={{ selected }}
 			onPress={onPress}
-			style={[styles.chip, selected ? styles.chipSelected : null]}>
-			{icon ? (
-				<Ionicons name={icon} size={16} color={selected ? colors.ink.inverse : colors.ink.muted} />
+			hitSlop={{ top: 4, bottom: 4 }}
+			style={({ pressed }) => [
+				styles.chip,
+				selected ? styles.chipSelected : null,
+				pressed && !selected ? { backgroundColor: colors.surface.tint } : null,
+			]}>
+			{selected ? (
+				<Ionicons name="checkmark" size={16} color={colors.ink.inverse} />
+			) : icon ? (
+				<Ionicons name={icon} size={16} color={colors.ink.muted} />
 			) : null}
 			<AppText
 				variant="small"
@@ -307,21 +413,28 @@ export function Stepper({
 	onChange: (next: number) => void;
 	max?: number;
 }) {
+	const { t } = useLang();
 	return (
 		<View style={styles.stepper}>
 			<Pressable
 				accessibilityRole="button"
-				accessibilityLabel="−"
+				accessibilityLabel={t('common.decrease')}
 				onPress={() => onChange(Math.max(0, value - 1))}
 				style={styles.stepperButton}>
 				<Ionicons name="remove" size={22} color={colors.brand[700]} />
 			</Pressable>
-			<AppText variant="label" center style={styles.stepperValue}>
-				{String(value)}
-			</AppText>
+			<View
+				accessible
+				accessibilityLabel={t('common.quantity', { count: value })}
+				accessibilityLiveRegion="polite">
+				<AppText variant="label" center style={styles.stepperValue}>
+					{String(value)}
+				</AppText>
+			</View>
 			<Pressable
 				accessibilityRole="button"
-				accessibilityLabel="+"
+				accessibilityLabel={t('common.increase')}
+				accessibilityState={{ disabled: value >= max }}
 				disabled={value >= max}
 				onPress={() => onChange(Math.min(max, value + 1))}
 				style={styles.stepperButton}>
@@ -365,10 +478,10 @@ export function ProductCard({
 				{name}
 			</AppText>
 			<AppText variant="small" color={colors.ink.muted}>
-				{unit} · {shopName}
+				{[unit, shopName].filter(Boolean).join(' · ')}
 			</AppText>
 			<View style={styles.priceRow}>
-				<AppText weight="bold" color={colors.brand[700]}>
+				<AppText weight="bold" color={colors.brand[800]}>
 					{formatPKR(pricePaisa)}
 				</AppText>
 				{compareAtPaisa ? (
@@ -457,24 +570,34 @@ export function IconButton({
 	icon,
 	label,
 	onPress,
-	color = colors.ink.strong,
+	color,
 	badge,
+	inverse,
 }: {
 	icon: IconName;
 	label: string;
 	onPress: () => void;
 	color?: string;
 	badge?: boolean;
+	/** On a deep band: white icon, translucent edge. */
+	inverse?: boolean;
 }) {
 	return (
 		<Pressable
 			accessibilityRole="button"
 			accessibilityLabel={label}
 			onPress={onPress}
-			hitSlop={4}
-			style={({ pressed }) => [styles.iconButton, shadow.card, pressed && { opacity: 0.8 }]}>
-			<Ionicons name={icon} size={22} color={color} />
-			{badge ? <View style={styles.iconBadge} /> : null}
+			style={({ pressed }) => [
+				styles.iconButton,
+				inverse && styles.iconButtonInverse,
+				pressed && { backgroundColor: inverse ? colors.deep.soft : colors.surface.tint },
+			]}>
+			<Ionicons
+				name={icon}
+				size={22}
+				color={color ?? (inverse ? colors.ink.inverse : colors.ink.strong)}
+			/>
+			{badge ? <View style={[styles.iconBadge, inverse && styles.iconBadgeInverse]} /> : null}
 		</Pressable>
 	);
 }
@@ -518,15 +641,11 @@ export function SectionHeader({
 	const { rtl } = useLang();
 	return (
 		<View style={styles.sectionHeader}>
-			<AppText variant="heading" color={colors.ink.strong} style={styles.flex}>
+			<AppText variant="section" color={colors.ink.strong} style={styles.flex}>
 				{title}
 			</AppText>
 			{action ? (
-				<Pressable
-					accessibilityRole="button"
-					onPress={action.onPress}
-					hitSlop={8}
-					style={styles.sectionAction}>
+				<Pressable accessibilityRole="button" onPress={action.onPress} style={styles.sectionAction}>
 					<AppText variant="small" weight="semibold" color={colors.brand[700]}>
 						{action.label}
 					</AppText>
@@ -554,7 +673,7 @@ export function ListGroup({ title, children }: { title?: string; children: React
 					{title}
 				</AppText>
 			) : null}
-			<View style={[styles.listGroup, shadow.card]}>{children}</View>
+			<View style={styles.listGroup}>{children}</View>
 		</View>
 	);
 }
@@ -565,6 +684,7 @@ export function ListRow({
 	title,
 	subtitle,
 	value,
+	strongValue,
 	onPress,
 	danger,
 	last,
@@ -581,6 +701,8 @@ export function ListRow({
 	last?: boolean;
 	right?: ReactNode;
 	testID?: string;
+	/** Show `value` as a figure (money, counts) instead of a quiet setting value. */
+	strongValue?: boolean;
 }) {
 	const { rtl } = useLang();
 	const tint = danger ? colors.status.problem.fg : iconColor;
@@ -592,14 +714,10 @@ export function ListRow({
 			onPress={onPress}
 			style={({ pressed }) => [
 				styles.listRow,
-				pressed && { backgroundColor: colors.surface.soft },
+				pressed && { backgroundColor: colors.surface.tint },
 			]}>
-			<View
-				style={[
-					styles.listIcon,
-					{ backgroundColor: danger ? colors.status.problem.bg : `${tint}1A` },
-				]}>
-				<Ionicons name={icon} size={20} color={tint} />
+			<View style={styles.listIcon}>
+				<Ionicons name={icon} size={22} color={tint} />
 			</View>
 			<View style={[styles.flex, styles.listText, !last && styles.listLine]}>
 				<View style={styles.flex}>
@@ -613,7 +731,10 @@ export function ListRow({
 					) : null}
 				</View>
 				{value ? (
-					<AppText variant="small" color={colors.ink.muted}>
+					<AppText
+						variant={strongValue ? 'body' : 'small'}
+						weight={strongValue ? 'semibold' : 'regular'}
+						color={strongValue ? colors.ink.strong : colors.ink.muted}>
 						{value}
 					</AppText>
 				) : null}
@@ -630,8 +751,17 @@ export function ListRow({
 	);
 }
 
-/** Horizontally scrolling row of chips (filters, categories, sort). */
-export function ChipRow({ children }: { children: ReactNode }) {
+/**
+ * Row of chips (filters, sort). Scrolls sideways by default; `wrap` puts every chip in view on
+ * narrow phones — use it for short, complete filter sets (order tabs, product status).
+ */
+export function ChipRow({ children, wrap }: { children: ReactNode; wrap?: boolean }) {
+	if (wrap)
+		return (
+			<View style={styles.chipWrap} accessibilityRole="tablist">
+				{children}
+			</View>
+		);
 	return (
 		<ScrollView
 			horizontal
@@ -663,7 +793,7 @@ export function Segmented<T extends string>({
 						accessibilityRole="tab"
 						accessibilityState={{ selected: on }}
 						onPress={() => onChange(o.value)}
-						style={[styles.segment, on && [styles.segmentOn, shadow.card]]}>
+						style={[styles.segment, on && styles.segmentOn]}>
 						<AppText
 							variant="small"
 							weight={on ? 'bold' : 'semibold'}
@@ -719,7 +849,7 @@ export function StatTile({
 }) {
 	const fg = tone ? colors.status[tone].fg : colors.ink.strong;
 	return (
-		<View style={[styles.stat, shadow.card]}>
+		<View style={styles.stat}>
 			<View style={styles.statHead}>
 				<Ionicons name={icon} size={16} color={colors.ink.muted} />
 				<AppText variant="small" color={colors.ink.muted} numberOfLines={1} style={styles.flex}>
@@ -852,15 +982,32 @@ export function Logo({ size = 72 }: { size?: number }) {
 }
 
 export const styles = StyleSheet.create({
+	band: {
+		backgroundColor: colors.deep.DEFAULT,
+		paddingHorizontal: space[4],
+		paddingBottom: space[4],
+		gap: space[3],
+	},
+	iconBadgeInverse: { backgroundColor: colors.saffron.DEFAULT, borderColor: colors.deep.DEFAULT },
+	iconButtonInverse: {
+		backgroundColor: 'transparent',
+		borderColor: 'rgba(255,255,255,0.28)',
+	},
 	flex: { flex: 1 },
 	screen: { backgroundColor: colors.surface.soft },
-	screenContent: { padding: space[4], paddingBottom: space[10], gap: space[4], flexGrow: 1 },
+	screenContent: {
+		paddingHorizontal: space[4],
+		paddingTop: space[2],
+		paddingBottom: space[10],
+		gap: space[4],
+		flexGrow: 1,
+	},
 	button: {
 		flexDirection: 'row',
 		alignItems: 'center',
 		justifyContent: 'center',
 		gap: space[2],
-		borderRadius: 14,
+		borderRadius: radius.control,
 		borderWidth: 1,
 		paddingHorizontal: space[5],
 	},
@@ -870,21 +1017,27 @@ export const styles = StyleSheet.create({
 		alignItems: 'center',
 		minHeight: touch.primary,
 		borderWidth: 1,
-		borderColor: colors.surface.lineStrong,
-		borderRadius: 14,
+		borderColor: colors.surface.control,
+		borderRadius: radius.control,
 		paddingHorizontal: space[4],
 		backgroundColor: colors.surface.DEFAULT,
 	},
-	inputFocused: { borderColor: colors.brand[600], borderWidth: 1.5 },
+	inputFocused: { borderColor: colors.brand[600], borderWidth: 2 },
 	prefix: { marginRight: space[2] },
 	input: { flex: 1, color: colors.ink.strong, paddingVertical: space[3] },
 	card: {
 		backgroundColor: colors.surface.DEFAULT,
-		borderRadius: 18,
-		borderWidth: StyleSheet.hairlineWidth,
+		borderRadius: radius.card,
+		borderWidth: 1,
 		borderColor: colors.surface.line,
 		padding: space[4],
 		gap: space[2],
+	},
+	anchor: {
+		gap: space[2],
+		padding: space[5],
+		borderRadius: 16,
+		backgroundColor: colors.deep.DEFAULT,
 	},
 	notice: {
 		flexDirection: 'row',
@@ -902,17 +1055,17 @@ export const styles = StyleSheet.create({
 		paddingHorizontal: space[4],
 		borderRadius: radius.full,
 		borderWidth: 1,
-		borderColor: colors.surface.lineStrong,
+		borderColor: colors.surface.control,
 		backgroundColor: colors.surface.DEFAULT,
 	},
-	chipSelected: { backgroundColor: colors.ink.strong, borderColor: colors.ink.strong },
+	chipSelected: { backgroundColor: colors.deep.DEFAULT, borderColor: colors.deep.DEFAULT },
 	stepper: {
 		flexDirection: 'row',
 		alignItems: 'center',
 		justifyContent: 'space-between',
-		borderRadius: 14,
+		borderRadius: radius.control,
 		borderWidth: 1,
-		borderColor: colors.surface.lineStrong,
+		borderColor: colors.surface.control,
 		backgroundColor: colors.surface.DEFAULT,
 		direction: 'ltr',
 	},
@@ -937,8 +1090,8 @@ export const styles = StyleSheet.create({
 	backdrop: { flex: 1, backgroundColor: 'rgba(17, 30, 22, 0.45)' },
 	sheet: {
 		backgroundColor: colors.surface.DEFAULT,
-		borderTopLeftRadius: 24,
-		borderTopRightRadius: 24,
+		borderTopLeftRadius: radius.sheet,
+		borderTopRightRadius: radius.sheet,
 		padding: space[5],
 		paddingBottom: space[8],
 		gap: space[3],
@@ -952,13 +1105,14 @@ export const styles = StyleSheet.create({
 	},
 	sheetBody: { gap: space[3] },
 	chipRowOuter: { flexGrow: 0, marginHorizontal: -space[4] },
+	chipWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2] },
 	chipRow: { gap: space[2], paddingHorizontal: space[4], paddingVertical: 2 },
 	segmented: {
 		flexDirection: 'row',
 		padding: 4,
 		gap: 4,
-		borderRadius: 14,
-		backgroundColor: '#ecece6',
+		borderRadius: radius.control,
+		backgroundColor: colors.surface.line,
 	},
 	segment: {
 		flex: 1,
@@ -966,11 +1120,15 @@ export const styles = StyleSheet.create({
 		alignItems: 'center',
 		justifyContent: 'center',
 		gap: space[1],
-		minHeight: 40,
-		borderRadius: 10,
+		minHeight: 48,
+		borderRadius: 9,
 		paddingHorizontal: space[2],
 	},
-	segmentOn: { backgroundColor: colors.surface.DEFAULT },
+	segmentOn: {
+		backgroundColor: colors.surface.DEFAULT,
+		borderWidth: 1,
+		borderColor: colors.surface.control,
+	},
 	segmentCount: {
 		minWidth: 20,
 		paddingHorizontal: 5,
@@ -995,23 +1153,23 @@ export const styles = StyleSheet.create({
 		flex: 1,
 		gap: space[1],
 		padding: space[4],
-		borderRadius: 18,
+		borderRadius: radius.card,
 		backgroundColor: colors.surface.DEFAULT,
-		borderWidth: StyleSheet.hairlineWidth,
+		borderWidth: 1,
 		borderColor: colors.surface.line,
 	},
 	statHead: { flexDirection: 'row', alignItems: 'center', gap: space[1] },
 	skeletonWrap: { gap: space[3] },
-	skeleton: { borderRadius: 18, backgroundColor: '#e8e8e2' },
+	skeleton: { borderRadius: radius.card, backgroundColor: colors.surface.line },
 	stars: { flexDirection: 'row', gap: 1, direction: 'ltr' },
 	divider: { height: StyleSheet.hairlineWidth, backgroundColor: colors.surface.lineStrong },
 	codeRow: { flexDirection: 'row', gap: space[2], direction: 'ltr' },
 	codeBox: {
 		flex: 1,
 		height: 60,
-		borderRadius: 14,
+		borderRadius: radius.control,
 		borderWidth: 1.5,
-		borderColor: colors.surface.lineStrong,
+		borderColor: colors.surface.control,
 		backgroundColor: colors.surface.DEFAULT,
 		alignItems: 'center',
 		justifyContent: 'center',
@@ -1020,20 +1178,22 @@ export const styles = StyleSheet.create({
 	codeBoxCurrent: { borderColor: colors.brand[600], borderWidth: 2 },
 	codeDigit: { fontSize: 26, fontFamily: 'Inter_700Bold', color: colors.ink.strong },
 	codeHidden: { position: 'absolute', width: 1, height: 1, opacity: 0 },
-	header: { gap: space[3], paddingTop: space[1] },
-	headerRow: { flexDirection: 'row', alignItems: 'center', gap: space[3] },
+	header: { gap: space[2], paddingTop: space[2] },
+	headerRow: { flexDirection: 'row', alignItems: 'center', gap: space[3], minHeight: touch.min },
 	iconButton: {
-		width: 44,
-		height: 44,
-		borderRadius: 22,
+		width: touch.min,
+		height: touch.min,
+		borderRadius: touch.min / 2,
+		borderWidth: 1,
+		borderColor: colors.surface.line,
 		backgroundColor: colors.surface.DEFAULT,
 		alignItems: 'center',
 		justifyContent: 'center',
 	},
 	iconBadge: {
 		position: 'absolute',
-		top: 9,
-		right: 10,
+		top: 10,
+		end: 11,
 		width: 9,
 		height: 9,
 		borderRadius: 5,
@@ -1044,34 +1204,34 @@ export const styles = StyleSheet.create({
 	avatar: { alignItems: 'center', justifyContent: 'center' },
 	avatarText: { color: colors.ink.inverse, fontFamily: 'Inter_700Bold' },
 	sectionHeader: { flexDirection: 'row', alignItems: 'center', gap: space[2], marginTop: space[2] },
-	sectionAction: { flexDirection: 'row', alignItems: 'center', gap: 2, minHeight: 32 },
+	sectionAction: {
+		flexDirection: 'row',
+		alignItems: 'center',
+		gap: 2,
+		minHeight: touch.min,
+		paddingHorizontal: space[1],
+	},
 	listGroupWrap: { gap: space[2] },
-	listGroupTitle: { paddingHorizontal: space[2], textTransform: 'uppercase', letterSpacing: 0.6 },
+	listGroupTitle: { paddingHorizontal: space[1] },
 	listGroup: {
 		backgroundColor: colors.surface.DEFAULT,
-		borderRadius: 18,
+		borderRadius: radius.card,
 		overflow: 'hidden',
-		borderWidth: StyleSheet.hairlineWidth,
+		borderWidth: 1,
 		borderColor: colors.surface.line,
 	},
 	listRow: { flexDirection: 'row', alignItems: 'center', paddingStart: space[4], gap: space[3] },
-	listIcon: {
-		width: 36,
-		height: 36,
-		borderRadius: 10,
-		alignItems: 'center',
-		justifyContent: 'center',
-	},
+	listIcon: { width: 24, alignItems: 'center', justifyContent: 'center' },
 	listText: {
 		flexDirection: 'row',
 		alignItems: 'center',
 		gap: space[2],
-		minHeight: touch.primary + 4,
+		minHeight: touch.primary,
 		paddingVertical: space[3],
 		paddingEnd: space[4],
 	},
 	listLine: {
 		borderBottomWidth: StyleSheet.hairlineWidth,
-		borderBottomColor: colors.surface.lineStrong,
+		borderBottomColor: colors.surface.line,
 	},
 });

@@ -19,7 +19,7 @@ import {
 import { errorMessage, useLang } from '@/i18n';
 import { ORDER_KEYS, invalidateOrder } from '@/realtime';
 import { useSession } from '@/state/session';
-import { colors, shadow, space } from '@/theme';
+import { colors, radius, space } from '@/theme';
 
 /** An icon that says what the notification is about, from its type name. */
 function iconFor(type: string): IconName {
@@ -70,7 +70,7 @@ export default function InboxScreen() {
 	};
 
 	const group = (list: typeof items) => (
-		<View style={[styles.group, shadow.card]}>
+		<View style={[styles.group]}>
 			{list.map((n, i) => (
 				<View key={n.id}>
 					{i > 0 ? <Divider /> : null}
@@ -158,17 +158,23 @@ export default function InboxScreen() {
 
 const styles = StyleSheet.create({
 	flex: { flex: 1, gap: 2 },
-	group: { borderRadius: 18, backgroundColor: colors.surface.DEFAULT, overflow: 'hidden' },
+	group: {
+		borderRadius: radius.card,
+		backgroundColor: colors.surface.DEFAULT,
+		borderWidth: 1,
+		borderColor: colors.surface.line,
+		overflow: 'hidden',
+	},
 	row: { flexDirection: 'row', alignItems: 'flex-start', gap: space[3], padding: space[4] },
 	icon: {
 		width: 40,
 		height: 40,
-		borderRadius: 20,
+		borderRadius: radius.card,
 		alignItems: 'center',
 		justifyContent: 'center',
 		backgroundColor: colors.surface.soft,
 	},
 	iconNew: { backgroundColor: colors.surface.tint },
 	dot: { width: 9, height: 9, borderRadius: 5, marginTop: 6, backgroundColor: colors.brand[600] },
-	readAll: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 40 },
+	readAll: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 48 },
 });

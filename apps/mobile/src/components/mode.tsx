@@ -4,7 +4,14 @@ import type { Lang } from '@qareebgo/shared';
 import { useQueryClient } from '@tanstack/react-query';
 import { Redirect, router, Tabs } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Linking, Pressable, StyleSheet, View } from 'react-native';
+import {
+	ActivityIndicator,
+	Linking,
+	Pressable,
+	StyleSheet,
+	View,
+	useWindowDimensions,
+} from 'react-native';
 import { api, APP_VERSION, clearLocalData } from '@/api';
 
 /** Public pages (privacy, terms, support) — EXPO_PUBLIC_WEB_URL, e.g. https://qareebgo.pk. */
@@ -12,7 +19,7 @@ const WEB_URL = (process.env.EXPO_PUBLIC_WEB_URL ?? '').replace(/\/$/, '');
 import { errorMessage, useLang } from '@/i18n';
 import { useSession, type Mode } from '@/state/session';
 import { type PermissionKind, usePermissions } from './permissions';
-import { colors, radius, shadow, space, touch, typeStyle } from '@/theme';
+import { colors, radius, space, touch, typeStyle } from '@/theme';
 import {
 	AppText,
 	Avatar,
@@ -35,11 +42,18 @@ export const MODE_COLOR: Record<Mode, string> = {
 	rider: colors.brand[600],
 };
 
-export type TabDef = { name: string; titleKey: string; icon: IconName };
+export type TabDef = {
+	name: string;
+	titleKey: string;
+	icon: IconName;
+	/** Count shown on the tab (basket items) — a saffron mark with ink digits (7.4 : 1). */
+	badge?: number;
+};
 
 /** Bottom tabs for one mode, in the mode's colour. Logged-out users go back to the start. */
 export function ModeTabs({ mode, tabs }: { mode: Mode; tabs: TabDef[] }) {
 	const { t, lang, rtl } = useLang();
+	const { width } = useWindowDimensions();
 	const loggedIn = useSession((s) => s.loggedIn);
 	if (!loggedIn) return <Redirect href="/" />;
 	return (
@@ -50,19 +64,19 @@ export function ModeTabs({ mode, tabs }: { mode: Mode; tabs: TabDef[] }) {
 				tabBarInactiveTintColor: colors.ink.muted,
 				tabBarLabelStyle: {
 					...typeStyle('small', lang, 'semibold'),
-					fontSize: 12,
+					// Five labels must fit a 320 dp phone.
+					fontSize: width < 360 ? 11 : 12,
 					lineHeight: undefined,
 				},
+				// Flat bar with a hairline edge; the active tab = filled icon + brand colour + label.
+				// Bottom tabs add the gesture-bar inset themselves (applied once).
 				tabBarStyle: {
 					minHeight: 66,
 					paddingTop: space[2],
 					backgroundColor: colors.surface.DEFAULT,
-					borderTopWidth: 0,
-					elevation: 12,
-					shadowColor: '#06302d',
-					shadowOpacity: 0.08,
-					shadowRadius: 16,
-					shadowOffset: { width: 0, height: -4 },
+					borderTopWidth: StyleSheet.hairlineWidth,
+					borderTopColor: colors.surface.lineStrong,
+					elevation: 0,
 					direction: rtl ? 'rtl' : 'ltr',
 				},
 			}}>
@@ -72,6 +86,14 @@ export function ModeTabs({ mode, tabs }: { mode: Mode; tabs: TabDef[] }) {
 					name={tab.name}
 					options={{
 						title: t(tab.titleKey),
+						tabBarBadge: tab.badge ? (tab.badge > 99 ? '99+' : tab.badge) : undefined,
+						tabBarBadgeStyle: {
+							backgroundColor: colors.saffron.DEFAULT,
+							color: colors.saffron.on,
+							...typeStyle('small', 'en', 'bold'),
+							fontSize: 11,
+							lineHeight: undefined,
+						},
 						tabBarIcon: ({ color, focused }) => (
 							<Ionicons
 								name={focused ? tab.icon : (`${String(tab.icon)}-outline` as IconName)}
@@ -139,6 +161,12 @@ const NEEDS: Record<Mode, PermissionKind[]> = {
 	shop: ['notifications', 'camera', 'location'],
 	rider: ['location', 'notifications', 'camera'],
 };
+/** Without these the role's main task fails (shop: new-order ring; rider: jobs near you). */
+const CRITICAL: Record<Mode, PermissionKind[]> = {
+	buyer: [],
+	shop: ['notifications'],
+	rider: ['location', 'notifications'],
+};
 const PERMISSION_ICON: Record<PermissionKind, IconName> = {
 	location: 'location-outline',
 	notifications: 'notifications-outline',
@@ -160,6 +188,10 @@ export function AccountScreen({ mode, onBack }: { mode: Mode; onBack?: () => voi
 	const [deleteError, setDeleteError] = useState<string | null>(null);
 	const [busy, setBusy] = useState(false);
 	const permissions = usePermissions(NEEDS[mode]);
+	// Buyers can shop without the camera; only the permissions a role's main task needs warn.
+	const missing = CRITICAL[mode].filter(
+		(k) => permissions.states[k] === 'ask' || permissions.states[k] === 'blocked',
+	);
 
 	const changeLang = async (next: Lang) => {
 		await setLang(next);
@@ -216,8 +248,8 @@ export function AccountScreen({ mode, onBack }: { mode: Mode; onBack?: () => voi
 		<Screen>
 			<Header title={t('account.title')} {...(onBack ? { onBack } : {})} />
 
-			<View style={[styles.profile, shadow.card]}>
-				<Avatar name={user?.fullName} size={64} />
+			<View style={styles.profile}>
+				<Avatar name={user?.fullName} size={56} color={colors.deep.DEFAULT} />
 				<View style={styles.flex}>
 					<AppText variant="heading" color={colors.ink.strong} numberOfLines={1}>
 						{user?.fullName ?? '—'}
@@ -234,30 +266,20 @@ export function AccountScreen({ mode, onBack }: { mode: Mode; onBack?: () => voi
 				</View>
 			</View>
 
-			<ListGroup title={t('permissions.title')}>
-				{NEEDS[mode].map((kind, i) => (
-					<ListRow
-						key={kind}
-						testID={`permission-${kind}`}
-						icon={PERMISSION_ICON[kind]}
-						title={t(`permissions.${kind}.title`)}
-						subtitle={t(`permissions.${kind}.${mode}`)}
-						right={permissionRight(kind)}
-						onPress={
-							permissions.states[kind] === 'granted'
-								? undefined
-								: () => void permissions.allow(kind)
-						}
-						last={i === NEEDS[mode].length - 1}
-					/>
-				))}
-			</ListGroup>
+			{/* Task-critical permissions stay discoverable: warn at the top when one is missing. */}
+			{missing.length > 0 ? (
+				<Notice tone="problem">
+					{t('account.permissionsMissing', {
+						list: missing.map((k) => t(`permissions.${k}.title`)).join(', '),
+					})}
+				</Notice>
+			) : null}
 
 			<ListGroup title={t('account.settings')}>
 				<ListRow
 					testID="open-inbox"
 					icon="notifications-outline"
-					title={t('account.notifications')}
+					title={t('account.notificationHistory')}
 					subtitle={t('account.notificationsHint')}
 					onPress={() => router.push('/inbox')}
 				/>
@@ -298,6 +320,25 @@ export function AccountScreen({ mode, onBack }: { mode: Mode; onBack?: () => voi
 					onPress={() => router.push('/security/recovery-code')}
 					last
 				/>
+			</ListGroup>
+
+			<ListGroup title={t('permissions.title')}>
+				{NEEDS[mode].map((kind, i) => (
+					<ListRow
+						key={kind}
+						testID={`permission-${kind}`}
+						icon={PERMISSION_ICON[kind]}
+						title={t(`permissions.${kind}.title`)}
+						subtitle={t(`permissions.${kind}.${mode}`)}
+						right={permissionRight(kind)}
+						onPress={
+							permissions.states[kind] === 'granted'
+								? undefined
+								: () => void permissions.allow(kind)
+						}
+						last={i === NEEDS[mode].length - 1}
+					/>
+				))}
 			</ListGroup>
 
 			<ListGroup title={t('account.about')}>
@@ -442,7 +483,9 @@ const styles = StyleSheet.create({
 		alignItems: 'center',
 		gap: space[4],
 		padding: space[4],
-		borderRadius: 22,
+		borderRadius: radius.card,
+		borderWidth: 1,
+		borderColor: colors.surface.line,
 		backgroundColor: colors.surface.DEFAULT,
 	},
 	phoneRow: { flexDirection: 'row', alignItems: 'center', gap: space[1] },
@@ -462,9 +505,9 @@ const styles = StyleSheet.create({
 		alignItems: 'center',
 		minHeight: touch.primary,
 		paddingHorizontal: space[4],
-		borderRadius: 14,
+		borderRadius: radius.control,
 		borderWidth: 1,
-		borderColor: colors.surface.line,
+		borderColor: colors.surface.control,
 	},
 	langOptionOn: { borderColor: colors.brand[600], backgroundColor: colors.brand[50] },
 });

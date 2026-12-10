@@ -5,6 +5,7 @@
 import { formatPKR } from '@qareebgo/shared';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { StyleSheet, View } from 'react-native';
 import { api } from '@/api';
 import { EmptyState, formatWhen } from '@/components/market';
@@ -22,7 +23,7 @@ import {
 } from '@/components/ui';
 import { errorMessage, useLang } from '@/i18n';
 import { RIDER_KEYS } from '@/rider/queries';
-import { colors, shadow, space } from '@/theme';
+import { colors, radius, space } from '@/theme';
 
 type Period = 'today' | 'week' | 'total';
 
@@ -44,7 +45,17 @@ export default function EarningsScreen() {
 		<Screen>
 			<Header title={t('tabs.earnings')} />
 			{earnings.isPending ? <Skeleton rows={2} height={120} /> : null}
-			{earnings.isError ? <Notice tone="problem">{errorMessage(t, earnings.error)}</Notice> : null}
+			{earnings.isError ? (
+				<>
+					<Notice tone="problem">{errorMessage(t, earnings.error)}</Notice>
+					<Button
+						kind="secondary"
+						icon="refresh"
+						title={t('common.retry')}
+						onPress={() => void earnings.refetch()}
+					/>
+				</>
+			) : null}
 			{e ? (
 				<>
 					<Segmented<Period>
@@ -55,25 +66,31 @@ export default function EarningsScreen() {
 							label: t(`rider.${k}`),
 						}))}
 					/>
-					<Card style={styles.hero}>
-						<AppText variant="small" color={colors.ink.muted}>
-							{t(`rider.${period}`)}
+					{/* Own earnings first; shop cash below and labelled separately — cash is not earnings. */}
+					<View style={styles.hero} accessible>
+						<AppText variant="small" weight="semibold" color={colors.ink.muted}>
+							{`${t('rider.earningsFor')} · ${t(`rider.${period}`)}`}
 						</AppText>
-						<AppText variant="title" color={colors.ink.strong} style={styles.amount}>
+						<AppText variant="display" color={colors.ink.strong}>
 							{formatPKR(e[period].feesPaisa)}
 						</AppText>
 						<AppText color={colors.ink.muted}>
 							{t('rider.jobsCount', { count: e[period].jobs })}
 						</AppText>
-					</Card>
+					</View>
 					<Card style={styles.gap}>
-						<AppText weight="semibold" color={colors.ink.strong}>
-							{t('rider.cashInHand', {
-								amount: formatPKR(e.cashInHandPaisa),
-								limit: formatPKR(e.cashLimitPaisa),
-							})}
-						</AppText>
-						<View style={styles.meter}>
+						<View style={styles.cashHead}>
+							<AppText weight="semibold" color={colors.ink.strong} style={styles.flex}>
+								{t('rider.cashHeld')}
+							</AppText>
+							<AppText variant="heading" color={colors.ink.strong}>
+								{formatPKR(e.cashInHandPaisa)}
+							</AppText>
+						</View>
+						<View
+							style={styles.meter}
+							accessibilityRole="progressbar"
+							accessibilityValue={{ min: 0, max: 100, now: Math.round(used * 100) }}>
 							<View
 								style={[
 									styles.meterFill,
@@ -85,8 +102,14 @@ export default function EarningsScreen() {
 							/>
 						</View>
 						<AppText variant="small" color={colors.ink.muted}>
-							{t('rider.earningsNote')}
+							{t('rider.cashHeldHint', { limit: formatPKR(e.cashLimitPaisa) })}
 						</AppText>
+						<View style={styles.note}>
+							<Ionicons name="information-circle-outline" size={18} color={colors.ink.muted} />
+							<AppText variant="small" color={colors.ink.DEFAULT} style={styles.flex}>
+								{t('rider.earningsNote')}
+							</AppText>
+						</View>
 					</Card>
 				</>
 			) : null}
@@ -96,7 +119,7 @@ export default function EarningsScreen() {
 				<EmptyState icon="bicycle-outline" title={t('rider.noHistory')} />
 			) : null}
 			{jobs.length > 0 ? (
-				<View style={[styles.list, shadow.card]}>
+				<View style={styles.list}>
 					{jobs.map((j, i) => {
 						const done = j.status === 'DELIVERED';
 						return (
@@ -112,7 +135,7 @@ export default function EarningsScreen() {
 										</AppText>
 									</View>
 									<View style={styles.end}>
-										<AppText weight="bold" color={done ? colors.ink.strong : colors.ink.subtle}>
+										<AppText weight="semibold" color={done ? colors.ink.strong : colors.ink.muted}>
 											{done ? formatPKR(j.riderFeePaisa) : '—'}
 										</AppText>
 										<AppText
@@ -142,11 +165,31 @@ export default function EarningsScreen() {
 const styles = StyleSheet.create({
 	flex: { flex: 1 },
 	gap: { gap: space[2] },
-	hero: { gap: 2, paddingVertical: space[5] },
-	amount: { fontSize: 36, lineHeight: 46 },
-	meter: { height: 8, borderRadius: 4, backgroundColor: colors.surface.soft, overflow: 'hidden' },
+	hero: { gap: 2, paddingVertical: space[2] },
+	cashHead: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
+	note: {
+		flexDirection: 'row',
+		gap: space[2],
+		alignItems: 'flex-start',
+		paddingTop: space[2],
+		borderTopWidth: StyleSheet.hairlineWidth,
+		borderTopColor: colors.surface.lineStrong,
+	},
+	meter: { height: 8, borderRadius: 4, backgroundColor: colors.surface.line, overflow: 'hidden' },
 	meterFill: { height: 8, borderRadius: 4 },
-	list: { borderRadius: 18, backgroundColor: colors.surface.DEFAULT, paddingHorizontal: space[4] },
-	job: { flexDirection: 'row', alignItems: 'center', gap: space[3], paddingVertical: space[3] },
+	list: {
+		borderRadius: radius.card,
+		borderWidth: 1,
+		borderColor: colors.surface.line,
+		backgroundColor: colors.surface.DEFAULT,
+		paddingHorizontal: space[4],
+	},
+	job: {
+		flexDirection: 'row',
+		alignItems: 'center',
+		gap: space[3],
+		paddingVertical: space[3],
+		minHeight: 64,
+	},
 	end: { alignItems: 'flex-end' },
 });

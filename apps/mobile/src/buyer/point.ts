@@ -7,7 +7,12 @@ export const ADDRESSES_QUERY = ['addresses'] as const;
 export function useDeliveryAddress() {
 	const addresses = useQuery({ queryKey: ADDRESSES_QUERY, queryFn: () => api.addresses.list() });
 	const address = addresses.data?.find((a) => a.isDefault) ?? addresses.data?.[0] ?? null;
-	return { address, isPending: addresses.isPending, error: addresses.error };
+	return {
+		address,
+		isPending: addresses.isPending,
+		error: addresses.error,
+		refetch: addresses.refetch,
+	};
 }
 
 /** "1.2 km" / "350 m" — digits stay Western (docs/plan/10 §1). */

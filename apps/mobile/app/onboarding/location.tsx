@@ -7,6 +7,7 @@ import type { GeoResolveResponse } from '@qareebgo/shared';
 import { useQueryClient } from '@tanstack/react-query';
 import * as Location from 'expo-location';
 import { router } from 'expo-router';
+import { Linking } from 'react-native';
 import { useState } from 'react';
 import { Button, Header, Notice, Screen, TextField } from '@/components/ui';
 import { errorMessage, useLang } from '@/i18n';
@@ -23,6 +24,8 @@ export default function LocationScreen() {
 	const [place, setPlace] = useState<GeoResolveResponse | null>(null);
 	const [landmark, setLandmark] = useState('');
 	const [error, setError] = useState<string | null>(null);
+	/** Location refused with "don't ask again": only phone settings can turn it back on. */
+	const [blocked, setBlocked] = useState(false);
 	const [locating, setLocating] = useState(false);
 	const [saving, setSaving] = useState(false);
 
@@ -32,9 +35,11 @@ export default function LocationScreen() {
 		try {
 			const permission = await Location.requestForegroundPermissionsAsync();
 			if (!permission.granted) {
+				setBlocked(!permission.canAskAgain);
 				setError(t('location.permissionDenied'));
 				return;
 			}
+			setBlocked(false);
 			const position = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High });
 			const next = { lat: position.coords.latitude, lng: position.coords.longitude };
 			setPoint(next);
@@ -117,6 +122,14 @@ export default function LocationScreen() {
 				</>
 			) : null}
 			{error ? <Notice tone="problem">{error}</Notice> : null}
+			{blocked ? (
+				<Button
+					kind="secondary"
+					icon="settings-outline"
+					title={t('permissions.openSettings')}
+					onPress={() => void Linking.openSettings()}
+				/>
+			) : null}
 			<Button
 				testID="skip-location"
 				kind="ghost"

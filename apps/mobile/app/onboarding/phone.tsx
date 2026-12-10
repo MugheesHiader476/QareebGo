@@ -242,7 +242,7 @@ const styles = StyleSheet.create({
 		backgroundColor: colors.surface.tint,
 		padding: space[1],
 	},
-	tab: { flex: 1, minHeight: 44, justifyContent: 'center', borderRadius: 10 },
+	tab: { flex: 1, minHeight: 48, justifyContent: 'center', borderRadius: 9 },
 	tabOn: { backgroundColor: colors.surface.DEFAULT },
 	mismatch: { gap: space[3] },
 	link: { minHeight: 48, justifyContent: 'center' },

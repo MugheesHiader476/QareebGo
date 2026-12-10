@@ -3,7 +3,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useLang } from '@/i18n';
-import { colors, shadow, space } from '@/theme';
+import { colors, radius, space } from '@/theme';
 import { AppText } from './ui';
 
 export function ChatButton({
@@ -21,7 +21,7 @@ export function ChatButton({
 			testID="open-chat"
 			accessibilityRole="button"
 			onPress={() => router.push({ pathname: '/chat/[orderId]', params: { orderId, as } })}
-			style={({ pressed }) => [styles.row, shadow.card, pressed && { opacity: 0.88 }]}>
+			style={({ pressed }) => [styles.row, pressed && { opacity: 0.88 }]}>
 			<View style={styles.icon}>
 				<Ionicons name="chatbubbles-outline" size={22} color={colors.brand[700]} />
 				{unread > 0 ? (
@@ -60,13 +60,15 @@ const styles = StyleSheet.create({
 		alignItems: 'center',
 		gap: space[3],
 		padding: space[4],
-		borderRadius: 18,
+		borderRadius: radius.card,
 		backgroundColor: colors.surface.DEFAULT,
+		borderWidth: 1,
+		borderColor: colors.surface.line,
 	},
 	icon: {
 		width: 44,
 		height: 44,
-		borderRadius: 22,
+		borderRadius: radius.card,
 		alignItems: 'center',
 		justifyContent: 'center',
 		backgroundColor: colors.surface.tint,

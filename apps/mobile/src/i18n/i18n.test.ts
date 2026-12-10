@@ -63,3 +63,27 @@ describe('translations', () => {
 		}
 	});
 });
+
+describe('counted words (F4: no "1 items")', () => {
+	const make = async (lng: 'en' | 'ur') => {
+		const { createInstance } = await import('i18next');
+		const i = createInstance();
+		await i.init({ lng, resources: { en: { translation: en }, ur: { translation: ur } } });
+		return i;
+	};
+
+	it('English uses the singular for one and the plural otherwise', async () => {
+		const i = await make('en');
+		expect(i.t('orders.items', { count: 1 })).toBe('1 item');
+		expect(i.t('orders.items', { count: 2 })).toBe('2 items');
+		expect(i.t('basket.items', { count: 1 })).toBe('1 item');
+		expect(i.t('rider.jobsCount', { count: 1 })).toBe('1 job');
+		expect(i.t('products.count', { count: 1 })).toBe('1 product');
+	});
+
+	it('Urdu uses چیز for one item and اشیاء for more', async () => {
+		const i = await make('ur');
+		expect(i.t('orders.items', { count: 1 })).toBe('1 چیز');
+		expect(i.t('orders.items', { count: 3 })).toBe('3 اشیاء');
+	});
+});

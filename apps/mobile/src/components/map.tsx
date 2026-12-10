@@ -37,7 +37,7 @@ export type MapPoint = { lat: number; lng: number };
  */
 type WebViewHandle = { postMessage: (data: string) => void };
 type WebViewComponent = ComponentType<AndroidWebViewProps & { ref?: Ref<WebViewHandle> }>;
-const WebView: WebViewComponent | null = TurboModuleRegistry.get('RNCWebViewModule')
+const WebView: WebViewComponent | null = TurboModuleRegistry?.get('RNCWebViewModule')
 	? // eslint-disable-next-line @typescript-eslint/no-require-imports
 		((require('react-native-webview') as { WebView: unknown }).WebView as WebViewComponent)
 	: null;

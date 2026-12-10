@@ -5,13 +5,14 @@
 import { type ShopView, toPaisa, toRupees } from '@qareebgo/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, StyleSheet, Switch, View } from 'react-native';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { ActivityIndicator, Pressable, StyleSheet, Switch, View } from 'react-native';
 import { api } from '@/api';
 import { OpenBadge } from '@/components/market';
 import { AppText, Button, Card, Chip, Header, Notice, Screen, TextField } from '@/components/ui';
 import { errorMessage, useLang } from '@/i18n';
 import { SHOP_QUERY } from '@/shop/queries';
-import { colors, space } from '@/theme';
+import { colors, radius, space, touch } from '@/theme';
 
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 /** Monday first, the way shopkeepers think of the week (weekday numbers: 0 = Sunday). */
@@ -20,6 +21,11 @@ const MODES = ['PLATFORM', 'SELF', 'BOTH'] as const;
 
 type Day = { weekday: number; opensAt: string; closesAt: string; closed: boolean };
 
+/**
+ * Draft rows that say what the server does (packages/shared isShopOpenAt): with a saved
+ * schedule, a day that has no row is closed; with no schedule at all the shop takes orders any
+ * time (shown as a note, and the rows start as a suggested 09:00–21:00 to save).
+ */
 const toDays = (shop: ShopView): Day[] =>
 	WEEK.map((weekday) => {
 		const h = shop.hours.find((x) => x.weekday === weekday);
@@ -27,9 +33,13 @@ const toDays = (shop: ShopView): Day[] =>
 			weekday,
 			opensAt: h?.opensAt ?? '09:00',
 			closesAt: h?.closesAt ?? '21:00',
-			closed: h?.closed ?? false,
+			closed: h ? h.closed : shop.hours.length > 0,
 		};
 	});
+
+/** Same rule as packages/shared dayCovers: equal times = open all day; earlier close = past midnight. */
+const overnight = (d: Day) => d.closesAt < d.opensAt;
+const allDay = (d: Day) => d.closesAt === d.opensAt;
 
 export default function ShopSettingsScreen() {
 	const { t } = useLang();
@@ -41,6 +51,7 @@ export default function ShopSettingsScreen() {
 	const [minOrder, setMinOrder] = useState('0');
 	const [maxKm, setMaxKm] = useState('5');
 	const [saved, setSaved] = useState(false);
+	const [editing, setEditing] = useState<number | null>(null);
 
 	useEffect(() => {
 		if (!s) return;
@@ -96,20 +107,27 @@ export default function ShopSettingsScreen() {
 		<Screen>
 			<Header title={t('shopSettings.title')} subtitle={s.name} />
 
+			{/* Taking orders: the real switch, the real state, and what pausing does. */}
 			<Card style={styles.gap}>
 				<View style={styles.row}>
-					<AppText variant="heading" style={styles.flex}>
-						{s.isOpen ? t('shopSettings.openNow') : t('shopSettings.pausedNow')}
-					</AppText>
-					<Switch
-						testID="open-switch"
-						accessibilityLabel={s.isOpen ? t('shopSettings.pause') : t('shopSettings.resume')}
-						value={s.isOpen}
-						disabled={update.isPending}
-						trackColor={{ true: colors.brand[500], false: colors.surface.lineStrong }}
-						thumbColor={colors.surface.DEFAULT}
-						onValueChange={(isOpen) => update.mutate({ isOpen })}
-					/>
+					<View style={styles.flex}>
+						<AppText variant="heading" color={colors.ink.strong}>
+							{s.isOpen ? t('shopSettings.openNow') : t('shopSettings.pausedNow')}
+						</AppText>
+					</View>
+					{update.isPending && update.variables?.isOpen !== undefined ? (
+						<ActivityIndicator color={colors.brand[600]} />
+					) : (
+						<Switch
+							testID="open-switch"
+							accessibilityLabel={t('shopSettings.openNow')}
+							value={s.isOpen}
+							disabled={update.isPending}
+							trackColor={{ true: colors.brand[600], false: colors.surface.control }}
+							thumbColor={colors.surface.DEFAULT}
+							onValueChange={(isOpen) => update.mutate({ isOpen })}
+						/>
+					)}
 				</View>
 				<OpenBadge open={s.isOpenNow} />
 				<AppText variant="small" color={colors.ink.muted}>
@@ -117,49 +135,88 @@ export default function ShopSettingsScreen() {
 				</AppText>
 			</Card>
 
-			<Card style={styles.gap}>
-				<AppText variant="heading">{t('shopSettings.hours')}</AppText>
-				<AppText variant="small" color={colors.ink.muted}>
-					{t('shopSettings.hoursHelp')}
-				</AppText>
-				{days.map((d) => (
-					<View key={d.weekday} style={styles.day}>
-						<View style={styles.row}>
-							<AppText weight="semibold" style={styles.flex}>
-								{t(`shopSettings.days.d${d.weekday}`)}
-							</AppText>
-							<Chip
-								label={t('shopSettings.closed')}
-								selected={d.closed}
-								onPress={() => setDay(d.weekday, { closed: !d.closed })}
-							/>
-						</View>
-						{!d.closed ? (
-							<View style={[styles.row, styles.ltr]}>
-								<View style={styles.flex}>
-									<TextField
-										label={t('shopSettings.opens')}
-										value={d.opensAt}
-										onChangeText={(v) => setDay(d.weekday, { opensAt: v.trim() })}
-										keyboardType="numbers-and-punctuation"
-										maxLength={5}
-										error={TIME.test(d.opensAt) ? null : t('shopSettings.timeInvalid')}
+			<View style={styles.gap}>
+				<View style={styles.sectionHead}>
+					<AppText variant="section" color={colors.ink.strong}>
+						{t('shopSettings.hours')}
+					</AppText>
+					<AppText variant="small" color={colors.ink.muted}>
+						{t('shopSettings.hoursHelp')}
+					</AppText>
+				</View>
+				{s.hours.length === 0 ? <Notice tone="info">{t('shopSettings.noSchedule')}</Notice> : null}
+				<View style={styles.group}>
+					{days.map((d, i) => {
+						const dayName = t(`shopSettings.days.d${d.weekday}`);
+						const invalid = !d.closed && (!TIME.test(d.opensAt) || !TIME.test(d.closesAt));
+						const open = editing === d.weekday || invalid;
+						return (
+							<View key={d.weekday} style={[styles.day, i > 0 && styles.dayLine]}>
+								<View style={styles.row}>
+									<Pressable
+										accessibilityRole="button"
+										accessibilityState={{ expanded: open, disabled: d.closed }}
+										accessibilityHint={t('shopSettings.editHours')}
+										disabled={d.closed}
+										onPress={() => setEditing(open ? null : d.weekday)}
+										style={({ pressed }) => [styles.dayMain, pressed && styles.pressed]}>
+										<AppText weight="semibold" color={colors.ink.strong}>
+											{dayName}
+										</AppText>
+										<AppText
+											variant="small"
+											color={d.closed ? colors.status.problem.fg : colors.ink.muted}
+											{...(d.closed ? {} : { style: styles.ltrText })}>
+											{d.closed
+												? t('shopSettings.closed')
+												: allDay(d)
+													? t('shopSettings.allDay')
+													: `${d.opensAt} – ${d.closesAt}${overnight(d) ? ` (${t('shopSettings.overnight')})` : ''}`}
+										</AppText>
+									</Pressable>
+									{!d.closed ? (
+										<Ionicons
+											name={open ? 'chevron-up' : 'create-outline'}
+											size={20}
+											color={colors.brand[700]}
+										/>
+									) : null}
+									<Switch
+										accessibilityLabel={t('shopSettings.openOn', { day: dayName })}
+										value={!d.closed}
+										trackColor={{ true: colors.brand[600], false: colors.surface.control }}
+										thumbColor={colors.surface.DEFAULT}
+										onValueChange={(on) => setDay(d.weekday, { closed: !on })}
 									/>
 								</View>
-								<View style={styles.flex}>
-									<TextField
-										label={t('shopSettings.closes')}
-										value={d.closesAt}
-										onChangeText={(v) => setDay(d.weekday, { closesAt: v.trim() })}
-										keyboardType="numbers-and-punctuation"
-										maxLength={5}
-										error={TIME.test(d.closesAt) ? null : t('shopSettings.timeInvalid')}
-									/>
-								</View>
+								{open && !d.closed ? (
+									<View style={[styles.row, styles.ltr, styles.times]}>
+										<View style={styles.flex}>
+											<TextField
+												label={t('shopSettings.opens')}
+												value={d.opensAt}
+												onChangeText={(v) => setDay(d.weekday, { opensAt: v.trim() })}
+												keyboardType="numbers-and-punctuation"
+												maxLength={5}
+												error={TIME.test(d.opensAt) ? null : t('shopSettings.timeInvalid')}
+											/>
+										</View>
+										<View style={styles.flex}>
+											<TextField
+												label={t('shopSettings.closes')}
+												value={d.closesAt}
+												onChangeText={(v) => setDay(d.weekday, { closesAt: v.trim() })}
+												keyboardType="numbers-and-punctuation"
+												maxLength={5}
+												error={TIME.test(d.closesAt) ? null : t('shopSettings.timeInvalid')}
+											/>
+										</View>
+									</View>
+								) : null}
 							</View>
-						) : null}
-					</View>
-				))}
+						);
+					})}
+				</View>
 				<Button
 					compact
 					kind="secondary"
@@ -179,7 +236,7 @@ export default function ShopSettingsScreen() {
 						);
 					}}
 				/>
-			</Card>
+			</View>
 
 			<Card style={styles.gap}>
 				<AppText variant="heading">{t('shopSettings.delivery')}</AppText>
@@ -237,11 +294,19 @@ const styles = StyleSheet.create({
 	gap: { gap: space[3] },
 	row: { flexDirection: 'row', alignItems: 'center', gap: space[3] },
 	ltr: { direction: 'ltr' },
-	day: {
-		gap: space[2],
-		paddingVertical: space[2],
-		borderBottomWidth: 1,
-		borderBottomColor: colors.surface.line,
+	sectionHead: { gap: 2, marginTop: space[2] },
+	group: {
+		borderRadius: radius.card,
+		borderWidth: 1,
+		borderColor: colors.surface.line,
+		backgroundColor: colors.surface.DEFAULT,
+		paddingHorizontal: space[4],
 	},
+	day: { gap: space[2], paddingVertical: space[1] },
+	dayLine: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.surface.lineStrong },
+	dayMain: { flex: 1, minHeight: touch.primary, justifyContent: 'center', borderRadius: radius.md },
+	pressed: { backgroundColor: colors.surface.tint },
+	ltrText: { writingDirection: 'ltr' },
+	times: { paddingBottom: space[3] },
 	chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2] },
 });

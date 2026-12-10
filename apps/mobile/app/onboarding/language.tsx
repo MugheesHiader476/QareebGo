@@ -5,7 +5,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { AppText, Logo, Screen } from '@/components/ui';
 import { useLang } from '@/i18n';
 import { useSession } from '@/state/session';
-import { colors, radius, shadow, space } from '@/theme';
+import { colors, radius, space } from '@/theme';
 
 const OPTIONS: { lang: Lang; label: string; hint: string }[] = [
 	{ lang: 'ur', label: 'اردو', hint: 'Urdu' },
@@ -37,7 +37,7 @@ export default function LanguageScreen() {
 						testID={`lang-${option.lang}`}
 						accessibilityRole="button"
 						onPress={() => void choose(option.lang)}
-						style={({ pressed }) => [styles.option, shadow.card, pressed && styles.pressed]}>
+						style={({ pressed }) => [styles.option, pressed && styles.pressed]}>
 						<AppText variant="title" center color={colors.brand[700]}>
 							{option.label}
 						</AppText>

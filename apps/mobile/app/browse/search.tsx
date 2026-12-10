@@ -14,7 +14,7 @@ import { ProductList } from '@/buyer/product-list';
 import { ShopRow } from '@/components/market';
 import { AppText, Chip, Notice, Screen, ChipRow, IconButton } from '@/components/ui';
 import { errorMessage, useLang } from '@/i18n';
-import { colors, shadow, space, touch, typeStyle } from '@/theme';
+import { colors, radius, space, touch, typeStyle } from '@/theme';
 
 function useDebounced(value: string, ms: number) {
 	const [debounced, setDebounced] = useState(value);
@@ -46,7 +46,7 @@ export default function SearchScreen() {
 						label="back"
 						onPress={() => router.back()}
 					/>
-					<View style={[styles.field, shadow.card]}>
+					<View style={[styles.field]}>
 						<Ionicons name="search" size={20} color={colors.brand[600]} />
 						<TextInput
 							testID="search-input"
@@ -114,7 +114,7 @@ export default function SearchScreen() {
 									</ChipRow>
 								) : null}
 								{suggest.data.products.length > 0 ? (
-									<View style={[styles.list, shadow.card]}>
+									<View style={[styles.list]}>
 										{suggest.data.products.map((p) => (
 											<Pressable
 												key={p.id}
@@ -168,7 +168,13 @@ const styles = StyleSheet.create({
 	},
 	input: { flex: 1, color: colors.ink.strong, paddingVertical: space[2] },
 	hint: { alignItems: 'center', gap: space[3], paddingVertical: space[10] },
-	list: { borderRadius: 18, backgroundColor: colors.surface.DEFAULT, paddingHorizontal: space[4] },
+	list: {
+		borderRadius: radius.card,
+		backgroundColor: colors.surface.DEFAULT,
+		borderWidth: 1,
+		borderColor: colors.surface.line,
+		paddingHorizontal: space[4],
+	},
 	suggestion: {
 		flexDirection: 'row',
 		alignItems: 'center',

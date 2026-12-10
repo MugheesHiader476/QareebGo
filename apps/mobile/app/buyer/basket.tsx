@@ -21,7 +21,7 @@ import {
 } from '@/components/ui';
 import { useLang } from '@/i18n';
 import { basketSummary, useBasket } from '@/state/basket';
-import { colors, radius, shadow, space } from '@/theme';
+import { colors, radius, space } from '@/theme';
 
 export default function BasketScreen() {
 	const { t } = useLang();
@@ -49,7 +49,7 @@ export default function BasketScreen() {
 				<Header
 					title={t('basket.title')}
 					right={
-						<Pressable accessibilityRole="button" onPress={clear} hitSlop={8} style={styles.clear}>
+						<Pressable accessibilityRole="button" onPress={clear} style={styles.clear}>
 							<Ionicons name="trash-outline" size={16} color={colors.status.problem.fg} />
 							<AppText variant="small" weight="semibold" color={colors.status.problem.fg}>
 								{t('basket.clear')}
@@ -61,13 +61,13 @@ export default function BasketScreen() {
 					accessibilityRole="button"
 					onPress={() => router.push({ pathname: '/browse/shop/[id]', params: { id: shop.id } })}
 					style={styles.shop}>
-					<Avatar name={name(shop)} size={36} />
+					<Avatar name={name(shop)} size={36} color={colors.deep.soft} />
 					<AppText weight="bold" color={colors.ink.strong} style={styles.flex} numberOfLines={1}>
 						{t('basket.fromShop', { shop: name(shop) })}
 					</AppText>
 				</Pressable>
 
-				<View style={[styles.list, shadow.card]}>
+				<View style={[styles.list]}>
 					{lines.map((l, i) => (
 						<View key={l.productId}>
 							{i > 0 ? <Divider /> : null}
@@ -76,7 +76,7 @@ export default function BasketScreen() {
 									<Image source={{ uri: l.thumbUrl }} style={styles.thumb} contentFit="cover" />
 								) : (
 									<View style={[styles.thumb, styles.noThumb]}>
-										<Ionicons name="cube-outline" size={22} color={colors.ink.subtle} />
+										<Ionicons name="cube-outline" size={22} color={colors.ink.muted} />
 									</View>
 								)}
 								<View style={styles.flex}>
@@ -126,7 +126,7 @@ export default function BasketScreen() {
 						{formatPKR(subtotalPaisa)}
 					</AppText>
 				</View>
-				<View style={styles.flex}>
+				<View style={styles.cta}>
 					<Button
 						testID="go-checkout"
 						icon="arrow-forward"
@@ -140,19 +140,29 @@ export default function BasketScreen() {
 }
 
 const styles = StyleSheet.create({
+	/** The checkout button gets more room than the total so its label stays on one line. */
+	cta: { flex: 1.6 },
 	flex: { flex: 1 },
-	clear: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 40 },
-	shop: { flexDirection: 'row', alignItems: 'center', gap: space[3] },
+	clear: {
+		flexDirection: 'row',
+		alignItems: 'center',
+		gap: 4,
+		minHeight: 48,
+		paddingHorizontal: space[2],
+	},
+	shop: { flexDirection: 'row', alignItems: 'center', gap: space[3], minHeight: 48 },
 	list: {
-		borderRadius: 18,
+		borderRadius: radius.card,
 		backgroundColor: colors.surface.DEFAULT,
+		borderWidth: 1,
+		borderColor: colors.surface.line,
 		paddingHorizontal: space[4],
 		overflow: 'hidden',
 	},
 	line: { flexDirection: 'row', gap: space[3], paddingVertical: space[4] },
 	lineBottom: { flexDirection: 'row', alignItems: 'center', gap: space[2], marginTop: space[2] },
 	thumb: { width: 64, height: 64, borderRadius: radius.lg },
-	noThumb: { backgroundColor: colors.surface.soft, alignItems: 'center', justifyContent: 'center' },
+	noThumb: { backgroundColor: colors.surface.tint, alignItems: 'center', justifyContent: 'center' },
 	stepper: { width: 132 },
 	note: { flexDirection: 'row', gap: space[2], alignItems: 'flex-start' },
 });

@@ -27,7 +27,7 @@ import {
 	Stars,
 } from '@/components/ui';
 import { errorMessage, useLang } from '@/i18n';
-import { colors, shadow, space } from '@/theme';
+import { colors, radius, space } from '@/theme';
 
 export default function ShopScreen() {
 	const { t, lang } = useLang();
@@ -50,7 +50,7 @@ export default function ShopScreen() {
 				{shop.isError ? <Notice tone="problem">{errorMessage(t, shop.error)}</Notice> : null}
 				{s ? (
 					<>
-						<View style={[styles.hero, shadow.card]}>
+						<View style={[styles.hero]}>
 							<View style={styles.heroTop}>
 								<Avatar name={name(s)} size={64} />
 								<View style={styles.flex}>
@@ -159,8 +159,10 @@ const styles = StyleSheet.create({
 	hero: {
 		gap: space[4],
 		padding: space[4],
-		borderRadius: 22,
+		borderRadius: radius.card,
 		backgroundColor: colors.surface.DEFAULT,
+		borderWidth: 1,
+		borderColor: colors.surface.line,
 		marginTop: -space[2],
 	},
 	heroTop: { flexDirection: 'row', alignItems: 'center', gap: space[4] },

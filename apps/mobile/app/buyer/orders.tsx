@@ -20,7 +20,7 @@ import {
 } from '@/components/ui';
 import { errorMessage, useLang } from '@/i18n';
 import { ORDER_KEYS } from '@/realtime';
-import { colors, shadow, space } from '@/theme';
+import { colors, radius, space } from '@/theme';
 
 const ACTIVE = new Set<OrderStatus>([
 	'PLACED',
@@ -46,25 +46,33 @@ export default function OrdersScreen() {
 			key={o.id}
 			accessibilityRole="button"
 			onPress={() => router.push({ pathname: '/order/[id]', params: { id: o.id } })}
-			style={({ pressed }) => [styles.card, shadow.card, pressed && { opacity: 0.88 }]}>
+			style={({ pressed }) => [styles.card, pressed && { backgroundColor: colors.surface.tint }]}>
+			{live ? (
+				<View style={styles.headline}>
+					<AppText variant="section" color={colors.brand[700]}>
+						{t(`orders.headline.${o.status}`)}
+					</AppText>
+					<AppText color={colors.ink.muted}>{t(`orders.next.${o.status}`)}</AppText>
+				</View>
+			) : null}
+			{live ? <OrderProgress status={o.status} /> : null}
 			<View style={styles.row}>
-				<Avatar name={o.shopName} size={44} />
+				<Avatar name={o.shopName} size={44} color={colors.deep.soft} />
 				<View style={styles.flex}>
-					<AppText weight="bold" color={colors.ink.strong} numberOfLines={1}>
+					<AppText weight="semibold" color={colors.ink.strong} numberOfLines={2}>
 						{o.shopName}
 					</AppText>
-					<AppText variant="small" color={colors.ink.muted} numberOfLines={1}>
+					<AppText variant="small" color={colors.ink.muted}>
 						{`${formatWhen(o.placedAt, lang)} · ${t('orders.items', { count: o.itemsCount })}`}
 					</AppText>
 				</View>
-				<AppText weight="bold" color={colors.ink.strong}>
+				<AppText weight="semibold" color={colors.ink.strong}>
 					{formatPKR(o.totalPaisa)}
 				</AppText>
 			</View>
-			{live ? <OrderProgress status={o.status} /> : null}
 			<View style={styles.row}>
-				<StatusPill status={o.status} />
-				<AppText variant="small" color={colors.ink.subtle} style={styles.orderNo}>
+				{live ? <View style={styles.flex} /> : <StatusPill status={o.status} />}
+				<AppText variant="small" color={colors.ink.muted} style={styles.orderNo}>
 					{`#${o.orderNo}`}
 				</AppText>
 			</View>
@@ -113,9 +121,12 @@ const styles = StyleSheet.create({
 	card: {
 		gap: space[3],
 		padding: space[4],
-		borderRadius: 18,
+		borderRadius: radius.card,
 		backgroundColor: colors.surface.DEFAULT,
+		borderWidth: 1,
+		borderColor: colors.surface.line,
 	},
 	row: { flexDirection: 'row', alignItems: 'center', gap: space[3] },
 	orderNo: { marginStart: 'auto' },
+	headline: { gap: 2 },
 });
