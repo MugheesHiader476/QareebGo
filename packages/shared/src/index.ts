@@ -28,6 +28,7 @@ export * from './schemas/common';
 export * from './i18n';
 export * from './i18n/notifications';
 export * from './orders/shop-hours';
+export * from './web/request-safety';
 
 export * from './contracts/auth';
 export * from './contracts/chat';
