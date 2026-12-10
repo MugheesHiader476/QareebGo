@@ -380,11 +380,12 @@ Balances: materialised `account_balances (account_id, balance_paisa, updated_at)
 
 ## 6. Data retention
 
-| Data                        | Retention                                                                   |
-| --------------------------- | --------------------------------------------------------------------------- |
-| Orders, order_items, ledger | Indefinite (financial records; minimum required by tax law)                 |
-| location_pings              | 90 days                                                                     |
-| KYC documents               | While account active + 1 year after closure, then delete files, keep hashes |
-| Proof photos                | 180 days unless linked to an open ticket                                    |
-| Notifications               | 90 days                                                                     |
-| Deleted user                | Anonymise PII within 30 days; keep order/ledger rows with anonymised user   |
+| Data                        | Retention                                                                                                                    |
+| --------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| Orders, order_items, ledger | Indefinite (financial records; minimum required by tax law)                                                                  |
+| location_pings              | 90 days                                                                                                                      |
+| KYC documents               | While account active + 1 year after closure, then delete files, keep hashes                                                  |
+| Proof photos                | 180 days unless linked to an open ticket                                                                                     |
+| Notifications               | 90 days                                                                                                                      |
+| Deleted user                | Anonymise PII within 30 days; keep order/ledger rows with anonymised user                                                    |
+| Uploads never completed     | 1 hour: row marked REJECTED and incoming bytes deleted by the hourly cleanup (photos queued for the worker are kept) — D-092 |

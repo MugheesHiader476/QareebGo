@@ -151,6 +151,10 @@ Connect with `auth: { token }`. Server joins the socket to rooms automatically:
 `user:{userId}`, `shop:{shopId}` (if shop active), `rider:{riderId}` (if rider active), and
 `order:{orderId}` on `subscribe:order` after an access check.
 
+A connection lives only as long as its login: the server re-checks the session every 60 s and closes the
+socket when the access token expires or the session is ended (logout everywhere, password change/reset,
+ban, account deletion). The app then refreshes its token and reconnects, or signs out (D-092).
+
 | Event (server → client)  | Payload                                                                                                             | Who           |
 | ------------------------ | ------------------------------------------------------------------------------------------------------------------- | ------------- |
 | `order.updated`          | `{orderId, status, at}`                                                                                             | buyer, shop   |
