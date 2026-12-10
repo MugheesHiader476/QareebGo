@@ -3,7 +3,13 @@
  * Server actions for staff login. They run on the admin server; passwords and tokens never
  * reach browser JavaScript. Cookies can be set here (not during page rendering).
  */
-import { adminLoginBody, type AdminLoginResponse, type AdminSession } from '@qareebgo/shared';
+import {
+	adminLoginBody,
+	type AdminLoginResponse,
+	type AdminSession,
+	nearestForwardedFor,
+	safeRedirectPath,
+} from '@qareebgo/shared';
 import { cookies, headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { ApiError, apiFetch } from '@/lib/api';
@@ -24,12 +30,13 @@ export type FormState = { error?: string; email?: string };
 /** The staff member's IP, so the API rate-limits per person, not per admin server. */
 async function clientIp(): Promise<string | undefined> {
 	const h = await headers();
-	return h.get('x-forwarded-for')?.split(',')[0]?.trim() || h.get('x-real-ip') || undefined;
+	// The LAST entry is the one the nearest proxy (Cloudflare tunnel) appended; earlier entries are
+	// written by the client and would let anyone dodge the API's per-IP staff login limits (SEC-F06).
+	return nearestForwardedFor(h.get('x-forwarded-for')) || h.get('x-real-ip') || undefined;
 }
 
-/** Only allow redirects to pages of this panel (no open redirects). */
-const safeNext = (next: unknown) =>
-	typeof next === 'string' && next.startsWith('/') && !next.startsWith('//') ? next : '/';
+/** Only allow redirects to pages of this panel (no open redirects — SEC-F05). */
+const safeNext = safeRedirectPath;
 
 export async function loginAction(_prev: FormState, form: FormData): Promise<FormState> {
 	const parsed = adminLoginBody.safeParse({
