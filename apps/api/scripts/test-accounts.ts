@@ -76,7 +76,7 @@ try {
 				districtId: district.id,
 				landmarkText: 'Test house, near the main road',
 				areaName: 'Test area',
-				label: 'Home',
+				label: 'HOME',
 				isDefault: true,
 				...point,
 			},
