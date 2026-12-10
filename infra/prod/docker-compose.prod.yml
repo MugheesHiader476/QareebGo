@@ -65,6 +65,8 @@ services:
         './tunnel-credentials.json:/etc/cloudflared/creds.json:ro',
       ]
     restart: unless-stopped
+    read_only: true
+    security_opt: ['no-new-privileges:true']
     depends_on: [api-1, api-2, admin, web]
 
   # Nightly encrypted database copy to a DIFFERENT provider (14 §9).
@@ -72,3 +74,4 @@ services:
     image: ghcr.io/mugheeshiader476/qareebgo-backup:${RELEASE:?set RELEASE}
     env_file: [backup.env]
     restart: unless-stopped
+    security_opt: ['no-new-privileges:true']
