@@ -115,6 +115,18 @@ export function useRealtime() {
 						});
 				}, delay);
 			});
+			// The server closes a connection whose login token expired or was ended (SEC-F10), and
+			// socket.io does not reconnect after that by itself. One API call refreshes the token (or,
+			// if the login really ended, signs out) — then reconnect.
+			socket.on('disconnect', (reason) => {
+				if (reason !== 'io server disconnect' || cancelled) return;
+				void api.me
+					.get()
+					.catch(() => undefined)
+					.finally(() => {
+						if (!cancelled && useSession.getState().loggedIn) socket?.connect();
+					});
+			});
 			if (cancelled) socket.close();
 		};
 		void connect();
