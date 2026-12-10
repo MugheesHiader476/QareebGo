@@ -27,13 +27,16 @@ const env = (overrides: Record<string, string> = {}): Env =>
 describe('file storage links for phones', () => {
 	it('upload and download links are signed for the address the phone calls, not the internal one', async () => {
 		const storage = new StorageService(env());
-		const put = new URL(await storage.presignPut('private', 'kyc/a.jpg', 'image/jpeg'));
+		const put = new URL(await storage.presignPut('private', 'kyc/a.jpg', 'image/jpeg', 1234));
 		const get = new URL(await storage.presignGet('kyc/a.jpg'));
 		for (const link of [put, get]) {
 			expect(link.host).toBe('192.168.18.17:9000');
 			expect(link.searchParams.get('X-Amz-SignedHeaders')).toContain('host');
 		}
 		expect(storage.publicUrl('p/1.webp')).toBe('http://192.168.18.17:9000/pub/p/1.webp');
+		// SEC-F02: the upload size and type are part of the signature, not just the host.
+		const signed = put.searchParams.get('X-Amz-SignedHeaders')?.split(';') ?? [];
+		expect(signed).toEqual(expect.arrayContaining(['content-length', 'content-type', 'host']));
 	});
 
 	it('the development storage port is reachable from a phone on the Wi-Fi (not this computer only)', () => {

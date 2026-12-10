@@ -276,6 +276,28 @@ describe('notifications and live updates', () => {
 			await expect(open('not-a-token')).rejects.toThrow(/UNAUTHORIZED/);
 		});
 
+		it('a live connection is closed once its login is ended elsewhere (SEC-F10)', async () => {
+			const realtime = t.app.get(RealtimeService);
+			const previous = realtime.recheckMs;
+			realtime.recheckMs = 100;
+			const buyer = await open(m.buyer.accessToken);
+			try {
+				const closed = new Promise<string>((resolve) => buyer.once('disconnect', resolve));
+				await request(t.http)
+					.post('/v1/auth/logout-all')
+					.set('Authorization', `Bearer ${m.buyer.accessToken}`)
+					.expect((r) => expect(r.status).toBeLessThan(300));
+				const reason = await Promise.race([
+					closed,
+					new Promise<string>((r) => setTimeout(() => r('still connected'), 3000)),
+				]);
+				expect(reason).toBe('io server disconnect');
+			} finally {
+				realtime.recheckMs = previous;
+				buyer.close();
+			}
+		});
+
 		it('order changes reach the buyer and the shop live; nobody hears other people’s rooms', async () => {
 			const buyer = await open(m.buyer.accessToken);
 			const shop = await open(m.owner.accessToken);

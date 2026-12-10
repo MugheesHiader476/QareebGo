@@ -99,6 +99,16 @@ describe('staff login (password + authenticator code) and audit log', () => {
 		expect(locked.body.error.code).toBe('ADMIN_LOCKED');
 	});
 
+	it('parallel wrong passwords still lock the account (the failure count is atomic)', async () => {
+		await createAdmin('race@qareebgo.test');
+		// SEC-F01: a read-then-write counter let a burst of parallel guesses count as one failure.
+		await Promise.all(
+			Array.from({ length: 8 }, () => passwordStep('race@qareebgo.test', 'wrong-password-123')),
+		);
+		const after = await passwordStep('race@qareebgo.test').expect(429);
+		expect(after.body.error.code).toBe('ADMIN_LOCKED');
+	});
+
 	it('a wrong code is refused and a used code cannot be used again', async () => {
 		await createAdmin('boss@qareebgo.test');
 		const { secret } = await fullLogin('boss@qareebgo.test');

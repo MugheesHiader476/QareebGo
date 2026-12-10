@@ -38,11 +38,13 @@ export const randomDigits = (length: number): string =>
  * account numbers — docs/plan/05 §4.3). Output = version byte | 12-byte IV | 16-byte tag | ciphertext.
  */
 const VERSION = 1;
+/** Fixed GCM tag length: a shorter (truncated) tag must never be accepted (SEC-F04). */
+const TAG_BYTES = 16;
 
 export function encrypt(keyBase64: string, plaintext: string): Bytes {
 	const key = Buffer.from(keyBase64, 'base64');
 	const iv = randomBytes(12);
-	const cipher = createCipheriv('aes-256-gcm', key, iv);
+	const cipher = createCipheriv('aes-256-gcm', key, iv, { authTagLength: TAG_BYTES });
 	const ciphertext = Buffer.concat([cipher.update(plaintext, 'utf8'), cipher.final()]);
 	return bytes(Buffer.concat([Buffer.from([VERSION]), iv, cipher.getAuthTag(), ciphertext]));
 }
@@ -51,9 +53,11 @@ export function decrypt(keyBase64: string, payload: Uint8Array): string {
 	const data = Buffer.from(payload);
 	if (data[0] !== VERSION) throw new Error('Unknown encryption version');
 	const iv = data.subarray(1, 13);
-	const tag = data.subarray(13, 29);
-	const ciphertext = data.subarray(29);
-	const decipher = createDecipheriv('aes-256-gcm', Buffer.from(keyBase64, 'base64'), iv);
+	const tag = data.subarray(13, 13 + TAG_BYTES);
+	const ciphertext = data.subarray(13 + TAG_BYTES);
+	const decipher = createDecipheriv('aes-256-gcm', Buffer.from(keyBase64, 'base64'), iv, {
+		authTagLength: TAG_BYTES,
+	});
 	decipher.setAuthTag(tag);
 	return Buffer.concat([decipher.update(ciphertext), decipher.final()]).toString('utf8');
 }

@@ -12,6 +12,7 @@ import { Injectable, Logger, type OnModuleDestroy } from '@nestjs/common';
 import { createAdapter } from '@socket.io/redis-adapter';
 import { Emitter } from '@socket.io/redis-emitter';
 import type { Server as HttpServer } from 'node:http';
+import { decodeJwt } from 'jose';
 import { Server, type Socket } from 'socket.io';
 import { hasPermission } from '../admin/permissions.js';
 import { revokedAdminSessionKey } from '../auth/auth.guard.js';
@@ -33,6 +34,8 @@ export class RealtimeService implements OnModuleDestroy {
 	private io: Server | null = null;
 	private emitter: Emitter | null = null;
 	private subscriber: RedisService['client'] | null = null;
+	/** How often an open connection re-checks that its login is still valid (SEC-F10). */
+	recheckMs = 60_000;
 
 	constructor(
 		private readonly redis: RedisService,
@@ -72,6 +75,7 @@ export class RealtimeService implements OnModuleDestroy {
 				select: { id: true },
 			});
 			if (shop) await socket.join(rooms.shop(shop.id));
+			this.expireWithLogin(socket, token, revokedSessionKey(claims.sid));
 			return true;
 		} catch {
 			// Not an app token: maybe a staff token.
@@ -80,6 +84,7 @@ export class RealtimeService implements OnModuleDestroy {
 			const claims = await this.tokens.verifyAdmin(token);
 			if ((await this.redis.client.exists(revokedAdminSessionKey(claims.sid))) === 1) return false;
 			if (hasPermission(claims.role, 'orders.view')) await socket.join(rooms.adminOrders);
+			this.expireWithLogin(socket, token, revokedAdminSessionKey(claims.sid));
 			return true;
 		} catch {
 			return false;
@@ -87,6 +92,30 @@ export class RealtimeService implements OnModuleDestroy {
 	}
 
 	/** Works in the API and in the worker (publishes through Redis). */
+	/**
+	 * A connection must not outlive its login (SEC-F10): it is closed when the access token expires
+	 * and, checked every `recheckMs`, when the session was ended (logout everywhere, password
+	 * change, ban, account deletion). The app then refreshes its token and reconnects — or, if the
+	 * login really ended, signs out.
+	 */
+	private expireWithLogin(socket: Socket, token: string, revokedKey: string): void {
+		const exp = decodeJwt(token).exp;
+		const expiresAt = exp ? exp * 1000 : Date.now();
+		const close = () => {
+			clearInterval(timer);
+			socket.disconnect(true);
+		};
+		const timer = setInterval(() => {
+			if (Date.now() >= expiresAt) return close();
+			void this.redis.client
+				.exists(revokedKey)
+				.then((revoked) => (revoked === 1 ? close() : undefined))
+				.catch(() => undefined);
+		}, this.recheckMs);
+		timer.unref();
+		socket.once('disconnect', () => clearInterval(timer));
+	}
+
 	emit(to: string[], event: string, payload: Record<string, unknown>): void {
 		if (!to.length) return;
 		this.emitter ??= new Emitter(this.redis.client).of(RT_NAMESPACE);

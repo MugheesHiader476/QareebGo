@@ -87,7 +87,10 @@ export class WorkerService implements OnApplicationBootstrap, OnApplicationShutd
 			case 'partitions':
 				return this.maintenance.rotateLocationPingPartitions();
 			case 'cleanup':
-				return this.maintenance.cleanup();
+				return {
+					...(await this.maintenance.cleanup()),
+					abandonedUploads: await this.files.sweepAbandoned(),
+				};
 			case 'reconcile-timers':
 				return this.timers.reconcileAll();
 			default:

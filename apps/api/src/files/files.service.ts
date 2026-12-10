@@ -31,6 +31,16 @@ const incomingKey = (fileId: string) => `incoming/${fileId}`;
 /** Photos whose GPS we keep (privately) to verify places: shop KYC, delivery proofs. */
 const READ_GPS: ReadonlySet<FilePurpose> = new Set(['KYC', 'PROOF']);
 
+/** An upload link lives 5 minutes; anything still pending after an hour was abandoned. */
+export const ABANDONED_UPLOAD_MS = 3_600_000;
+const WAITING_JOB_STATES = new Set([
+	'waiting',
+	'active',
+	'delayed',
+	'prioritized',
+	'waiting-children',
+]);
+
 @Injectable()
 export class FilesService {
 	private readonly logger = new Logger('Files');
@@ -58,7 +68,13 @@ export class FilesService {
 				status: 'PENDING_UPLOAD',
 			},
 		});
-		const url = await this.storage.presignPut('private', key, body.mime, UPLOAD_LINK_SECONDS);
+		const url = await this.storage.presignPut(
+			'private',
+			key,
+			body.mime,
+			body.sizeBytes,
+			UPLOAD_LINK_SECONDS,
+		);
 		return {
 			fileId: id,
 			url,
@@ -154,6 +170,31 @@ export class FilesService {
 			await this.reject(file.id, error.message);
 			return 'REJECTED';
 		}
+	}
+
+	/**
+	 * Worker (hourly): uploads never completed within an hour are marked REJECTED and their incoming
+	 * bytes deleted, so abandoned links cannot pile up objects in the private bucket (SEC-F02).
+	 */
+	async sweepAbandoned(now = new Date(), batch = 500): Promise<number> {
+		const stale = await this.prisma.file.findMany({
+			where: {
+				status: 'PENDING_UPLOAD',
+				createdAt: { lt: new Date(now.getTime() - ABANDONED_UPLOAD_MS) },
+			},
+			select: { id: true },
+			take: batch,
+		});
+		const images = this.queues.queue(QUEUES.images);
+		let swept = 0;
+		for (const f of stale) {
+			// Completed uploads wait in the image queue; a slow or stopped worker must not lose them.
+			const state = await images.getJobState(`upload.${f.id}`);
+			if (WAITING_JOB_STATES.has(state)) continue;
+			await this.reject(f.id, 'Upload was not completed.');
+			swept += 1;
+		}
+		return swept;
 	}
 
 	async view(user: AuthUser, fileId: string): Promise<FileView> {

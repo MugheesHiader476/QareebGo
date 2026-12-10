@@ -126,7 +126,7 @@ describe('photo uploads', () => {
 		expect(await files.processUpload(id)).toBe('REJECTED');
 	});
 
-	it('size limits: too big is refused up front, and lying about the size is caught on complete', async () => {
+	it('size limits: too big is refused up front, and storage refuses a body bigger than declared', async () => {
 		await request(t.http)
 			.post('/v1/files/upload-url')
 			.set(owner.auth)
@@ -139,16 +139,45 @@ describe('photo uploads', () => {
 			.send({ purpose: 'PRODUCT_IMAGE', mime: 'image/jpeg', sizeBytes: 1000 })
 			.expect(200);
 		const big = Buffer.alloc(4 * 1024 * 1024, 1);
-		await fetch(link.body.url, {
+		// SEC-F02: the signed Content-Length makes storage refuse the oversize body outright.
+		const put = await fetch(link.body.url, {
 			method: 'PUT',
 			headers: link.body.headers,
 			body: new Uint8Array(big),
 		});
+		expect(put.ok).toBe(false);
 		const res = await request(t.http)
 			.post(`/v1/files/${link.body.fileId}/complete`)
 			.set(owner.auth)
 			.expect(422);
-		expect(res.body.error.code).toBe('UPLOAD_TOO_LARGE');
+		expect(res.body.error.code).toBe('UPLOAD_MISSING');
+	});
+
+	it('uploads never completed are swept after an hour (bytes deleted, row rejected)', async () => {
+		const link = await request(t.http)
+			.post('/v1/files/upload-url')
+			.set(owner.auth)
+			.send({ purpose: 'PRODUCT_IMAGE', mime: 'image/jpeg', sizeBytes: 3 })
+			.expect(200);
+		const put = await fetch(link.body.url, {
+			method: 'PUT',
+			headers: link.body.headers,
+			body: new Uint8Array([1, 2, 3]),
+		});
+		expect(put.ok).toBe(true);
+		const files = t.app.get(FilesService);
+		expect(await files.sweepAbandoned(new Date())).toBe(0); // still fresh
+		expect(await files.sweepAbandoned(new Date(Date.now() + 2 * 3_600_000))).toBe(1);
+		const row = await t.prisma.file.findUniqueOrThrow({ where: { id: link.body.fileId } });
+		expect(row.status).toBe('REJECTED');
+		expect(await t.app.get(StorageService).head('private', `incoming/${row.id}`)).toBeNull();
+	});
+
+	it('the sweep never touches a completed upload still waiting for the worker', async () => {
+		const id = await upload('KYC', await photoWithGps());
+		// Worker down or busy for hours: the queued photo must survive and be processed later.
+		expect(await files.sweepAbandoned(new Date(Date.now() + 2 * 3_600_000))).toBe(0);
+		expect(await files.processUpload(id)).toBe('READY');
 	});
 
 	it('only photo types are accepted, and completing without uploading is refused', async () => {

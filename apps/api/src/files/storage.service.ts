@@ -36,12 +36,27 @@ export class StorageService {
 		return kind === 'public' ? this.env.S3_PUBLIC_BUCKET : this.env.S3_PRIVATE_BUCKET;
 	}
 
-	/** Link a phone uses to upload one file; Content-Type is part of the signature. */
-	presignPut(kind: BucketKind, key: string, contentType: string, expiresIn = 300): Promise<string> {
+	/**
+	 * Link a phone uses to upload one file. Content-Type and Content-Length are SIGNED (SEC-F02): the
+	 * presigner leaves content-type unsigned by default, and without a signed length one link could
+	 * store any number of bytes. Storage now refuses a body that is not exactly the declared size.
+	 */
+	presignPut(
+		kind: BucketKind,
+		key: string,
+		contentType: string,
+		contentLength: number,
+		expiresIn = 300,
+	): Promise<string> {
 		return getSignedUrl(
 			this.signer,
-			new PutObjectCommand({ Bucket: this.bucket(kind), Key: key, ContentType: contentType }),
-			{ expiresIn },
+			new PutObjectCommand({
+				Bucket: this.bucket(kind),
+				Key: key,
+				ContentType: contentType,
+				ContentLength: contentLength,
+			}),
+			{ expiresIn, signableHeaders: new Set(['content-type', 'content-length']) },
 		);
 	}
 

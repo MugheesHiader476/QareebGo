@@ -88,15 +88,22 @@ export class AdminAuthService {
 
 		const ok = await argon2.verify(admin.passwordHash, password).catch(() => false);
 		if (!ok) {
-			const failed = admin.failedAttempts + 1;
-			const lock = failed >= MAX_FAILED;
-			await this.prisma.adminUser.update({
+			// Atomic increment (SEC-F01): a read-then-write count let parallel guesses each see the
+			// same old value, so a burst of wrong passwords counted as one and never locked.
+			const { failedAttempts: failed } = await this.prisma.adminUser.update({
 				where: { id: admin.id },
-				data: {
-					failedAttempts: lock ? 0 : failed,
-					lockedUntil: lock ? new Date(Date.now() + LOCK_MINUTES * 60_000) : undefined,
-				},
+				data: { failedAttempts: { increment: 1 } },
+				select: { failedAttempts: true },
 			});
+			const lock = failed >= MAX_FAILED;
+			if (lock)
+				await this.prisma.adminUser.updateMany({
+					where: { id: admin.id, failedAttempts: { gte: MAX_FAILED } },
+					data: {
+						failedAttempts: 0,
+						lockedUntil: new Date(Date.now() + LOCK_MINUTES * 60_000),
+					},
+				});
 			await this.audit.record({
 				actorType: 'ADMIN',
 				actorId: admin.id,
