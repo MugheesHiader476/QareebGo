@@ -21,8 +21,13 @@ overrides:
   # its parent ships the fix. All are build/dev tooling, but CI's audit gate counts them.
   # GHSA-ghv9-86vm-4v8m, GHSA-m6qr-m48x-3xhh, GHSA-w3gc-668g-rf8f — via @expo/spawn-async (Windows only).
   cross-spawn@>=7.0.0 <7.1.1: 7.1.2
-  # GHSA-cf2h-pxjq-68xw, GHSA-hqmv-qgp3-jx75, GHSA-c859-jr93-m5j4 — via @nestjs/cli.
-  minimatch@>=11.0.0 <11.0.8: 11.0.10
+  # GHSA-cf2h-pxjq-68xw, GHSA-hqmv-qgp3-jx75, GHSA-c859-jr93-m5j4, GHSA-g3hv-75wg-m249 — via @nestjs/cli,
+  # @swc/cli (asks ^9), @expo/fingerprint (asks ^10). No 9.x/10.x fix exists, so these cross a major
+  # (security audit 2026-12, D-092); the tools' builds and checks were re-run with 11.x.
+  minimatch@>=7.0.0 <11.0.8: 11.0.10
+  # GHSA-qxr8-q827-836c, GHSA-c6wh-w8c3-cv3g — via @sentry/react-native > @sentry/bundler-plugins (asks
+  # ^13); no 13.x fix. Newer bundler-plugins releases already use glob 14.
+  glob@>=13.0.0 <14.0.6: 14.0.9
   # GHSA-6jpm-p5cq-9q44 — via metro-minify-terser (mobile production minifier).
   terser@>=5.0.0 <5.51.3: 5.51.4
   # GHSA-37g9-w4hg-h9qr — via socket.io-client > engine.io-client (API tests only).
