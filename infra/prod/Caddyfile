@@ -1,0 +1,37 @@
+# Internal load balancer for the two API containers (audit O-01, D-093).
+#
+#   Cloudflare edge → cloudflared (tunnel) → caddy:4000 → api-1:4000 / api-2:4000
+#
+# Plain HTTP inside the Docker network only: no ports are published, TLS ends at Cloudflare.
+# Requests go to the healthy API with the fewest open connections, so a restart of one container (deploy.md
+# "Zero-downtime") no longer needs a tunnel switch. Socket.IO needs no sticky sessions: the app
+# uses the websocket transport only and the API shares rooms through the Redis adapter.
+#
+# Client IP: Caddy appends the tunnel's address to X-Forwarded-For, so the API must trust TWO hops
+# (TRUST_PROXY_HOPS=2 in api.env) — the last entry is then still the address Cloudflare saw.
+{
+	admin off
+	auto_https off
+	servers {
+		# Only containers on this Compose network can reach Caddy (nothing is published).
+		trusted_proxies static private_ranges
+	}
+}
+
+:4000 {
+	reverse_proxy api-1:4000 api-2:4000 {
+		# Fewest open requests/websockets; ties are broken at random.
+		lb_policy least_conn
+		# A container that fails to answer is skipped for 30 s, and the request is retried on the
+		# other one (up to 5 s) — so a restart does not show errors to users.
+		fail_duration 30s
+		lb_try_duration 5s
+		lb_try_interval 250ms
+		health_uri /health/ready
+		health_interval 5s
+		health_timeout 3s
+		health_fails 2
+		# Long-lived Socket.IO websockets: keep them open briefly on config reloads.
+		stream_close_delay 5m
+	}
+}

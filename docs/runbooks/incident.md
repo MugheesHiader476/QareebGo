@@ -1,6 +1,6 @@
 # Incident response (short — docs/plan/13 §3)
 
-1. **Contain:** API down → check `https://api.<domain>/health/ready`, `docker compose ps`, `docker compose logs --tail=200 api-1 worker`.
+1. **Contain:** API down → check `https://api.<domain>/health/ready`, `docker compose ps`, `docker compose logs --tail=200 api-lb api-1 api-2 worker`.
    Abuse/attack → Cloudflare: _Under Attack_ mode or a rate-limit / block rule.
 2. **Suspected data leak or stolen secret:** rotate it at once (`rotate-secrets.md`), revoke all staff sessions
    (restart with a new `SESSION_SECRET`), and log in to the audit log to see what was viewed.

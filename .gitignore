@@ -29,6 +29,10 @@ storybook-static/
 .env.*
 !.env.example
 !.env.*.example
+# Production files filled on the server (infra/prod, deploy.md): keep only the *.example copies.
+infra/prod/*.env
+infra/prod/tunnel.yml
+infra/prod/tunnel-credentials.json
 *.pem
 *.key
 *.p8

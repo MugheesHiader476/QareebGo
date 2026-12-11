@@ -9,7 +9,7 @@ Trivy-scanned first; a fixable HIGH/CRITICAL vulnerability stops the push. Migra
 
 1. `ssh` in (key only). Install Docker and the compose plugin.
 2. `mkdir -p /opt/qareebgo && cd /opt/qareebgo` and copy from the repo `infra/prod/`:
-   `docker-compose.prod.yml`, `tunnel.yml.example` → `tunnel.yml`, `*.env.example` → `*.env`.
+   `docker-compose.prod.yml`, `Caddyfile`, `tunnel.yml.example` → `tunnel.yml`, `*.env.example` → `*.env`.
 3. Fill `api.env`, `admin.env`, `backup.env`, `tunnel.yml`; put the tunnel credentials in
    `tunnel-credentials.json`. `chmod 600 *.env tunnel-credentials.json`.
 4. Log in to the registry: `docker login ghcr.io` (a read-only package token).
@@ -28,8 +28,11 @@ curl -fsS https://api.<domain>/health/ready     # {"status":"ok",...}
 ```
 
 **Zero-downtime:** migrations are backward compatible (expand → deploy → contract later), so old
-and new containers can run side by side. To restart the API without a gap: point `tunnel.yml` at
-`api-2`, `docker compose restart cloudflared`, update `api-1`, switch back, update `api-2`.
+and new containers can run side by side. `api-lb` (Caddy, `infra/prod/Caddyfile`) sends traffic only to
+a container whose `/health/ready` answers, so update one at a time:
+`docker compose -f docker-compose.prod.yml up -d --no-deps api-1`, wait until `docker compose ps` shows it healthy, then the same
+for `api-2`. Check: `docker compose -f docker-compose.prod.yml logs --tail=50 api-lb` shows no "no upstreams available".
+After changing the Caddyfile: `docker compose -f docker-compose.prod.yml restart api-lb`.
 
 ## Roll back
 

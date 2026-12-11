@@ -6,10 +6,9 @@ originRequest:
   connectTimeout: 10s
   keepAliveTimeout: 120s # Socket.IO websockets
 ingress:
-  # Cloudflare Load Balancing is a paid add-on; for the pilot, api-1 serves and api-2 is a hot
-  # spare you switch to in this file if api-1 is down (runbook: deploy.md "Zero-downtime").
+  # api-lb (Caddy, see Caddyfile) balances over api-1 and api-2 and skips one that is down.
   - hostname: api.qareebgo.example
-    service: http://api-1:4000
+    service: http://api-lb:4000
   - hostname: admin.qareebgo.example
     service: http://admin:3100
   - hostname: qareebgo.example
