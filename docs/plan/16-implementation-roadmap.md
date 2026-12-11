@@ -99,7 +99,7 @@ Legend: **Docs** = what to read first. **AC** = acceptance criteria.
 - [ ] **6.3 Infrastructure as code & staging/prod** (14 §3, §7), backups, alerts, runbooks (`docs/runbooks/`). _(Built: images + Trivy + GHCR in CI, `infra/prod` compose + tunnel + encrypted off-site backup, 5 runbooks — D-078. Waiting on: the owner's accounts in `docs/runbooks/launch-checklist.md`, then a staging server and alerts.)_
 - [ ] **6.4 Play Store readiness** — signing; replace the old demo in `apps/web` with the Play-required pages only (privacy, terms, delete account, support, Get-it-on-Google-Play) and delete the demo code; Data safety form, location disclosure, store listing in Urdu & English, internal → closed testing. _(Built: web pages, in-app deletion, disclosure, `docs/play/`. Waiting on: Play Console account, signing, real business details in `apps/web/lib/site.ts`, testing tracks.)_
 - [x] **6.1a Sign-in without SMS (D-089)** — phone + password, recovery codes, staff reset codes after an identity check, account bans, push-only notifications, password-hardening, one-type-per-account trigger, future phone-verification seam (`docs/FUTURE_PHONE_VERIFICATION.md`). Replaces the SMS parts of 1.4 and 3.5.
-- [ ] **6.5 Pilot** — 2-week field test (15 §3), fix list, then staged production rollout.
+- [ ] **6.5 Pilot** — 2-week field test (15 §3), fix list, then staged production rollout. _(Prepared: `docs/runbooks/pilot.md` — recruiting, usability scripts in Urdu & English, daily queries, fix list, exit criteria. Waiting on: 6.3/6.4 accounts and closed testing.)_
 
 ## M7 — Release 2 (after launch)
 
