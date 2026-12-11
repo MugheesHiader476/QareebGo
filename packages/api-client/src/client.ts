@@ -388,9 +388,11 @@ export function createApiClient(options: ApiClientOptions) {
 				request('PATCH', '/me', { body: updateMeBody.parse(body), response: meResponse }),
 			updateDevice: (body: UpdateDeviceBody): Promise<void> =>
 				request('PUT', '/me/device', { body: updateDeviceBody.parse(body) }),
-			/** Play-required in-app account deletion (the user typed DELETE). */
-			deleteAccount: (): Promise<void> =>
-				request('POST', '/me/delete', { body: deleteAccountBody.parse({ confirm: 'DELETE' }) }),
+			/** Play-required in-app account deletion (the user typed DELETE and their password — R-01). */
+			deleteAccount: (password: string): Promise<void> =>
+				request('POST', '/me/delete', {
+					body: deleteAccountBody.parse({ confirm: 'DELETE', password }),
+				}),
 		},
 
 		geo: {

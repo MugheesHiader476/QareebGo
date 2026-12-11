@@ -8,7 +8,7 @@ import { CategoryIndexService } from '../src/catalog/category-index.service.js';
 import { MoneyService } from '../src/money/money.service.js';
 import { SettingsService } from '../src/settings/settings.service.js';
 import { createTestApp, type TestApp } from './helpers/app.js';
-import { loginAs } from './helpers/cross-tenant.js';
+import { loginAs, TEST_PASSWORD } from './helpers/cross-tenant.js';
 import { resetDatabase } from './helpers/db.js';
 import { setupMarket } from './helpers/market.js';
 
@@ -28,7 +28,10 @@ describe('account deletion', () => {
 	});
 
 	const remove = (auth: Record<string, string>) =>
-		request(t.http).post('/v1/me/delete').set(auth).send({ confirm: 'DELETE' });
+		request(t.http)
+			.post('/v1/me/delete')
+			.set(auth)
+			.send({ confirm: 'DELETE', password: TEST_PASSWORD });
 
 	async function deliveredOrder() {
 		const oil = await m.product('cooking-oil');
@@ -54,11 +57,35 @@ describe('account deletion', () => {
 		await request(t.http)
 			.post('/v1/me/delete')
 			.set(m.buyer.auth)
-			.send({ confirm: 'yes' })
+			.send({ confirm: 'yes', password: TEST_PASSWORD })
 			.expect(400);
 		await deliveredOrder(); // PLACED = still running
 		const r = await remove(m.buyer.auth).expect(409);
 		expect(r.body.error.code).toBe('ACCOUNT_HAS_ACTIVE_ORDERS');
+	});
+
+	it('needs the password (R-01): a wrong or missing password deletes nothing; guesses are limited', async () => {
+		for (const body of [
+			{ confirm: 'DELETE' },
+			{ confirm: 'DELETE', password: 'not-the-password' },
+		]) {
+			const r = await request(t.http)
+				.post('/v1/me/delete')
+				.set(m.buyer.auth)
+				.send(body)
+				.expect(401);
+			expect(r.body.error.code).toBe('INVALID_CREDENTIALS');
+		}
+		const user = await t.prisma.user.findUniqueOrThrow({ where: { id: m.buyer.userId } });
+		expect(user.status).not.toBe('DELETED');
+		// 5 tries per 15 minutes: the 6th is refused even with the right password.
+		for (let i = 0; i < 3; i++)
+			await request(t.http)
+				.post('/v1/me/delete')
+				.set(m.buyer.auth)
+				.send({ confirm: 'DELETE', password: 'wrong' })
+				.expect(401);
+		await remove(m.buyer.auth).expect(429);
 	});
 
 	it('anonymises the buyer, ends every login, keeps the order; the phone can sign up again', async () => {

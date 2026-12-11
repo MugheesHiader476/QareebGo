@@ -342,6 +342,8 @@ export const ur: Dictionary = {
 			'آپ کا نام، فون نمبر اور پتے ہٹا دیے جائیں گے۔ آپ کی دکان بند اور رائیڈر اکاؤنٹ روک دیا جائے گا۔ آرڈرز کا ریکارڈ آپ کے نام کے بغیر رہے گا۔ یہ واپس نہیں ہو سکتا۔',
 		deleteType: 'تصدیق کے لیے DELETE لکھیں',
 		deleteConfirm: 'ہمیشہ کے لیے ختم کریں',
+		deletePassword: 'آپ کا پاس ورڈ',
+		deleteWrongPassword: 'آپ کا پاس ورڈ غلط ہے۔',
 		version: 'ورژن {{version}}',
 	},
 	shopOnboarding: {

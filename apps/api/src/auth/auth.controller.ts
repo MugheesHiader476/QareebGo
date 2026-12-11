@@ -221,11 +221,12 @@ export class MeController {
 		summary: 'Delete my account (personal data removed; order records kept anonymously)',
 		body: deleteAccountBody,
 		errors: {
+			401: 'INVALID_CREDENTIALS (password wrong or missing)',
 			409: 'ACCOUNT_HAS_ACTIVE_ORDERS / SHOP_HAS_ACTIVE_ORDERS / SHOP_OWES_QAREEBGO / RIDER_ON_JOB / RIDER_HOLDS_CASH',
 		},
 	})
-	async remove(@CurrentUser() user: AuthUser, @ZBody(deleteAccountBody) _body: DeleteAccountBody) {
-		await this.deletion.delete(user.id);
+	async remove(@CurrentUser() user: AuthUser, @ZBody(deleteAccountBody) body: DeleteAccountBody) {
+		await this.deletion.delete(user.id, body.password);
 	}
 
 	@Get()

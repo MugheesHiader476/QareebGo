@@ -17,6 +17,7 @@ import { api, APP_VERSION, clearLocalData } from '@/api';
 /** Public pages (privacy, terms, support) — EXPO_PUBLIC_WEB_URL, e.g. https://qareebgo.pk. */
 const WEB_URL = (process.env.EXPO_PUBLIC_WEB_URL ?? '').replace(/\/$/, '');
 import { errorMessage, useLang } from '@/i18n';
+import { PasswordField } from '@/onboarding/password-field';
 import { useSession, type Mode } from '@/state/session';
 import { type PermissionKind, usePermissions } from './permissions';
 import { colors, radius, space, touch, typeStyle } from '@/theme';
@@ -185,6 +186,7 @@ export function AccountScreen({ mode, onBack }: { mode: Mode; onBack?: () => voi
 	const queryClient = useQueryClient();
 	const [sheet, setSheet] = useState<'delete' | 'lang' | null>(null);
 	const [typed, setTyped] = useState('');
+	const [deletePassword, setDeletePassword] = useState('');
 	const [deleteError, setDeleteError] = useState<string | null>(null);
 	const [busy, setBusy] = useState(false);
 	const permissions = usePermissions(NEEDS[mode]);
@@ -213,12 +215,15 @@ export function AccountScreen({ mode, onBack }: { mode: Mode; onBack?: () => voi
 		setBusy(true);
 		setDeleteError(null);
 		try {
-			await api.me.deleteAccount();
+			await api.me.deleteAccount(deletePassword);
 			await clearLocalData();
 			await signedOut();
 			router.replace('/');
 		} catch (e) {
-			setDeleteError(errorMessage(t, e));
+			const code = (e as { code?: string } | null)?.code;
+			setDeleteError(
+				code === 'INVALID_CREDENTIALS' ? t('account.deleteWrongPassword') : errorMessage(t, e),
+			);
 		} finally {
 			setBusy(false);
 		}
@@ -394,6 +399,7 @@ export function AccountScreen({ mode, onBack }: { mode: Mode; onBack?: () => voi
 					last
 					onPress={() => {
 						setTyped('');
+						setDeletePassword('');
 						setDeleteError(null);
 						setSheet('delete');
 					}}
@@ -444,12 +450,18 @@ export function AccountScreen({ mode, onBack }: { mode: Mode; onBack?: () => voi
 					onChangeText={setTyped}
 					autoCapitalize="characters"
 				/>
+				<PasswordField
+					testID="delete-password"
+					label={t('account.deletePassword')}
+					value={deletePassword}
+					onChangeText={setDeletePassword}
+				/>
 				{deleteError ? <Notice tone="problem">{deleteError}</Notice> : null}
 				<Button
 					kind="danger"
 					icon="trash"
 					title={t('account.deleteConfirm')}
-					disabled={typed.trim().toUpperCase() !== 'DELETE'}
+					disabled={typed.trim().toUpperCase() !== 'DELETE' || deletePassword.length === 0}
 					loading={busy}
 					onPress={() => void deleteAccount()}
 				/>

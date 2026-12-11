@@ -336,6 +336,8 @@ export const en = {
 			'Your name, phone number and addresses are removed. Your shop is closed and rider account stopped. Order records stay without your name. This cannot be undone.',
 		deleteType: 'Type DELETE to confirm',
 		deleteConfirm: 'Delete for ever',
+		deletePassword: 'Your password',
+		deleteWrongPassword: 'Your password is wrong.',
 		version: 'Version {{version}}',
 	},
 	shopOnboarding: {

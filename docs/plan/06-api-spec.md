@@ -23,20 +23,20 @@ Base URL: `https://api.<domain>/v1`. JSON, UTF-8. OpenAPI is generated from code
 
 ### Auth (`@Public` except where noted)
 
-| Method | Path                                    | Notes                                                                                                                                                     |
-| ------ | --------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| POST   | `/auth/register`                        | `{phone, password, accountType, device}` → tokens + one-time `recoveryCode` (D-089)                                                                       |
-| POST   | `/auth/login`                           | `{phone, password, accountType?, device}` → tokens; 401 `INVALID_CREDENTIALS`, 409 `ACCOUNT_TYPE_MISMATCH` (after the right password), 429 `LOGIN_LOCKED` |
-| POST   | `/auth/password/reset`                  | `{phone, code, newPassword, device}` — recovery code or staff reset code → tokens + new `recoveryCode`                                                    |
-| POST   | `/auth/password`                        | `{currentPassword?, newPassword}` (signed in; first password needs none)                                                                                  |
-| POST   | `/auth/recovery-code`                   | `{password}` → new `recoveryCode`                                                                                                                         |
-| POST   | `/auth/otp/request`, `/auth/otp/verify` | removed (D-089): always 426 `UPGRADE_REQUIRED` for old app builds                                                                                         |
-| POST   | `/auth/refresh`                         | `{refreshToken}` → rotated pair                                                                                                                           |
-| POST   | `/auth/logout`                          | auth; revokes current session                                                                                                                             |
-| GET    | `/me`                                   | profile, roles, capabilities, shop/rider summary                                                                                                          |
-| PATCH  | `/me`                                   | name, preferred_lang                                                                                                                                      |
-| PUT    | `/me/device`                            | update FCM token / app version                                                                                                                            |
-| DELETE | `/me`                                   | account deletion request (blocks if open orders / unpaid balance; otherwise anonymise)                                                                    |
+| Method | Path                                    | Notes                                                                                                                                                                     |
+| ------ | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| POST   | `/auth/register`                        | `{phone, password, accountType, device}` → tokens + one-time `recoveryCode` (D-089)                                                                                       |
+| POST   | `/auth/login`                           | `{phone, password, accountType?, device}` → tokens; 401 `INVALID_CREDENTIALS`, 409 `ACCOUNT_TYPE_MISMATCH` (after the right password), 429 `LOGIN_LOCKED`                 |
+| POST   | `/auth/password/reset`                  | `{phone, code, newPassword, device}` — recovery code or staff reset code → tokens + new `recoveryCode`                                                                    |
+| POST   | `/auth/password`                        | `{currentPassword?, newPassword}` (signed in; first password needs none)                                                                                                  |
+| POST   | `/auth/recovery-code`                   | `{password}` → new `recoveryCode`                                                                                                                                         |
+| POST   | `/auth/otp/request`, `/auth/otp/verify` | removed (D-089): always 426 `UPGRADE_REQUIRED` for old app builds                                                                                                         |
+| POST   | `/auth/refresh`                         | `{refreshToken}` → rotated pair                                                                                                                                           |
+| POST   | `/auth/logout`                          | auth; revokes current session                                                                                                                                             |
+| GET    | `/me`                                   | profile, roles, capabilities, shop/rider summary                                                                                                                          |
+| PATCH  | `/me`                                   | name, preferred_lang                                                                                                                                                      |
+| PUT    | `/me/device`                            | update FCM token / app version                                                                                                                                            |
+| POST   | `/me/delete`                            | account deletion: body `{ confirm: 'DELETE', password }` (password required — R-01, D-093; 5 tries / 15 min); blocks if open orders / unpaid balance; otherwise anonymise |
 
 ### Geo & addresses
 

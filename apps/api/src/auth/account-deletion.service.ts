@@ -1,6 +1,8 @@
 /**
  * "Delete my account" (task 6.4 — Google Play requires in-app deletion; docs/plan/04 §6, 13 §2):
  *
+ *  - The password is checked first (audit R-01, 5 tries / 15 min): a stolen or unlocked phone alone
+ *    cannot wipe the account. Only SMS-era accounts that never had a password may skip it.
  *  - Refused while something is still running: the buyer's active orders; the shop's open orders or
  *    an unpaid QareebGo bill; the rider's current job or cash still to give back to a shop.
  *  - Otherwise, in ONE transaction: personal data is anonymised at once (name, phone number,
@@ -14,7 +16,9 @@
 import { Injectable } from '@nestjs/common';
 import { LEDGER_ACCOUNTS } from '@qareebgo/shared';
 import { AppError } from '../common/app-error.js';
+import { RateLimitService } from '../common/rate-limit.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { PasswordService } from './password.service.js';
 import { SessionService } from './session.service.js';
 
 const ACTIVE_ORDER = [
@@ -39,14 +43,20 @@ export class AccountDeletionService {
 	constructor(
 		private readonly prisma: PrismaService,
 		private readonly sessions: SessionService,
+		private readonly passwords: PasswordService,
+		private readonly rateLimit: RateLimitService,
 	) {}
 
-	async delete(userId: string): Promise<void> {
+	async delete(userId: string, password: string | undefined): Promise<void> {
+		// A stolen session must not be able to guess the password (same limit as password change).
+		await this.rateLimit.consume(`delete:user:${userId}`, 5, 900);
 		const user = await this.prisma.user.findUnique({
 			where: { id: userId },
 			include: { shop: true, riderProfile: true },
 		});
 		if (!user || user.status === 'DELETED') throw AppError.unauthorized();
+		if (user.passwordHash && !(await this.passwords.verify(user.passwordHash, password ?? '')))
+			throw AppError.unauthorized('INVALID_CREDENTIALS', 'Your password is wrong.');
 
 		const activeAsBuyer = await this.prisma.order.count({
 			where: { buyerUserId: userId, status: { in: [...ACTIVE_ORDER] } },

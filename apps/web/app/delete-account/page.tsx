@@ -15,7 +15,7 @@ export default function DeleteAccount() {
 					<ol className="list-decimal ps-5">
 						<li>Open QareebGo and go to Account.</li>
 						<li>Tap &quot;Delete my account&quot;.</li>
-						<li>Type DELETE and confirm.</li>
+						<li>Type DELETE, enter your password and confirm.</li>
 					</ol>
 					<p>
 						Deletion is refused until running orders are finished, a shop&apos;s QareebGo bill is
@@ -48,7 +48,7 @@ export default function DeleteAccount() {
 					<ol className="list-decimal ps-5">
 						<li>قریب گو کھولیں اور اکاؤنٹ پر جائیں۔</li>
 						<li>&quot;میرا اکاؤنٹ ختم کریں&quot; دبائیں۔</li>
-						<li>DELETE لکھ کر تصدیق کریں۔</li>
+						<li>DELETE لکھیں، اپنا پاس ورڈ ڈالیں اور تصدیق کریں۔</li>
 					</ol>
 					<p>
 						جاری آرڈر مکمل ہونے، دکان کا بل ادا ہونے اور رائیڈر کے پاس کوئی کام یا دکان کی رقم نہ

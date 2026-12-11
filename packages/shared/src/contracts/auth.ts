@@ -188,6 +188,15 @@ export const AuthErrorCode = z.enum([
 ]);
 export type AuthErrorCode = z.infer<typeof AuthErrorCode>;
 
-/** "Delete my account": the user types DELETE to confirm (Play policy: in-app deletion). */
-export const deleteAccountBody = z.object({ confirm: z.literal('DELETE') }).strict();
+/**
+ * "Delete my account": the user types DELETE and their password (Play policy: in-app deletion;
+ * audit R-01 — an unlocked phone alone must not be able to wipe the account). The password is
+ * required whenever the account has one; only SMS-era accounts without a password may omit it.
+ */
+export const deleteAccountBody = z
+	.object({
+		confirm: z.literal('DELETE'),
+		password: z.string().min(1).max(128).optional(),
+	})
+	.strict();
 export type DeleteAccountBody = z.input<typeof deleteAccountBody>;
