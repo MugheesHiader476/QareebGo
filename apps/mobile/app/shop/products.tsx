@@ -4,11 +4,11 @@
  */
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { formatPKR, type ProductView, toPaisa, LOW_STOCK_AT } from '@qareebgo/shared';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Switch, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, Switch, TextInput, View } from 'react-native';
 import { api } from '@/api';
 import { EmptyState } from '@/components/market';
 import {
@@ -26,6 +26,8 @@ import {
 } from '@/components/ui';
 import { errorMessage, useLang } from '@/i18n';
 import { PRODUCTS_QUERY } from '@/shop/queries';
+import { useStockQueue } from '@/shop/stock-queue';
+import { sendStockChanges } from '@/shop/stock-sync';
 import { colors, radius, space, typeStyle } from '@/theme';
 
 const FILTERS = ['all', 'ACTIVE', 'PENDING_REVIEW', 'HIDDEN', 'REJECTED'] as const;
@@ -33,7 +35,6 @@ type Filter = (typeof FILTERS)[number];
 
 export default function ProductsScreen() {
 	const { t, lang, rtl } = useLang();
-	const queryClient = useQueryClient();
 	const [filter, setFilter] = useState<Filter>('all');
 	const [q, setQ] = useState('');
 	const [editing, setEditing] = useState<ProductView | null>(null);
@@ -47,10 +48,16 @@ export default function ProductsScreen() {
 			}),
 	});
 
-	const stock = useMutation({
-		mutationFn: (item: { id: string; inStock: boolean }) => api.products.setStock([item]),
-		onSettled: () => queryClient.invalidateQueries({ queryKey: PRODUCTS_QUERY }),
-	});
+	// Stock switches go through the phone's queue first, so they work with a weak signal (D-106).
+	const queued = useStockQueue((st) => st.pending);
+	const offline = useStockQueue((st) => st.offline);
+	const refused = useStockQueue((st) => st.refused);
+	const waiting = Object.keys(queued).length;
+	const setStock = (id: string, inStock: boolean) => {
+		useStockQueue.getState().clearRefused();
+		useStockQueue.getState().set(id, inStock);
+		void sendStockChanges();
+	};
 	const addProduct = () => router.push('/shop-product/add');
 
 	return (
@@ -101,7 +108,10 @@ export default function ProductsScreen() {
 					/>
 				</>
 			) : null}
-			{stock.isError ? <Notice tone="problem">{errorMessage(t, stock.error)}</Notice> : null}
+			{waiting > 0 && offline ? (
+				<Notice tone="info">{t('products.waitingToSend', { count: waiting })}</Notice>
+			) : null}
+			{refused ? <Notice tone="problem">{errorMessage(t, refused)}</Notice> : null}
 			{list.data && list.data.items.length === 0 ? (
 				q.trim() || filter !== 'all' ? (
 					<EmptyState
@@ -116,7 +126,7 @@ export default function ProductsScreen() {
 				<View style={styles.list}>
 					{list.data.items.map((p, i) => {
 						const name = lang === 'ur' && p.nameUr ? p.nameUr : p.name;
-						const pending = stock.isPending && stock.variables?.id === p.id;
+						const inStock = queued[p.id] ?? p.inStock;
 						return (
 							<View key={p.id} style={[styles.row, i > 0 && styles.rowLine]}>
 								{/* Tap the photo, name or price to edit; the stock switch is its own target. */}
@@ -161,25 +171,26 @@ export default function ProductsScreen() {
 									</View>
 								</Pressable>
 								<View style={styles.stock}>
-									{pending ? (
-										<ActivityIndicator color={colors.brand[600]} style={styles.switchSpace} />
-									) : (
-										<Switch
-											accessibilityLabel={t('products.stockFor', { name })}
-											value={p.inStock}
-											disabled={p.stockMode === 'TRACKED' || stock.isPending}
-											trackColor={{ true: colors.brand[600], false: colors.surface.control }}
-											thumbColor={colors.surface.DEFAULT}
-											onValueChange={(inStock) => stock.mutate({ id: p.id, inStock })}
-										/>
-									)}
+									<Switch
+										accessibilityLabel={t('products.stockFor', { name })}
+										value={inStock}
+										disabled={p.stockMode === 'TRACKED'}
+										trackColor={{ true: colors.brand[600], false: colors.surface.control }}
+										thumbColor={colors.surface.DEFAULT}
+										onValueChange={(value) => setStock(p.id, value)}
+									/>
 									<AppText
 										variant="small"
 										weight="semibold"
-										color={p.inStock ? colors.status.done.fg : colors.ink.muted}
+										color={inStock ? colors.status.done.fg : colors.ink.muted}
 										center>
-										{p.inStock ? t('products.inStock') : t('products.outOfStock')}
+										{inStock ? t('products.inStock') : t('products.outOfStock')}
 									</AppText>
+									{p.id in queued ? (
+										<AppText variant="small" color={colors.ink.muted} center>
+											{t('products.notSentYet')}
+										</AppText>
+									) : null}
 								</View>
 							</View>
 						);
@@ -332,5 +343,4 @@ const styles = StyleSheet.create({
 		paddingEnd: space[3],
 		paddingStart: space[1],
 	},
-	switchSpace: { height: 32 },
 });

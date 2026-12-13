@@ -489,6 +489,11 @@ export const en = {
 		live: 'Live',
 		outOfStock: 'Out of stock',
 		lowLeft: 'Only {{count}} left — restock soon',
+		waitingToSend:
+			'{{count}} stock changes waiting to send. They go by themselves when you have signal.',
+		waitingToSend_one:
+			'{{count}} stock change waiting to send. It goes by itself when you have signal.',
+		notSentYet: 'Not sent yet',
 		empty: 'No products yet. Add your first one — it takes under a minute.',
 		waiting: 'Waiting for approval by our team',
 		rejected: 'Not approved: {{note}}',

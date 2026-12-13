@@ -12,6 +12,7 @@ import { Button, Notice, Screen } from '@/components/ui';
 import { errorMessage, useLang } from '@/i18n';
 import { useRingForWaitingOrders } from '@/shop/new-orders';
 import { SHOP_QUERY } from '@/shop/queries';
+import { useStockSync } from '@/shop/stock-sync';
 import { colors } from '@/theme';
 
 export default function ShopLayout() {
@@ -39,6 +40,7 @@ export default function ShopLayout() {
 
 function ActiveShopTabs() {
 	useRingForWaitingOrders();
+	useStockSync();
 	useBatteryGuideOnce('shop', true);
 	return (
 		<ModeTabs

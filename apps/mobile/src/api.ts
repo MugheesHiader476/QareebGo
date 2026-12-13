@@ -6,6 +6,7 @@ import { QueryClient } from '@tanstack/react-query';
 import Constants from 'expo-constants';
 import * as Location from 'expo-location';
 import { RIDER_LOCATION_TASK } from '@/rider/task-name';
+import { useStockQueue } from '@/shop/stock-queue';
 import { useBasket } from '@/state/basket';
 import { useRing } from '@/state/ring';
 import { tokenStore, useSession } from '@/state/session';
@@ -47,6 +48,8 @@ export const queryPersister = createAsyncStoragePersister({
 export async function clearLocalData() {
 	queryClient.clear();
 	useBasket.getState().clear();
+	// Unsent stock switches belong to the shop that was signed in (D-106).
+	useStockQueue.setState({ pending: {}, offline: false, refused: null });
 	useRing.getState().stop();
 	// A logged-out phone must stop sharing the rider's location.
 	const sharing = await Location.hasStartedLocationUpdatesAsync(RIDER_LOCATION_TASK).catch(
