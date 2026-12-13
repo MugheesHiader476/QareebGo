@@ -6,7 +6,7 @@ import { BILL_PAY_METHODS, formatPKR } from '@qareebgo/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Share, StyleSheet, View } from 'react-native';
 import { api } from '@/api';
 import { MoneyRow } from '@/components/market';
 import {
@@ -23,6 +23,7 @@ import {
 import { errorMessage, useLang } from '@/i18n';
 import { colors, space } from '@/theme';
 import { PhotoError, takePhoto, uploadPhoto } from '@/upload';
+import { statementText } from '@/shop/statement';
 import { MONEY_KEY } from '../shop/earnings';
 
 type Method = (typeof BILL_PAY_METHODS)[number];
@@ -119,11 +120,30 @@ export default function BillScreen() {
 					<Card style={styles.gap}>
 						{bill.data?.lines.map((l, i) => (
 							<View key={`${l.at}-${i}`} style={styles.row}>
-								<AppText style={styles.flex}>{l.orderNo ?? l.memo ?? l.kind}</AppText>
+								<View style={styles.flex}>
+									<AppText>
+										{l.orderNo
+											? t('statement.orderLineNoSale', { orderNo: l.orderNo })
+											: t(`statement.kinds.${l.kind}`, { defaultValue: l.memo ?? l.kind })}
+									</AppText>
+									{l.orderItemsPaisa !== null ? (
+										<AppText variant="small" color={colors.ink.muted}>
+											{t('statement.saleOf', { sale: formatPKR(l.orderItemsPaisa) })}
+										</AppText>
+									) : null}
+								</View>
 								<AppText>{formatPKR(l.amountPaisa)}</AppText>
 							</View>
 						))}
 					</Card>
+					{bill.data ? (
+						<Button
+							kind="secondary"
+							icon="share-social"
+							title={t('statement.share')}
+							onPress={() => void Share.share({ message: statementText(t, bill.data) })}
+						/>
+					) : null}
 				</>
 			) : null}
 

@@ -237,6 +237,12 @@ describe('money (M5)', () => {
 			expect(statement.body.lines).toEqual([
 				expect.objectContaining({ orderNo: o.orderNo, amountPaisa: owed }),
 			]);
+			// The sale the commission was taken on (5 % of the goods): the shop can see what it pays for.
+			const sale = await t.prisma.order.findUniqueOrThrow({ where: { id: o.id } });
+			expect(statement.body.lines[0].orderItemsPaisa).toBe(Number(sale.itemsSubtotalPaisa));
+			// Another shop owner cannot read this bill.
+			const stranger = await loginAs(t, '03001119999', 'SHOP_OWNER');
+			await request(t.http).get(`/v1/shop/bills/${bill.id}`).set(stranger.auth).expect(404);
 
 			await request(t.http)
 				.post(`/v1/shop/bills/${bill.id}/pay`)

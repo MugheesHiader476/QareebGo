@@ -364,14 +364,30 @@ export class MoneyService implements OnModuleInit {
 		return { shop, bill };
 	}
 
-	statementLines(entries: Awaited<ReturnType<MoneyService['shopEntries']>>): StatementLine[] {
-		return entries.map((e) => ({
-			at: e.createdAt.toISOString(),
-			kind: e.transaction.kind,
-			orderNo: e.transaction.referenceType === 'order' ? e.transaction.memo : null,
-			memo: e.transaction.referenceType === 'order' ? null : e.transaction.memo,
-			amountPaisa: (e.direction === 'DEBIT' ? 1 : -1) * Number(e.amountPaisa),
-		}));
+	async statementLines(
+		entries: Awaited<ReturnType<MoneyService['shopEntries']>>,
+	): Promise<StatementLine[]> {
+		const orderIds = entries
+			.filter((e) => e.transaction.referenceType === 'order' && e.transaction.referenceId)
+			.map((e) => e.transaction.referenceId as string);
+		const orders = orderIds.length
+			? await this.prisma.order.findMany({
+					where: { id: { in: orderIds } },
+					select: { id: true, itemsSubtotalPaisa: true },
+				})
+			: [];
+		const itemsOf = new Map(orders.map((o) => [o.id, Number(o.itemsSubtotalPaisa)]));
+		return entries.map((e) => {
+			const isOrder = e.transaction.referenceType === 'order';
+			return {
+				at: e.createdAt.toISOString(),
+				kind: e.transaction.kind,
+				orderNo: isOrder ? e.transaction.memo : null,
+				memo: isOrder ? null : e.transaction.memo,
+				amountPaisa: (e.direction === 'DEBIT' ? 1 : -1) * Number(e.amountPaisa),
+				orderItemsPaisa: isOrder ? (itemsOf.get(e.transaction.referenceId ?? '') ?? null) : null,
+			};
+		});
 	}
 
 	async billStatement(user: AuthUser, billId: string): Promise<BillStatementView> {
@@ -385,7 +401,7 @@ export class MoneyService implements OnModuleInit {
 		const entries = (await this.shopEntries(shopId, start, end)).filter(
 			(e) => e.transaction.kind !== 'SHOP_PAYMENT',
 		);
-		return { bill: this.billView(bill), lines: this.statementLines(entries) };
+		return { bill: this.billView(bill), lines: await this.statementLines(entries) };
 	}
 
 	/** The shop sent the money: reference (and screenshot) for staff to check. */

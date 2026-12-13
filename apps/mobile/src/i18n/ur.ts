@@ -1185,6 +1185,22 @@ export const ur: Dictionary = {
 		complaints: 'شکایات',
 		noComplaints: 'کوئی شکایت نہیں۔ شاباش!',
 	},
+	statement: {
+		title: 'QareebGo ہفتہ وار بل {{from}} – {{to}}',
+		orders: 'یہ بل کس چیز کا ہے:',
+		orderLine: 'آرڈر {{orderNo}} (فروخت {{sale}})',
+		orderLineNoSale: 'آرڈر {{orderNo}}',
+		saleOf: 'فروخت {{sale}}',
+		none: 'اس ہفتے کوئی آرڈر نہیں۔',
+		status: 'حالت',
+		share: 'حساب شیئر کریں',
+		kinds: {
+			ADJUSTMENT: 'QareebGo کی طرف سے رعایت',
+			REFUND: 'رقم واپسی',
+			SHOP_DELIVERY_COMMISSION: 'ڈیلیوری حصہ',
+			ORDER_DELIVERED: 'آرڈر کمیشن',
+		},
+	},
 	afterSales: {
 		rateTitle: 'آپ کا آرڈر کیسا رہا؟',
 		rate: 'آرڈر کی ریٹنگ دیں',

@@ -1188,6 +1188,22 @@ export const en = {
 		complaints: 'Complaints',
 		noComplaints: 'No complaints. Well done!',
 	},
+	statement: {
+		title: 'QareebGo weekly bill {{from}} – {{to}}',
+		orders: 'What this bill is for:',
+		orderLine: 'Order {{orderNo}} (sale {{sale}})',
+		orderLineNoSale: 'Order {{orderNo}}',
+		saleOf: 'Sale {{sale}}',
+		none: 'No orders this week.',
+		status: 'Status',
+		share: 'Share statement',
+		kinds: {
+			ADJUSTMENT: 'Credit from QareebGo',
+			REFUND: 'Refund',
+			SHOP_DELIVERY_COMMISSION: 'Delivery share',
+			ORDER_DELIVERED: 'Order commission',
+		},
+	},
 	afterSales: {
 		rateTitle: 'How was your order?',
 		rate: 'Rate this order',

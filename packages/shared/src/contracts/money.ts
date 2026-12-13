@@ -22,6 +22,8 @@ export const statementLine = z.object({
 	memo: z.string().nullable(),
 	/** + = the shop owes more (a charge), − = paid or credited. */
 	amountPaisa: paisa,
+	/** For an order line: the value of the goods sold (what the commission was taken on). */
+	orderItemsPaisa: paisa.nullable().default(null),
 });
 export type StatementLine = z.infer<typeof statementLine>;
 
