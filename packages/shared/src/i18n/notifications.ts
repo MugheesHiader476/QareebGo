@@ -69,16 +69,16 @@ export const NOTIFICATION_TEMPLATES = {
 	},
 	orderRejectedBuyer: {
 		title: { ur: 'آرڈر قبول نہیں ہوا', en: 'Order not accepted' },
-		// {{whyUr}} / {{whyEn}}: the reason sentence from ORDER_END_TEXTS (D-101).
-		body: { ur: '{{orderNo}}: {{whyUr}}', en: '{{orderNo}}: {{whyEn}}' },
+		// {{why}}: the reason sentence from ORDER_END_TEXTS, in the reader's language (D-101).
+		body: { ur: 'آرڈر {{orderNo}}: {{why}}', en: 'Order {{orderNo}}: {{why}}' },
 	},
 	orderCancelledBuyer: {
 		title: { ur: 'آرڈر {{orderNo}} منسوخ', en: 'Order {{orderNo}} cancelled' },
-		body: { ur: '{{whyUr}}', en: '{{whyEn}}' },
+		body: { ur: 'وجہ: {{why}}', en: 'Why: {{why}}' },
 	},
 	orderDeliveryFailedBuyer: {
 		title: { ur: 'آرڈر {{orderNo}} ڈیلیور نہیں ہوا', en: 'Order {{orderNo}} not delivered' },
-		body: { ur: '{{whyUr}}', en: '{{whyEn}}' },
+		body: { ur: 'وجہ: {{why}}', en: 'Why: {{why}}' },
 	},
 	orderTimeoutBuyer: {
 		title: { ur: 'دکان نے جواب نہیں دیا', en: 'The shop did not answer' },
@@ -286,11 +286,17 @@ export const NOTIFICATION_TEMPLATES = {
 
 export type NotificationKey = keyof typeof NOTIFICATION_TEMPLATES;
 
+/** A value is the same in both languages (a number, a name) or given in both (a reason sentence). */
+export type NotificationValues = Record<string, string | number | LocalizedText>;
+
 export function renderNotification(
 	key: NotificationKey,
 	lang: Lang,
-	values: Record<string, string | number>,
+	values: NotificationValues,
 ): { title: string; body: string } {
 	const t: NotificationTemplate = NOTIFICATION_TEMPLATES[key];
-	return { title: interpolate(t.title[lang], values), body: interpolate(t.body[lang], values) };
+	const flat = Object.fromEntries(
+		Object.entries(values).map(([k, v]) => [k, typeof v === 'object' ? v[lang] : v]),
+	);
+	return { title: interpolate(t.title[lang], flat), body: interpolate(t.body[lang], flat) };
 }

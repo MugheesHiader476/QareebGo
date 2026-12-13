@@ -9,7 +9,12 @@
  *  - No phone numbers, codes or tokens in logs.
  */
 import { Injectable, Logger, type OnModuleInit } from '@nestjs/common';
-import { type NotificationKey, TEST_RING_LIMIT, renderNotification } from '@qareebgo/shared';
+import {
+	type NotificationKey,
+	type NotificationValues,
+	TEST_RING_LIMIT,
+	renderNotification,
+} from '@qareebgo/shared';
 import { v7 as uuidv7 } from 'uuid';
 import type { AuthUser } from '../auth/auth-context.js';
 import { AppError } from '../common/app-error.js';
@@ -53,7 +58,7 @@ export class NotificationsService implements OnModuleInit {
 	async notify(
 		userId: string,
 		key: NotificationKey,
-		values: Record<string, string | number>,
+		values: NotificationValues,
 		opts: NotifyOptions,
 	): Promise<string | null> {
 		const user = await this.prisma.user.findUnique({

@@ -28,4 +28,14 @@ describe('notification templates', () => {
 				.title,
 		).toBe('نیا آرڈر! QG-1');
 	});
+
+	it('a reason given in both languages is read in the reader’s language (D-101)', () => {
+		const why = { en: 'The shop could not accept.', ur: 'دکان آرڈر قبول نہیں کر سکی۔' };
+		expect(renderNotification('orderRejectedBuyer', 'en', { orderNo: 'QG-1', why }).body).toBe(
+			'Order QG-1: The shop could not accept.',
+		);
+		expect(renderNotification('orderRejectedBuyer', 'ur', { orderNo: 'QG-1', why }).body).toBe(
+			'آرڈر QG-1: دکان آرڈر قبول نہیں کر سکی۔',
+		);
+	});
 });

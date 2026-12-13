@@ -27,6 +27,9 @@ which tells you which plan docs to read for the task and the rules to follow.
   build for expo-intent-launcher), admin "Pilot numbers" page on an hourly `kpi_daily` rollup (D-097), shop holiday mode
   (D-098), auto-accept for proven shops with nightly and staff switch-off (D-095). Also: better-rated shops first in lists and search (D-099);
   money trail for staff — Finance → Transactions and a Money card on each order (D-100).
+  **M6B pilot polish (doc 18 Phase B items, not yet pushed):** why-an-order-ended texts (D-101), Shop again on Home
+  (D-102), shareable shop statement (D-103), buyer filters (D-104), low-stock alerts (D-105), offline stock-switch
+  queue (D-106), Save data mode (D-107).
   Hosting = one VPS + Docker Compose behind a Cloudflare Tunnel (D-078). **No SMS (D-089): sign-in is phone + password**
   with a one-time recovery code and staff reset codes after an identity check; the number is not ownership-verified
   (future provider seam: `docs/FUTURE_PHONE_VERIFICATION.md`; staff help: `docs/runbooks/account-help.md`). **One phone number = one account = one account type** (buyer / shop owner / rider, chosen on the welcome screen — D-082); design language D-080 (Pine Green `#0F766E`). Owner's rider phone check still needs a new dev build (D-071). Launch district: Jhang (D-046). Commission 5 %, plan delivery prices (D-059);

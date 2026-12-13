@@ -108,6 +108,17 @@ Legend: **Docs** = what to read first. **AC** = acceptance criteria.
 - [x] **A3 Shop holiday mode** (18 §2.1, D-098) — dates + note in Shop settings; shop hidden from browse and closed at checkout during the holiday; banner on the shop page; admin shows it. AC: window edges in Pakistan time; no order during a holiday.
 - [x] **A4 Auto-accept** (18 §2.1, D-095) — switch for eligible shops only; order accepted through the state machine; nightly switch-off below 90 %; staff switch-off (audited). AC: ineligible shops are refused; out-of-stock still never accepted.
 
+## M6B — Pilot polish (doc 18 Phase B items, built early at the owner's request)
+
+- [x] **B1 Why an order ended** (18 §2.7, D-101) — one sentence per reject/cancel/failure reason on the order screen and in the buyer's push.
+- [x] **B2 Shop again** (18 §2.7, D-102) — `GET /orders/shop-again`, card on Buyer Home, one tap refills the basket.
+- [x] **B3 Shop statement** (18 §2.7, D-103) — sale value per order line; share the bill as text.
+- [x] **B4 Buyer filters** (18 §2.2, D-104) — in stock only + price bands on product lists.
+- [x] **B5 Low-stock alert** (18 §2.7, D-105) — push when tracked stock reaches 3 or sells out.
+- [x] **B6 Offline stock switches** (18 §2.3, D-106) — phone-side queue, resent when the signal returns.
+- [x] **B7 Save data** (18 §2.4, D-107) — small photos, one photo per product, map on demand.
+- [ ] **B8 Pilot fix list** — from the 2-week pilot (6.5).
+
 ## M7 — Release 2 (after launch)
 
 - [ ] Online payments (JazzCash, Easypaisa) — 09 §6

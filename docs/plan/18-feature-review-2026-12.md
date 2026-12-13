@@ -48,6 +48,8 @@ These are already in the plan (01 / 10) but not built. They are small, low-risk 
 
 ### 2.2 Buyer filters on product lists — _priority: medium_
 
+> **Built** (2026-12, D-104).
+
 - **Why:** Sort exists, but there is no way to say "in stock only" or "under Rs 500". The spec lists price / shop / in-stock filters.
 - **What:** Filter bottom sheet: in-stock only (on by default), price range chips (auto-built from the list's prices), "open shops only".
 - **API:** add `inStock`, `minPricePaisa`, `maxPricePaisa`, `openOnly` to `/products` contract in `packages/shared` first.
@@ -55,11 +57,15 @@ These are already in the plan (01 / 10) but not built. They are small, low-risk 
 
 ### 2.3 Offline queue for shop stock switches — _priority: medium_
 
+> **Built** (2026-12, D-106).
+
 - **Why:** Spec 10 §4 says stock toggles are queued and replayed; today they fail when the shop's signal drops, and the shopkeeper thinks it saved.
 - **What:** TanStack Query paused mutations, persisted; replayed in order when back online; a small "2 changes waiting to send" bar.
 - **Size:** ~1–2 days.
 
 ### 2.4 Low-data mode — _priority: medium_
+
+> **Built** (2026-12, D-107).
 
 - **Why:** Prepaid data is the buyer's biggest cost (01 §2).
 - **What:** Account → "Save data": load 200 px thumbnails only, no product photo carousels until tapped, no map tiles until the rider has picked up.
@@ -78,6 +84,8 @@ These are already in the plan (01 / 10) but not built. They are small, low-risk 
 - **Size:** ~3–4 days.
 
 ### 2.7 Smaller polish items
+
+> **Built** (2026-12, D-101, D-102, D-103, D-105).
 
 | Item                                                     | Why                                                            | Size     |
 | -------------------------------------------------------- | -------------------------------------------------------------- | -------- |

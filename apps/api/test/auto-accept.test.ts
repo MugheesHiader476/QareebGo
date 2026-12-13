@@ -171,7 +171,8 @@ describe('auto-accept (D-095)', () => {
 
 		await drainOutbox();
 		const shopInbox = await t.prisma.notification.findMany({ where: { userId: m.owner.userId } });
-		expect(shopInbox.map((n) => n.type)).toEqual(['orderAutoAcceptedShop']);
+		// 3 left after this order: the shop is also told stock is running low (D-105).
+		expect(shopInbox.map((n) => n.type).sort()).toEqual(['lowStockShop', 'orderAutoAcceptedShop']);
 		const buyerInbox = await t.prisma.notification.findMany({ where: { userId: m.buyer.userId } });
 		expect(buyerInbox.map((n) => n.type).sort()).toEqual([
 			'orderConfirmedBuyer',

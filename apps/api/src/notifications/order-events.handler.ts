@@ -100,10 +100,8 @@ export class OrderEventsHandler implements OnModuleInit {
 		// The same reason sentence the order screen shows (D-101), in both languages.
 		const why = () => {
 			const key = orderEndKey(p.status, p.actor, p.reason);
-			const text = key ? ORDER_END_TEXTS[key] : { ur: '', en: '' };
-			return { whyUr: text.ur, whyEn: text.en };
+			return { why: key ? ORDER_END_TEXTS[key] : { ur: '', en: '' } };
 		};
-
 		switch (event.eventType) {
 			case 'order.placed':
 				this.realtime.emit([rooms.shop(p.shopId)], 'order.new', {
