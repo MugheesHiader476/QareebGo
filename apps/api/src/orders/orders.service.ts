@@ -18,6 +18,7 @@ import {
 	orderMachine,
 	type OrderStatus,
 	type OrderView,
+	type ShopAgainView,
 	type QuoteBody,
 	type QuoteResponse,
 	type ShopOrderView,
@@ -577,6 +578,67 @@ export class OrdersService implements OnModuleInit {
 				placedAt: o.placedAt.toISOString(),
 			})),
 			nextCursor: rows.length > q.limit ? (page.at(-1)?.id ?? null) : null,
+		};
+	}
+
+	/**
+	 * "Shop again" (doc 18 §2.7): the buyer's last delivered order, with only the products that can be bought
+	 * now, at today's prices; quantities are capped by tracked stock. Null when there is nothing to reorder.
+	 */
+	async shopAgain(user: AuthUser): Promise<ShopAgainView> {
+		const o = await this.prisma.order.findFirst({
+			where: { buyerUserId: user.id, status: { in: ['DELIVERED', 'COMPLETED'] } },
+			orderBy: { id: 'desc' },
+			include: {
+				items: { select: { productId: true, quantity: true } },
+				shop: { select: { id: true, name: true, nameUr: true, status: true } },
+			},
+		});
+		if (!o || o.shop.status !== 'ACTIVE') return { last: null };
+		const products = await this.prisma.product.findMany({
+			where: {
+				id: { in: o.items.map((i) => i.productId) },
+				shopId: o.shopId,
+				status: 'ACTIVE',
+				deletedAt: null,
+				inStock: true,
+			},
+			include: { images: { orderBy: { sortOrder: 'asc' }, take: 1, include: { file: true } } },
+		});
+		const byId = new Map(products.map((p) => [p.id, p]));
+		const items = o.items.flatMap((i) => {
+			const p = byId.get(i.productId);
+			if (!p) return [];
+			const limit = p.stockMode === 'TRACKED' && p.stockQty !== null ? p.stockQty : i.quantity;
+			const quantity = Math.min(i.quantity, limit);
+			if (quantity < 1) return [];
+			const file = p.images[0]?.file;
+			const variants = (file?.variants as Record<string, string> | null) ?? {};
+			return [
+				{
+					productId: p.id,
+					name: p.name,
+					nameUr: p.nameUr,
+					unitLabel: p.unitLabel,
+					pricePaisa: Number(p.pricePaisa),
+					thumbUrl:
+						file && file.status === 'READY' && file.bucket === 'public'
+							? this.storage.publicUrl(variants.medium ?? file.key)
+							: null,
+					quantity,
+				},
+			];
+		});
+		if (items.length === 0) return { last: null };
+		return {
+			last: {
+				orderId: o.id,
+				orderNo: o.orderNo,
+				deliveredAt: (o.deliveredAt ?? o.placedAt).toISOString(),
+				shop: { id: o.shop.id, name: o.shop.name, nameUr: o.shop.nameUr },
+				items,
+				missingCount: o.items.length - items.length,
+			},
 		};
 	}
 

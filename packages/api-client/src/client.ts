@@ -70,6 +70,8 @@ import {
 	notificationPage,
 	testRingResponse,
 	orderListPage,
+	shopAgainView,
+	type ShopAgainView,
 	orderView,
 	placeOrderBody,
 	productDetail,
@@ -564,6 +566,9 @@ export function createApiClient(options: ApiClientOptions) {
 				request('GET', '/orders', { query: { cursor }, response: orderListPage }),
 			get: (id: string): Promise<OrderView> =>
 				request('GET', `/orders/${encodeURIComponent(id)}`, { response: orderView }),
+			/** The last delivered basket, ready to put back in the basket (Home → "Shop again"). */
+			shopAgain: (): Promise<ShopAgainView> =>
+				request('GET', '/orders/shop-again', { response: shopAgainView }),
 			/** Chat with the shop (D-084); reading marks it read. */
 			chat: (id: string): Promise<ChatView> =>
 				request('GET', `/orders/${encodeURIComponent(id)}/messages`, { response: chatView }),

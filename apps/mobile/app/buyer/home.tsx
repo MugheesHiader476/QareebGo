@@ -5,13 +5,14 @@
  * failed, no address yet, home failed (incl. outside the service area), no shops, shops.
  */
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { api } from '@/api';
 import { departmentIcon } from '@/buyer/departments';
 import { useDeliveryAddress } from '@/buyer/point';
+import { ShopAgainCard } from '@/buyer/shop-again';
 import { BuyProductCard, EmptyState, ShopRow } from '@/components/market';
 import {
 	AppText,
@@ -34,6 +35,7 @@ export default function BuyerHome() {
 		error: addressError,
 		refetch: refetchAddresses,
 	} = useDeliveryAddress();
+	const queryClient = useQueryClient();
 	const home = useQuery({
 		queryKey: ['home', address?.id],
 		queryFn: () => api.browse.home(address!.lat, address!.lng),
@@ -113,7 +115,10 @@ export default function BuyerHome() {
 				refreshControl={
 					<RefreshControl
 						refreshing={home.isRefetching}
-						onRefresh={() => void (address ? home.refetch() : refetchAddresses())}
+						onRefresh={() => {
+							void queryClient.invalidateQueries({ queryKey: ['shop-again'] });
+							void (address ? home.refetch() : refetchAddresses());
+						}}
 						colors={[colors.brand[600]]}
 					/>
 				}>
@@ -206,6 +211,8 @@ export default function BuyerHome() {
 								</ScrollView>
 							</>
 						) : null}
+
+						<ShopAgainCard />
 
 						<SectionHeader title={t('browse.nearbyShops')} />
 						<View style={styles.list}>

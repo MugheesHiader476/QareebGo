@@ -16,6 +16,7 @@ import {
 	failedBody,
 	idempotencyKeySchema,
 	orderListPage,
+	shopAgainView,
 	orderListQuery,
 	orderView,
 	placeOrderBody,
@@ -93,6 +94,16 @@ export class OrdersController {
 	})
 	list(@CurrentUser() user: AuthUser, @ZQuery(orderListQuery) q: z.output<typeof orderListQuery>) {
 		return this.orders.buyerList(user, q);
+	}
+
+	/** Before `orders/:id`, so the path is not read as an order id. */
+	@Get('orders/shop-again')
+	@ApiContract({
+		summary: 'My last delivered basket at today’s prices (Home → Shop again)',
+		response: shopAgainView,
+	})
+	shopAgain(@CurrentUser() user: AuthUser) {
+		return this.orders.shopAgain(user);
 	}
 
 	@Get('orders/:id')

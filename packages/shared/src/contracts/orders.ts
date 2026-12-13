@@ -164,6 +164,32 @@ export const orderListItem = z.object({
 export const orderListPage = paginatedSchema(orderListItem);
 export const orderListQuery = paginationQuerySchema.strict();
 
+/** "Shop again" on Home (doc 18 §2.7): the last delivered basket at today's prices, only what can be bought now. */
+export const shopAgainView = z.object({
+	last: z
+		.object({
+			orderId: z.uuid(),
+			orderNo: z.string(),
+			deliveredAt: z.iso.datetime(),
+			shop: z.object({ id: z.uuid(), name: z.string(), nameUr: z.string().nullable() }),
+			items: z.array(
+				z.object({
+					productId: z.uuid(),
+					name: z.string(),
+					nameUr: z.string().nullable(),
+					unitLabel: z.string().nullable(),
+					pricePaisa: z.number().int(),
+					thumbUrl: z.url().nullable(),
+					quantity: z.number().int().positive(),
+				}),
+			),
+			/** Items of that order that are gone or out of stock now. */
+			missingCount: z.number().int(),
+		})
+		.nullable(),
+});
+export type ShopAgainView = z.infer<typeof shopAgainView>;
+
 export const BUYER_CANCEL_REASONS = [
 	'CHANGED_MIND',
 	'ORDERED_BY_MISTAKE',

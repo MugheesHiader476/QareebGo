@@ -35,6 +35,8 @@ type BasketState = {
 	/** Empty the basket and add this product (after the buyer agreed to change shop). */
 	replaceWith: (product: BasketProduct, quantity: number) => void;
 	clear: () => void;
+	/** Put a whole earlier basket back ("Shop again"), replacing what is there. */
+	refill: (shop: BasketShop, lines: BasketLine[]) => void;
 	/** Answer to "start a new basket?": true replaces the basket, false keeps it. */
 	resolvePending: (replace: boolean) => void;
 };
@@ -78,6 +80,13 @@ export const useBasket = create<BasketState>()(
 			},
 
 			clear: () => set({ shop: null, lines: [] }),
+
+			refill(shop, lines) {
+				const next = lines
+					.slice(0, MAX_ORDER_LINES)
+					.map((l) => ({ ...l, quantity: Math.max(1, Math.min(MAX_LINE_QUANTITY, l.quantity)) }));
+				set({ shop: next.length > 0 ? shop : null, lines: next, pending: null });
+			},
 
 			resolvePending(replace) {
 				const pending = get().pending;

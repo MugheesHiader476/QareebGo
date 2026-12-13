@@ -65,4 +65,14 @@ describe('basket', () => {
 		expect(useBasket.getState().setQuantity(product(51), 1)).toBe('full');
 		expect(useBasket.getState().lines).toHaveLength(50);
 	});
+
+	it('shop again puts a whole earlier basket back, replacing what was there', () => {
+		useBasket.getState().setQuantity(product(1), 2);
+		const { shop: _shop, ...line } = product(7, shopB);
+		useBasket.getState().refill(shopB, [{ ...line, quantity: 150 }]);
+		expect(useBasket.getState().shop?.id).toBe(shopB.id);
+		expect(useBasket.getState().lines).toMatchObject([{ name: 'Item 7', quantity: 99 }]);
+		useBasket.getState().refill(shopA, []);
+		expect(useBasket.getState().shop).toBeNull();
+	});
 });

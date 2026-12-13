@@ -304,6 +304,17 @@ export const ur: Dictionary = {
 		departments: 'شعبے کے حساب سے خریدیں',
 		seeAll: 'سب دیکھیں',
 	},
+	shopAgain: {
+		title: '{{shop}} سے دوبارہ خریدیں',
+		summary: '{{count}} اشیاء · آج کی قیمت پر تقریباً {{total}}',
+		summary_one: '{{count}} چیز · آج کی قیمت پر تقریباً {{total}}',
+		missing: '{{count}} اشیاء ابھی دستیاب نہیں، اس لیے شامل نہیں کیں',
+		missing_one: '{{count}} چیز ابھی دستیاب نہیں، اس لیے شامل نہیں کی',
+		add: 'میری ٹوکری میں ڈالیں',
+		replaceTitle: 'ٹوکری بدل دیں؟',
+		replaceBody: 'آپ کی ٹوکری میں پہلے سے چیزیں ہیں۔ وہ ہٹا کر آپ کا پچھلا آرڈر ڈال دیا جائے گا۔',
+		replace: 'جی ہاں، بدل دیں',
+	},
 	account: {
 		security: 'لاگ اِن اور حفاظت',
 		changePassword: 'پاس ورڈ تبدیل کریں',

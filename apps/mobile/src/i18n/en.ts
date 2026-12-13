@@ -298,6 +298,18 @@ export const en = {
 		departments: 'Shop by department',
 		seeAll: 'See all',
 	},
+	shopAgain: {
+		title: 'Shop again at {{shop}}',
+		summary: '{{count}} items · about {{total}} at today’s prices',
+		summary_one: '{{count}} item · about {{total}} at today’s prices',
+		missing: '{{count}} items are not available now and are left out',
+		missing_one: '{{count}} item is not available now and is left out',
+		add: 'Put in my basket',
+		replaceTitle: 'Replace your basket?',
+		replaceBody:
+			'Your basket already has items. They will be removed and your last order put in instead.',
+		replace: 'Yes, replace',
+	},
 	account: {
 		security: 'Login & security',
 		changePassword: 'Change password',
