@@ -584,6 +584,16 @@ export const en = {
 		holidaySoon: 'This shop will be closed from {{from}} to {{to}}.',
 		allProducts: 'All products',
 		loadMore: 'Show more',
+		filter: {
+			inStock: 'In stock only',
+			noResults: 'Nothing matches these filters. Tap a filter to turn it off.',
+			price: {
+				under100: 'Under Rs 100',
+				'100to500': 'Rs 100 – 500',
+				'500to2000': 'Rs 500 – 2,000',
+				over2000: 'Over Rs 2,000',
+			},
+		},
 		sort: {
 			relevance: 'Best match',
 			nearest: 'Nearest',

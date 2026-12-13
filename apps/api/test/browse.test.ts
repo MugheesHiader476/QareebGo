@@ -105,6 +105,31 @@ describe('browse & search', () => {
 		expect(next.body.nextCursor).toBeNull();
 	});
 
+	it('filters: in stock only and a price range (D-104)', async () => {
+		await m.product('rice', { name: 'Rice cheap', pricePaisa: 8_000n });
+		await m.product('rice', { name: 'Rice mid', pricePaisa: 30_000n });
+		await m.product('rice', { name: 'Rice sold out', pricePaisa: 30_000n, inStock: false });
+		await m.product('rice', { name: 'Rice dear', pricePaisa: 250_000n });
+		const names = async (query: string) =>
+			(
+				await request(t.http).get(`/v1/products?${at}&sort=price_asc&${query}`).expect(200)
+			).body.items.map((p: { name: string }) => p.name);
+
+		expect(await names('inStock=true')).toEqual(['Rice cheap', 'Rice mid', 'Rice dear']);
+		expect(await names('minPricePaisa=10000&maxPricePaisa=50000')).toEqual([
+			'Rice mid',
+			'Rice sold out',
+		]);
+		expect(await names('inStock=true&minPricePaisa=10000&maxPricePaisa=50000')).toEqual([
+			'Rice mid',
+		]);
+		expect(await names('minPricePaisa=200000')).toEqual(['Rice dear']);
+		await request(t.http)
+			.get(`/v1/products?${at}&minPricePaisa=50000&maxPricePaisa=10000`)
+			.expect(400);
+		await request(t.http).get(`/v1/products?${at}&inStock=yes`).expect(400);
+	});
+
 	it('better-rated shops come first in shop lists and search; every shop is still listed (D-099)', async () => {
 		const great = await otherShop(31.525);
 		const fresh = await otherShop(31.52, { phone: '03001110006' });

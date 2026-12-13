@@ -84,11 +84,34 @@ export const productListQuery = z
 		shopId: z.uuid().optional(),
 		q: z.string().trim().min(1).max(80).optional(),
 		sort: z.enum(PRODUCT_SORTS).default('relevance'),
+		/** Buyer filters (doc 18 §2.2, D-104): only items in stock; price range in paisa. */
+		inStock: z.enum(['true', 'false']).optional(),
+		minPricePaisa: z.coerce.number().int().min(0).max(100_000_000).optional(),
+		maxPricePaisa: z.coerce.number().int().min(0).max(100_000_000).optional(),
 		limit: z.coerce.number().int().min(1).max(50).default(20),
 		cursor: z.string().max(20).optional(),
 	})
-	.strict();
+	.strict()
+	.refine(
+		(q) =>
+			q.minPricePaisa === undefined ||
+			q.maxPricePaisa === undefined ||
+			q.minPricePaisa <= q.maxPricePaisa,
+		{
+			message: 'minPricePaisa must not be above maxPricePaisa',
+			path: ['minPricePaisa'],
+		},
+	);
 export type ProductListQuery = z.input<typeof productListQuery>;
+
+/** Price filter chips on product lists (paisa; `max` exclusive). Village prices: most items are under Rs 2,000. */
+export const PRICE_BANDS = [
+	{ key: 'under100', min: 0, max: 10_000 },
+	{ key: '100to500', min: 10_000, max: 50_000 },
+	{ key: '500to2000', min: 50_000, max: 200_000 },
+	{ key: 'over2000', min: 200_000, max: null },
+] as const;
+export type PriceBandKey = (typeof PRICE_BANDS)[number]['key'];
 export const productListPage = paginatedSchema(productCard);
 
 export const pointQuery = z.object(point).strict();

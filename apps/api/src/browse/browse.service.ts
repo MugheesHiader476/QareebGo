@@ -230,6 +230,9 @@ export class BrowseService {
 			limit: number;
 			offset: number;
 			inStockOnly?: boolean;
+			minPricePaisa?: number;
+			/** Exclusive upper bound. */
+			maxPricePaisa?: number;
 			excludeId?: string;
 		},
 	): Promise<{ cards: ProductCard[]; more: boolean }> {
@@ -274,6 +277,8 @@ export class BrowseService {
 			WHERE p.status = 'ACTIVE' AND p.deleted_at IS NULL
 			  AND p.category_id = ANY(${categoryFilter}::uuid[])
 			  ${opts.inStockOnly ? Prisma.sql`AND p.in_stock` : Prisma.empty}
+			  ${opts.minPricePaisa !== undefined ? Prisma.sql`AND p.price_paisa >= ${opts.minPricePaisa}` : Prisma.empty}
+			  ${opts.maxPricePaisa !== undefined ? Prisma.sql`AND p.price_paisa < ${opts.maxPricePaisa}` : Prisma.empty}
 			  ${opts.excludeId ? Prisma.sql`AND p.id <> ${opts.excludeId}::uuid` : Prisma.empty}
 			  ${
 					text
@@ -342,6 +347,9 @@ export class BrowseService {
 		shopId?: string;
 		q?: string;
 		sort: ProductListQuery['sort'];
+		inStock?: 'true' | 'false';
+		minPricePaisa?: number;
+		maxPricePaisa?: number;
 		limit: number;
 		cursor?: string;
 	}) {
@@ -357,6 +365,9 @@ export class BrowseService {
 			sort: q.sort,
 			limit: q.limit,
 			offset,
+			inStockOnly: q.inStock === 'true',
+			minPricePaisa: q.minPricePaisa,
+			maxPricePaisa: q.maxPricePaisa,
 		});
 		return { items: cards, nextCursor: more ? String(offset + q.limit) : null };
 	}
