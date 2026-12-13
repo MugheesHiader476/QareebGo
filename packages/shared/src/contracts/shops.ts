@@ -152,6 +152,36 @@ export const attachDocumentBody = z
 	});
 export type AttachDocumentBody = z.input<typeof attachDocumentBody>;
 
+/** Most days a holiday may run (D-098). */
+export const HOLIDAY_MAX_DAYS = 60;
+const DAY_MS = 86_400_000;
+
+export const shopHolidayInput = z
+	.object({
+		/** First closed day, YYYY-MM-DD in Pakistan time. */
+		from: z.iso.date(),
+		/** Last closed day (inclusive). */
+		to: z.iso.date(),
+		/** Shown to buyers, e.g. "Closed for Eid". */
+		note: z.string().trim().max(120).nullable().optional(),
+	})
+	.strict()
+	.refine((h) => h.from <= h.to, {
+		message: 'The last day must be on or after the first day',
+		path: ['to'],
+	})
+	.refine((h) => (Date.parse(h.to) - Date.parse(h.from)) / DAY_MS < HOLIDAY_MAX_DAYS, {
+		message: `A holiday can be at most ${HOLIDAY_MAX_DAYS} days`,
+		path: ['to'],
+	});
+
+export const shopHolidayView = z.object({
+	from: z.iso.date(),
+	to: z.iso.date(),
+	note: z.string().nullable(),
+});
+export type ShopHolidayView = z.infer<typeof shopHolidayView>;
+
 export const shopView = z.object({
 	id: z.uuid(),
 	name: z.string(),
@@ -171,6 +201,19 @@ export const shopView = z.object({
 	deliveryMode: ShopDeliveryMode.schema,
 	minOrderPaisa: z.number().int(),
 	maxDeliveryKm: z.number().int(),
+	/** Holiday not over yet (running or still to come), else null — D-098. */
+	holiday: shopHolidayView.nullable(),
+	/** New orders are accepted straight away (D-095). */
+	autoAccept: z.boolean(),
+	/** Whether the switch may be turned on, and the shop's progress towards it. */
+	autoAcceptCheck: z.object({
+		allowed: z.boolean(),
+		deliveredCount: z.number().int(),
+		/** Last 30 days, basis points; null = no decided orders yet. */
+		acceptanceRateBps: z.number().int().nullable(),
+		minDelivered: z.number().int(),
+		minAcceptanceBps: z.number().int(),
+	}),
 	hours: z.array(
 		z.object({
 			weekday: z.number().int(),
@@ -402,3 +445,19 @@ export const needsInfoBody = z
 export type NeedsInfoBody = z.input<typeof needsInfoBody>;
 
 export const revealCnicResponse = z.object({ cnic: z.string() });
+
+// ───────────────────────────── admin: auto-accept (D-095) ─────────────────────────────
+
+export const adminAutoAcceptOffBody = z
+	.object({
+		/** Why staff switched it off (audit-logged). */
+		reason: z.string().trim().min(5).max(300),
+	})
+	.strict();
+export type AdminAutoAcceptOffBody = z.input<typeof adminAutoAcceptOffBody>;
+
+export const adminAutoAcceptOffResponse = z.object({
+	shopId: z.uuid(),
+	autoAccept: z.boolean(),
+});
+export type AdminAutoAcceptOffResponse = z.infer<typeof adminAutoAcceptOffResponse>;

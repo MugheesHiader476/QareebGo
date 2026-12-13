@@ -91,9 +91,14 @@ export function useRealtime() {
 				if (p.orderId) invalidateOrder(p.orderId);
 			});
 			socket.on('rider.location', (p: RiderPosition) => moveRider(p));
-			socket.on('order.new', (p: Hint & { orderNo?: string }) => {
+			socket.on('order.new', (p: Hint & { orderNo?: string; autoAccepted?: boolean }) => {
 				invalidateOrder(p.orderId);
-				if (p.orderId) useRing.getState().ring({ orderId: p.orderId, orderNo: p.orderNo ?? '' });
+				if (p.orderId)
+					useRing.getState().ring({
+						orderId: p.orderId,
+						orderNo: p.orderNo ?? '',
+						autoAccepted: p.autoAccepted === true,
+					});
 			});
 			// Coming back online: catch up on anything missed while disconnected.
 			socket.on('connect', () => {

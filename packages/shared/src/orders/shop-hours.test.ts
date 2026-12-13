@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { isShopOpenAt, pakistanClock, todaysHours, type ShopDay } from './shop-hours';
+import {
+	holidayNotOver,
+	isOnHolidayAt,
+	isShopOpenAt,
+	pakistanClock,
+	pakistanDate,
+	todaysHours,
+	type ShopDay,
+} from './shop-hours';
 
 // 2026-11-18 is a Wednesday. 10:00 UTC = 15:00 in Pakistan.
 const at = (pkTime: string, day = '2026-11-18') => new Date(`${day}T${pkTime}:00+05:00`);
@@ -63,5 +71,27 @@ describe('shop opening hours (D-056)', () => {
 		expect(
 			todaysHours([{ weekday: 0, opensAt: null, closesAt: null, closed: true }], at('12:00')),
 		).toBe('closed');
+	});
+
+	it('holiday mode closes the shop on whole Pakistan days (D-098)', () => {
+		const holiday = { from: '2026-11-18', to: '2026-11-20' };
+		const shop = { isOpen: true, hours: week('00:00', '00:00'), holiday };
+		// 23:59 on the 17th in Pakistan is 18:59 UTC — still open.
+		expect(isShopOpenAt(shop, at('23:59', '2026-11-17'))).toBe(true);
+		// 00:00 on the 18th in Pakistan is 19:00 UTC on the 17th — closed.
+		expect(isShopOpenAt(shop, new Date('2026-11-17T19:00:00Z'))).toBe(false);
+		expect(isShopOpenAt(shop, at('12:00', '2026-11-20'))).toBe(false);
+		expect(isShopOpenAt(shop, at('23:59', '2026-11-20'))).toBe(false);
+		expect(isShopOpenAt(shop, at('00:00', '2026-11-21'))).toBe(true);
+		expect(isOnHolidayAt(null, at('12:00'))).toBe(false);
+		expect(isOnHolidayAt({ from: null, to: null }, at('12:00'))).toBe(false);
+	});
+
+	it('Pakistan date and whether a holiday is over', () => {
+		expect(pakistanDate(new Date('2026-11-17T19:00:00Z'))).toBe('2026-11-18');
+		const holiday = { from: '2026-11-20', to: '2026-11-22' };
+		expect(holidayNotOver(holiday, at('12:00', '2026-11-18'))).toBe(true);
+		expect(holidayNotOver(holiday, at('23:59', '2026-11-22'))).toBe(true);
+		expect(holidayNotOver(holiday, at('00:00', '2026-11-23'))).toBe(false);
 	});
 });

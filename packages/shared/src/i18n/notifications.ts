@@ -15,6 +15,37 @@ export const NOTIFICATION_TEMPLATES = {
 			en: '{{count}} items — {{total}}. Accept within 5 minutes',
 		},
 	},
+	orderAutoAcceptedShop: {
+		title: {
+			ur: 'نیا آرڈر خودبخود قبول: {{orderNo}}',
+			en: 'New order accepted for you: {{orderNo}}',
+		},
+		body: {
+			ur: '{{count}} اشیاء — {{total}}۔ ابھی پیک کرنا شروع کریں',
+			en: '{{count}} items — {{total}}. Start packing now',
+		},
+	},
+	autoAcceptStopped: {
+		title: { ur: 'خودکار قبولیت بند ہو گئی', en: 'Auto-accept turned off' },
+		body: {
+			ur: 'آپ کے قبول کیے گئے آرڈرز 90٪ سے کم ہو گئے۔ آرڈرز اب خود قبول کریں۔',
+			en: 'Fewer than 90 % of your orders were kept. Please accept orders yourself now.',
+		},
+	},
+	autoAcceptStoppedByStaff: {
+		title: { ur: 'خودکار قبولیت بند کر دی گئی', en: 'Auto-accept turned off' },
+		body: {
+			ur: 'QareebGo ٹیم نے آپ کی دکان کی خودکار قبولیت بند کی ہے۔ آرڈرز اب خود قبول کریں۔',
+			en: 'The QareebGo team turned off auto-accept for your shop. Please accept orders yourself now.',
+		},
+	},
+	testRing: {
+		title: { ur: 'آزمائشی گھنٹی', en: 'Test ring' },
+		body: {
+			ur: 'یہ گھنٹی سنائی دی؟ تو آپ کو آرڈرز کی اطلاع ملے گی۔',
+			en: 'Did you hear this? Then order alerts will reach you.',
+		},
+	},
 	orderReminderShop: {
 		title: { ur: 'آرڈر {{orderNo}} انتظار میں ہے', en: 'Order {{orderNo}} is waiting' },
 		body: {

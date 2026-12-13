@@ -22,6 +22,8 @@ type OrderPayload = {
 	reason: string | null;
 	totalPaisa: number;
 	itemsCount?: number;
+	/** Accepted for the shop at once (D-095): ring once, no answer reminders. */
+	autoAccepted?: boolean;
 };
 
 const ORDER_EVENTS = [
@@ -53,6 +55,7 @@ export class OrderEventsHandler implements OnModuleInit {
 		// Account security (D-089): tell every phone of the account at once.
 		this.bus.on('user.reset_code_issued', (e) => this.onSecurity(e, 'securityResetCodeIssued'));
 		this.bus.on('user.password_changed', (e) => this.onSecurity(e, 'securityPasswordChanged'));
+		this.bus.on('shop.auto_accept.stopped', (e) => this.onAutoAcceptStopped(e));
 		this.bus.on('shop.verification.approved', (e) =>
 			this.onVerification(e, 'verificationApproved'),
 		);
@@ -100,7 +103,19 @@ export class OrderEventsHandler implements OnModuleInit {
 					orderNo: p.orderNo,
 					total: p.totalPaisa,
 					itemsCount: p.itemsCount ?? 0,
+					autoAccepted: p.autoAccepted === true,
 				});
+				if (p.autoAccepted) {
+					// Rings once so the shop starts packing; there is nothing to answer, so no repeat ring.
+					await this.notifications.notify(
+						shop.ownerUserId,
+						'orderAutoAcceptedShop',
+						{ ...base, count: p.itemsCount ?? 0 },
+						{ ...opts, push: 'orders' },
+					);
+					await toBuyer('orderPlacedBuyer');
+					return;
+				}
 				await this.notifications.notify(
 					shop.ownerUserId,
 					'orderPlacedShop',
@@ -154,6 +169,16 @@ export class OrderEventsHandler implements OnModuleInit {
 			default:
 				return; // delivery_failed / returned / completed: live hint only for now
 		}
+	}
+
+	private async onAutoAcceptStopped(event: PublishedEvent) {
+		const p = event.payload as { shopId: string; userId: string; by: 'SYSTEM' | 'ADMIN' };
+		await this.notifications.notify(
+			p.userId,
+			p.by === 'ADMIN' ? 'autoAcceptStoppedByStaff' : 'autoAcceptStopped',
+			{},
+			{ eventId: event.eventId, push: 'updates', data: { shopId: p.shopId } },
+		);
 	}
 
 	private async onSecurity(

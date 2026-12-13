@@ -4,6 +4,7 @@
  */
 import { z } from 'zod';
 import { paginatedSchema } from '../schemas/common';
+import { shopHolidayView } from './shops';
 
 const point = {
 	lat: z.coerce.number().min(-90).max(90),
@@ -94,6 +95,8 @@ export const shopDetail = shopCard.extend({
 	deliveryMode: z.enum(['PLATFORM', 'SELF', 'BOTH']),
 	/** True if the buyer's point is within the shop's delivery range. */
 	deliversHere: z.boolean(),
+	/** Holiday not over yet, for the "Closed for Eid, back on …" banner (D-098). */
+	holiday: shopHolidayView.nullable(),
 	hours: z.array(
 		z.object({
 			weekday: z.number().int(),

@@ -122,9 +122,14 @@ function handle(data: PushData, opened: boolean) {
 		if (opened) router.push({ pathname: '/shop-order/[id]', params: { id: data.orderId } });
 		return;
 	}
-	if (data.type === 'orderPlacedShop' && data.orderId) {
+	if ((data.type === 'orderPlacedShop' || data.type === 'orderAutoAcceptedShop') && data.orderId) {
 		if (opened) router.push({ pathname: '/shop-order/[id]', params: { id: data.orderId } });
-		else useRing.getState().ring({ orderId: data.orderId, orderNo: data.orderNo ?? '' });
+		else
+			useRing.getState().ring({
+				orderId: data.orderId,
+				orderNo: data.orderNo ?? '',
+				autoAccepted: data.type === 'orderAutoAcceptedShop',
+			});
 		return;
 	}
 	if (opened && data.orderId)

@@ -101,6 +101,13 @@ Legend: **Docs** = what to read first. **AC** = acceptance criteria.
 - [x] **6.1a Sign-in without SMS (D-089)** — phone + password, recovery codes, staff reset codes after an identity check, account bans, push-only notifications, password-hardening, one-type-per-account trigger, future phone-verification seam (`docs/FUTURE_PHONE_VERIFICATION.md`). Replaces the SMS parts of 1.4 and 3.5.
 - [ ] **6.5 Pilot** — 2-week field test (15 §3), fix list, then staged production rollout. _(Prepared: `docs/runbooks/pilot.md` — recruiting, usability scripts in Urdu & English, daily queries, fix list, exit criteria. Waiting on: 6.3/6.4 accounts and closed testing.)_
 
+## M6A — Pilot readiness (doc 18 Phase A, D-094)
+
+- [ ] **A1 Battery-saver guide + test ring** (18 §2.5, D-096) — `POST /me/test-ring`; mobile guide screen per phone maker, opens the battery settings page; shown once after shop/rider approval and from Account. AC: test ring reaches only the caller's own devices, rate-limited; screen works in Urdu and English.
+- [ ] **A2 Admin KPI dashboard** (18 §2.6, D-097) — `kpi_daily` rollup + hourly worker job, `GET /admin/kpi`, admin page `/kpi` with day/week cards and the missed-orders-by-shop list. AC: numbers match hand-made test orders.
+- [ ] **A3 Shop holiday mode** (18 §2.1, D-098) — dates + note in Shop settings; shop hidden from browse and closed at checkout during the holiday; banner on the shop page; admin shows it. AC: window edges in Pakistan time; no order during a holiday.
+- [ ] **A4 Auto-accept** (18 §2.1, D-095) — switch for eligible shops only; order accepted through the state machine; nightly switch-off below 90 %; staff switch-off (audited). AC: ineligible shops are refused; out-of-stock still never accepted.
+
 ## M7 — Release 2 (after launch)
 
 - [ ] Online payments (JazzCash, Easypaisa) — 09 §6

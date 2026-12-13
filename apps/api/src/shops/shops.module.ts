@@ -5,6 +5,8 @@
 import { Controller, Get, HttpCode, Module, Post, Patch, Put, Req, Res } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import {
+	adminAutoAcceptOffBody,
+	adminAutoAcceptOffResponse,
 	adminVerificationDetail,
 	approveVerificationBody,
 	attachDocumentBody,
@@ -27,6 +29,7 @@ import { AdminOnly, ClientIp, CurrentAdmin, CurrentUser } from '../auth/decorato
 import { ApiContract, ZBody, ZParam, ZQuery } from '../common/zod.js';
 import { GeoModule } from '../geo/geo.module.js';
 import { OnboardingService } from './onboarding.service.js';
+import { ShopReliabilityService } from './reliability.service.js';
 import { VerificationAdminService } from './verification-admin.service.js';
 
 @ApiTags('shop-onboarding')
@@ -262,10 +265,35 @@ export class VerificationAdminController {
 	}
 }
 
+@ApiTags('admin-shops')
+@ApiBearerAuth()
+@Controller('admin/shops')
+export class AdminShopsController {
+	constructor(private readonly reliability: ShopReliabilityService) {}
+
+	@AdminOnly('orders.manage')
+	@Post(':id/auto-accept/off')
+	@HttpCode(200)
+	@Audit('shop.auto_accept_off', 'shop')
+	@ApiContract({
+		summary: 'Switch a shop’s auto-accept off (D-095); the owner is told',
+		params: { id: 'Shop id' },
+		body: adminAutoAcceptOffBody,
+		response: adminAutoAcceptOffResponse,
+		errors: { 404: 'SHOP_NOT_FOUND' },
+	})
+	autoAcceptOff(
+		@ZParam('id', z.uuid()) id: string,
+		@ZBody(adminAutoAcceptOffBody) _body: z.output<typeof adminAutoAcceptOffBody>,
+	) {
+		return this.reliability.staffSwitchOff(id);
+	}
+}
+
 @Module({
 	imports: [AdminModule, GeoModule],
-	controllers: [ShopOnboardingController, VerificationAdminController],
-	providers: [OnboardingService, VerificationAdminService],
-	exports: [OnboardingService],
+	controllers: [ShopOnboardingController, VerificationAdminController, AdminShopsController],
+	providers: [OnboardingService, VerificationAdminService, ShopReliabilityService],
+	exports: [OnboardingService, ShopReliabilityService],
 })
 export class ShopsModule {}

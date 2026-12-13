@@ -1,7 +1,8 @@
 /** New-order alarm state: which orders are ringing on the shop phone right now. */
 import { create } from 'zustand';
 
-export type Ringing = { orderId: string; orderNo: string };
+/** autoAccepted: already accepted for the shop (D-095) — the alarm says "start packing". */
+export type Ringing = { orderId: string; orderNo: string; autoAccepted?: boolean };
 
 type RingState = {
 	ringing: Ringing[];

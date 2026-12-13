@@ -20,6 +20,7 @@ import {
 	type shopSettingsBody,
 	isShopOpenAt,
 	maskCnic,
+	pakistanDate,
 	normalisePkMobile,
 	type updateOnboardingBody,
 	verificationMachine,
@@ -35,7 +36,8 @@ import { OutboxService } from '../events/outbox.service.js';
 import { Prisma } from '../generated/prisma/client.js';
 import { GeoService } from '../geo/geo.service.js';
 import { type Db, PrismaService } from '../prisma/prisma.service.js';
-import { findMyShop } from './shop-access.js';
+import { ShopReliabilityService } from './reliability.service.js';
+import { findMyShop, shopHoliday, shopHolidayView } from './shop-access.js';
 
 /** In-progress or approved applications block the same CNIC on another shop. */
 export const CNIC_HOLDING_STATUSES = [
@@ -76,6 +78,7 @@ export class OnboardingService {
 		private readonly prisma: PrismaService,
 		private readonly geo: GeoService,
 		private readonly outbox: OutboxService,
+		private readonly reliability: ShopReliabilityService,
 	) {}
 
 	cnicHmac(cnic13: string) {
@@ -320,11 +323,35 @@ export class OnboardingService {
 				'SHOP_NOT_ACTIVE',
 				'Your shop is not active. Please contact support.',
 			);
+		if (body.autoAccept && !shop.autoAccept) {
+			const check = await this.reliability.check(shop.id);
+			if (shop.status !== 'ACTIVE' || !check.allowed)
+				throw AppError.unprocessable(
+					'AUTO_ACCEPT_NOT_ALLOWED',
+					'Auto-accept opens after 20 delivered orders and when you accept at least 90 % of orders.',
+					check,
+				);
+		}
+		if (body.holiday && body.holiday.to < pakistanDate(new Date()))
+			throw AppError.unprocessable(
+				'HOLIDAY_IN_PAST',
+				'The last holiday day has already passed. Please choose new dates.',
+			);
 		await this.prisma.$transaction(async (tx) => {
 			await tx.shop.update({
 				where: { id: shop.id },
 				data: {
 					isOpen: body.isOpen,
+					autoAccept: body.autoAccept,
+					...(body.holiday === undefined
+						? {}
+						: body.holiday === null
+							? { holidayFrom: null, holidayTo: null, holidayNote: null }
+							: {
+									holidayFrom: new Date(`${body.holiday.from}T00:00:00Z`),
+									holidayTo: new Date(`${body.holiday.to}T00:00:00Z`),
+									holidayNote: body.holiday.note || null,
+								}),
 					deliveryMode: body.deliveryMode,
 					minOrderPaisa: body.minOrderPaisa === undefined ? undefined : BigInt(body.minOrderPaisa),
 					maxDeliveryKm: body.maxDeliveryKm,
@@ -486,10 +513,16 @@ export class OnboardingService {
 			districtId: shop.districtId,
 			status: shop.status,
 			isOpen: shop.isOpen,
-			isOpenNow: isShopOpenAt({ isOpen: shop.isOpen, hours }, new Date()),
+			isOpenNow: isShopOpenAt(
+				{ isOpen: shop.isOpen, hours, holiday: shopHoliday(shop) },
+				new Date(),
+			),
 			deliveryMode: shop.deliveryMode,
 			minOrderPaisa: Number(shop.minOrderPaisa),
 			maxDeliveryKm: shop.maxDeliveryKm,
+			holiday: shopHolidayView(shop, new Date()),
+			autoAccept: shop.autoAccept,
+			autoAcceptCheck: await this.reliability.check(shop.id),
 			hours: hours.map((h) => ({
 				weekday: h.weekday,
 				opensAt: h.opensAt,

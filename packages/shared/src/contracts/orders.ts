@@ -6,6 +6,7 @@ import { z } from 'zod';
 import { OrderStatus, SizeClass, VehicleClass } from '../enums';
 import { paginatedSchema, paginationQuerySchema } from '../schemas/common';
 import { adminDeliveryView, buyerDeliveryView, shopDeliveryView } from './riders';
+import { shopHolidayInput } from './shops';
 
 export const MAX_ORDER_LINES = 50;
 export const MAX_LINE_QUANTITY = 99;
@@ -269,6 +270,10 @@ export const shopSettingsBody = z
 		deliveryMode: z.enum(['PLATFORM', 'SELF', 'BOTH']).optional(),
 		minOrderPaisa: z.number().int().min(0).max(10_000_000).optional(),
 		maxDeliveryKm: z.number().int().min(1).max(50).optional(),
+		/** Auto-accept (D-095): only shops that meet the rules may switch it on. */
+		autoAccept: z.boolean().optional(),
+		/** Holiday mode (D-098): set dates to close the shop on those days; null ends it. */
+		holiday: shopHolidayInput.nullable().optional(),
 	})
 	.strict()
 	.refine((v) => Object.keys(v).length > 0, 'Nothing to update');

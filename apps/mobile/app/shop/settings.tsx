@@ -1,5 +1,5 @@
 /**
- * Shop → Shop settings (D-056): pause switch, working hours per weekday (the shop opens and
+ * Shop → Shop settings (D-056): pause switch, holiday (D-098), working hours per weekday (the shop opens and
  * closes for orders by itself — Pakistan time), who delivers, minimum order, delivery distance.
  */
 import { type ShopView, toPaisa, toRupees } from '@qareebgo/shared';
@@ -11,6 +11,7 @@ import { api } from '@/api';
 import { OpenBadge } from '@/components/market';
 import { AppText, Button, Card, Chip, Header, Notice, Screen, TextField } from '@/components/ui';
 import { errorMessage, useLang } from '@/i18n';
+import { HolidayCard } from '@/shop/holiday-card';
 import { SHOP_QUERY } from '@/shop/queries';
 import { colors, radius, space, touch } from '@/theme';
 
@@ -134,6 +135,52 @@ export default function ShopSettingsScreen() {
 					{t('shopSettings.pauseHelp')}
 				</AppText>
 			</Card>
+
+			<Card style={styles.gap}>
+				<View style={styles.row}>
+					<View style={styles.flex}>
+						<AppText variant="heading" color={colors.ink.strong}>
+							{t('shopSettings.autoAccept.title')}
+						</AppText>
+					</View>
+					{update.isPending && update.variables?.autoAccept !== undefined ? (
+						<ActivityIndicator color={colors.brand[600]} />
+					) : (
+						<Switch
+							testID="auto-accept-switch"
+							accessibilityLabel={t('shopSettings.autoAccept.title')}
+							value={s.autoAccept}
+							disabled={update.isPending || (!s.autoAccept && !s.autoAcceptCheck.allowed)}
+							trackColor={{ true: colors.brand[600], false: colors.surface.control }}
+							thumbColor={colors.surface.DEFAULT}
+							onValueChange={(autoAccept) => update.mutate({ autoAccept })}
+						/>
+					)}
+				</View>
+				<AppText variant="small" color={colors.ink.muted}>
+					{s.autoAccept || s.autoAcceptCheck.allowed
+						? t('shopSettings.autoAccept.help')
+						: t('shopSettings.autoAccept.locked', {
+								min: s.autoAcceptCheck.minDelivered,
+								rate: s.autoAcceptCheck.minAcceptanceBps / 100,
+							})}
+				</AppText>
+				<AppText variant="small" color={colors.ink.muted}>
+					{t('shopSettings.autoAccept.progress', {
+						delivered: s.autoAcceptCheck.deliveredCount,
+						rate:
+							s.autoAcceptCheck.acceptanceRateBps === null
+								? t('shopSettings.autoAccept.noRate')
+								: `${Math.floor(s.autoAcceptCheck.acceptanceRateBps / 100)} %`,
+					})}
+				</AppText>
+			</Card>
+
+			<HolidayCard
+				shop={s}
+				saving={update.isPending && update.variables?.holiday !== undefined}
+				onSave={(body) => update.mutate(body)}
+			/>
 
 			<View style={styles.gap}>
 				<View style={styles.sectionHead}>

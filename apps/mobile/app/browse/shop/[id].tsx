@@ -3,7 +3,7 @@
  * shelves (category chips → products), then what other buyers said.
  */
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { formatPKR } from '@qareebgo/shared';
+import { formatPKR, pakistanDate } from '@qareebgo/shared';
 import { useQuery } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
@@ -13,7 +13,7 @@ import { ShopReviews } from '@/buyer/after-sales';
 import { BasketBar } from '@/buyer/basket-bar';
 import { formatDistance, useDeliveryAddress } from '@/buyer/point';
 import { ProductList } from '@/buyer/product-list';
-import { OpenBadge, useLocalName } from '@/components/market';
+import { OpenBadge, formatDay, useLocalName } from '@/components/market';
 import {
 	AppText,
 	Avatar,
@@ -103,7 +103,18 @@ export default function ShopScreen() {
 						</View>
 
 						{!s.deliversHere ? <Notice tone="problem">{t('browse.notDeliverHere')}</Notice> : null}
-						{s.deliversHere && !s.isOpenNow ? (
+						{s.holiday ? (
+							<Notice tone="info">
+								{s.holiday.from <= pakistanDate(new Date())
+									? t('browse.holidayNow', { to: formatDay(s.holiday.to, lang) })
+									: t('browse.holidaySoon', {
+											from: formatDay(s.holiday.from, lang),
+											to: formatDay(s.holiday.to, lang),
+										})}
+								{s.holiday.note ? `\n“${s.holiday.note}”` : ''}
+							</Notice>
+						) : null}
+						{s.deliversHere && !s.isOpenNow && !s.holiday ? (
 							<Notice tone="info">{t('browse.closedCanBrowse')}</Notice>
 						) : null}
 

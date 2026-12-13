@@ -270,6 +270,21 @@ export function formatWhen(iso: string, lang: string) {
 	}
 }
 
+/** A calendar date (YYYY-MM-DD, e.g. a holiday day) as "Fri 20 Mar". */
+export function formatDay(isoDate: string, lang: string) {
+	try {
+		return new Intl.DateTimeFormat(lang === 'ur' ? 'ur-PK' : 'en-PK', {
+			timeZone: 'UTC',
+			weekday: 'short',
+			day: 'numeric',
+			month: 'short',
+			numberingSystem: 'latn',
+		}).format(new Date(`${isoDate}T00:00:00Z`));
+	} catch {
+		return isoDate;
+	}
+}
+
 /** Order steps, newest last. */
 export function Timeline({
 	events,

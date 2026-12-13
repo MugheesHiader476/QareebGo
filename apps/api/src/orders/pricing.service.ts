@@ -20,6 +20,7 @@ import { CategoryIndexService } from '../catalog/category-index.service.js';
 import { StorageService } from '../files/storage.service.js';
 import type { Db } from '../prisma/prisma.service.js';
 import { SettingsService } from '../settings/settings.service.js';
+import { shopHoliday } from '../shops/shop-access.js';
 
 export type PriceInput = {
 	shopId: string;
@@ -42,6 +43,8 @@ export type Priced = Omit<QuoteResponse, 'quoteId' | 'expiresAt' | 'lines'> & {
 		deliveryMode: 'PLATFORM' | 'SELF' | 'BOTH';
 		lat: number;
 		lng: number;
+		/** Auto-accept is on (D-095), read inside the placing transaction. */
+		autoAccept: boolean;
 	};
 	address: {
 		id: string;
@@ -82,7 +85,10 @@ export class PricingService {
 		const problems = new Set<QuoteResponse['problems'][number]>();
 		if (shop.status !== 'ACTIVE') problems.add('SHOP_UNAVAILABLE');
 		if (shop.ownerUserId === buyerId) problems.add('OWN_SHOP');
-		const isOpenNow = isShopOpenAt({ isOpen: shop.isOpen, hours: shop.hours }, at);
+		const isOpenNow = isShopOpenAt(
+			{ isOpen: shop.isOpen, hours: shop.hours, holiday: shopHoliday(shop) },
+			at,
+		);
 		if (!isOpenNow) problems.add('SHOP_CLOSED');
 
 		const snapshot = await this.categories.get();
@@ -197,6 +203,7 @@ export class PricingService {
 				deliveryMode: shop.deliveryMode,
 				lat: shop.lat,
 				lng: shop.lng,
+				autoAccept: shop.autoAccept,
 			},
 			address: {
 				id: address.id,

@@ -688,6 +688,10 @@ model Shop {
   status                ShopStatus                             @default(PENDING_VERIFICATION)
   isOpen                Boolean                                @default(false) @map("is_open")
   autoAccept            Boolean                                @default(false) @map("auto_accept")
+  /// Holiday mode (D-098): Pakistan calendar dates, inclusive. Both set or both null.
+  holidayFrom           DateTime?                              @map("holiday_from") @db.Date
+  holidayTo             DateTime?                              @map("holiday_to") @db.Date
+  holidayNote           String?                                @map("holiday_note") @db.VarChar(120)
   deliveryMode          ShopDeliveryMode                       @default(BOTH) @map("delivery_mode")
   maxDeliveryKm         Int                                    @default(10) @map("max_delivery_km")
   minOrderPaisa         BigInt                                 @default(0) @map("min_order_paisa")

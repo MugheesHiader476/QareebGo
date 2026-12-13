@@ -12,6 +12,7 @@
 import { Injectable, Logger, type OnModuleInit } from '@nestjs/common';
 import {
 	type Actor,
+	AUTO_ACCEPT_RULES,
 	formatPKR,
 	ORDER_STATUSES_RESTORING_STOCK,
 	orderMachine,
@@ -409,11 +410,21 @@ export class OrdersService implements OnModuleInit {
 				payload: {
 					...this.payload(created, 'PLACED', 'BUYER'),
 					itemsCount: priced.lines.reduce((n, l) => n + l.quantity, 0),
+					autoAccepted: priced.shopRow.autoAccept,
 				},
 			});
-			return created;
+			// Auto-accept (D-095): a proven shop's order is accepted in the same transaction, through
+			// the state machine as the system. Stock was taken above, so nothing unavailable is accepted.
+			if (priced.shopRow.autoAccept)
+				await this.move(tx, created, 'CONFIRMED', 'SYSTEM', null, {
+					reason: 'AUTO_ACCEPT',
+					data: { prepMinutes: AUTO_ACCEPT_RULES.prepMinutes },
+					meta: { autoAccept: true, prepMinutes: AUTO_ACCEPT_RULES.prepMinutes },
+				});
+			return { ...created, autoAccepted: priced.shopRow.autoAccept };
 		});
 		await this.redis.client.del(quoteKey(body.quoteId));
+		if (order.autoAccepted) return order.id; // no answer timers: already accepted
 		await this.scheduleShopTimers(order.id, placedAt).catch((error: unknown) =>
 			// The reconciler re-creates timers that failed to schedule.
 			this.logger.warn(

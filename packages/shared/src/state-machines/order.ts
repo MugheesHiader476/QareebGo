@@ -11,7 +11,12 @@ export const orderMachine = defineMachine<OrderStatus>({
 	initial: 'PLACED',
 	terminal: ['REJECTED', 'CANCELLED', 'RETURNED', 'COMPLETED'],
 	transitions: [
-		{ from: 'PLACED', to: 'CONFIRMED', actors: ['SHOP'], description: 'Shop accepts the order' },
+		{
+			from: 'PLACED',
+			to: 'CONFIRMED',
+			actors: ['SHOP', 'SYSTEM'],
+			description: 'Shop accepts the order, or auto-accept does it for a proven shop (D-095)',
+		},
 		{ from: 'PLACED', to: 'REJECTED', actors: ['SHOP'], description: 'Shop rejects with a reason' },
 		{
 			from: 'PLACED',

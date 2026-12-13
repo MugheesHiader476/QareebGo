@@ -35,11 +35,34 @@ function dayCovers(day: ShopDay | undefined, minutes: number, part: 'same' | 'sp
 	return part === 'same' ? minutes >= open : minutes < close;
 }
 
+/** Pakistan calendar date (YYYY-MM-DD) for an instant. */
+export function pakistanDate(at: Date): string {
+	return new Date(at.getTime() + PK_OFFSET_MINUTES * 60_000).toISOString().slice(0, 10);
+}
+
+/**
+ * Holiday mode (D-098): closed from `from` to `to`, both Pakistan calendar dates and inclusive.
+ * Missing dates = no holiday.
+ */
+export type ShopHoliday = { from: string | null; to: string | null };
+
+export function isOnHolidayAt(holiday: ShopHoliday | null | undefined, at: Date): boolean {
+	if (!holiday?.from || !holiday.to) return false;
+	const today = pakistanDate(at);
+	return today >= holiday.from && today <= holiday.to;
+}
+
+/** The holiday is still to come or running (not over yet). */
+export function holidayNotOver(holiday: ShopHoliday | null | undefined, at: Date): boolean {
+	return !!holiday?.from && !!holiday.to && pakistanDate(at) <= holiday.to;
+}
+
 export function isShopOpenAt(
-	shop: { isOpen: boolean; hours: readonly ShopDay[] },
+	shop: { isOpen: boolean; hours: readonly ShopDay[]; holiday?: ShopHoliday | null },
 	at: Date,
 ): boolean {
 	if (!shop.isOpen) return false;
+	if (isOnHolidayAt(shop.holiday, at)) return false;
 	if (shop.hours.length === 0) return true;
 	const { weekday, minutes } = pakistanClock(at);
 	const today = shop.hours.find((d) => d.weekday === weekday);

@@ -50,7 +50,9 @@ export function RingOverlay() {
 					{t('shopOrders.newOrder')}
 				</AppText>
 				<AppText center color={colors.ink.inverse}>
-					{t('shopOrders.newOrderBody', { orderNo: first.orderNo })}
+					{first.autoAccepted
+						? t('shopOrders.autoAcceptedBody', { orderNo: first.orderNo })
+						: t('shopOrders.newOrderBody', { orderNo: first.orderNo })}
 				</AppText>
 				{ringing.length > 1 ? (
 					<AppText center weight="bold" color={colors.ink.inverse}>

@@ -31,6 +31,7 @@ import { GeoService } from '../geo/geo.service.js';
 import { Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { RedisService } from '../redis/redis.service.js';
+import { shopHoliday, shopHolidayView } from '../shops/shop-access.js';
 
 type Point = { lat: number; lng: number };
 type NearShop = ShopCard & { hours: ShopDay[]; maxDeliveryM: number };
@@ -79,6 +80,9 @@ export class BrowseService {
 			FROM shops s
 			WHERE s.status = 'ACTIVE'
 			  AND ST_DWithin(s.location, ${pointSql(p)}, s.max_delivery_km * 1000)
+			  -- Holiday mode (D-098): hidden on its closed Pakistan days.
+			  AND NOT (s.holiday_from IS NOT NULL
+			           AND (now() AT TIME ZONE 'Asia/Karachi')::date BETWEEN s.holiday_from AND s.holiday_to)
 			  ${onlyIds ? Prisma.sql`AND s.id = ANY(${onlyIds}::uuid[])` : Prisma.empty}
 			ORDER BY dist
 			LIMIT ${MAX_NEARBY_SHOPS}`;
@@ -175,12 +179,16 @@ export class BrowseService {
 			nameUr: shop.nameUr,
 			shopType: shop.shopType,
 			distanceM,
-			isOpenNow: isShopOpenAt({ isOpen: shop.isOpen, hours: days }, now),
+			isOpenNow: isShopOpenAt(
+				{ isOpen: shop.isOpen, hours: days, holiday: shopHoliday(shop) },
+				now,
+			),
 			todaysHours: todaysHours(days, now),
 			ratingAvg: Number(shop.ratingAvg),
 			ratingCount: shop.ratingCount,
 			minOrderPaisa: Number(shop.minOrderPaisa),
 			landmarkText: shop.landmarkText,
+			holiday: shopHolidayView(shop, now),
 			deliveryMode: shop.deliveryMode,
 			deliversHere: distanceM <= shop.maxDeliveryKm * 1000,
 			hours: days.sort((a, b) => a.weekday - b.weekday),
@@ -359,7 +367,10 @@ export class BrowseService {
 				nameUr: shop.nameUr,
 				shopType: shop.shopType,
 				distanceM: Math.round(d?.dist ?? 0),
-				isOpenNow: isShopOpenAt({ isOpen: shop.isOpen, hours: days }, now),
+				isOpenNow: isShopOpenAt(
+					{ isOpen: shop.isOpen, hours: days, holiday: shopHoliday(shop) },
+					now,
+				),
 				todaysHours: todaysHours(days, now),
 				ratingAvg: Number(shop.ratingAvg),
 				ratingCount: shop.ratingCount,
