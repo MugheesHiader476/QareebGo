@@ -13,6 +13,7 @@ import { Injectable, Logger, type OnModuleInit } from '@nestjs/common';
 import {
 	type Actor,
 	AUTO_ACCEPT_RULES,
+	LOW_STOCK_AT,
 	formatPKR,
 	ORDER_STATUSES_RESTORING_STOCK,
 	orderMachine,
@@ -436,15 +437,19 @@ export class OrdersService implements OnModuleInit {
 		return order.id;
 	}
 
-	/** Tracked stock: guarded decrement, so two buyers can never both get the last item. */
+	/**
+	 * Tracked stock: guarded decrement, so two buyers can never both get the last item. When an order takes a
+	 * product down to LOW_STOCK_AT or less (from above it), the shop is told; again when it sells out (D-105).
+	 */
 	private async takeStock(tx: Db, priced: Priced) {
 		for (const line of priced.lines) {
 			if (line.stockMode !== 'TRACKED') continue;
-			const taken = await tx.$executeRaw`
+			const [taken] = await tx.$queryRaw<{ stock_qty: number }[]>`
 				UPDATE products SET stock_qty = stock_qty - ${line.quantity},
 				       in_stock = (stock_qty - ${line.quantity}) > 0, updated_at = now()
-				WHERE id = ${line.productId}::uuid AND stock_mode = 'TRACKED' AND stock_qty >= ${line.quantity}`;
-			if (taken !== 1)
+				WHERE id = ${line.productId}::uuid AND stock_mode = 'TRACKED' AND stock_qty >= ${line.quantity}
+				RETURNING stock_qty`;
+			if (!taken)
 				throw AppError.conflict(
 					'OUT_OF_STOCK',
 					'Some items just sold out. Please check your basket again.',
@@ -452,6 +457,20 @@ export class OrdersService implements OnModuleInit {
 						productId: line.productId,
 					},
 				);
+			const left = taken.stock_qty;
+			// Once when it gets low, and once more when the last one sells.
+			if (left === 0 || (left <= LOW_STOCK_AT && left + line.quantity > LOW_STOCK_AT))
+				await this.outbox.add(tx, {
+					aggregateType: 'product',
+					aggregateId: line.productId,
+					eventType: 'product.low_stock',
+					payload: {
+						shopId: priced.shopRow.id,
+						productId: line.productId,
+						name: line.name,
+						left,
+					},
+				});
 		}
 	}
 

@@ -18,6 +18,9 @@ export const productImageView = z.object({
 	thumbUrl: z.url().nullable(),
 });
 
+/** Tracked stock at or below this many counts as "running low" (doc 18 §2.7, D-105). */
+export const LOW_STOCK_AT = 3;
+
 export const productView = z.object({
 	id: z.uuid(),
 	name: z.string(),

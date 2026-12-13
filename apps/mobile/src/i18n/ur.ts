@@ -493,6 +493,7 @@ export const ur: Dictionary = {
 		emptySearch: 'آپ کی تلاش سے کوئی چیز نہیں ملی۔',
 		live: 'لائیو',
 		outOfStock: 'ختم',
+		lowLeft: 'صرف {{count}} باقی — جلد مزید منگوائیں',
 		empty: 'ابھی کوئی چیز نہیں۔ پہلی چیز شامل کریں، ایک منٹ سے کم لگے گا۔',
 		waiting: 'ہماری ٹیم کی منظوری کا انتظار',
 		rejected: 'نامنظور: {{note}}',

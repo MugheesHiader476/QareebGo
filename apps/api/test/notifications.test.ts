@@ -198,6 +198,57 @@ describe('notifications and live updates', () => {
 			});
 		});
 
+		it('the shop is told once when tracked stock runs low, and again when it sells out (D-105)', async () => {
+			const soap = await m.product('cooking-oil', {
+				name: 'Soap',
+				stockMode: 'TRACKED',
+				stockQty: 5,
+			});
+			const buy = async (quantity: number) => {
+				const q = await request(t.http)
+					.post('/v1/checkout/quote')
+					.set(m.buyer.auth)
+					.send({
+						shopId: m.shop.id,
+						items: [{ productId: soap.id, quantity }],
+						addressId: m.addressId,
+					})
+					.expect(200);
+				await request(t.http)
+					.post('/v1/orders')
+					.set(m.buyer.auth)
+					.set('Idempotency-Key', `key-${q.body.quoteId}`)
+					.send({ quoteId: q.body.quoteId, paymentMethod: 'COD' })
+					.expect(201);
+				await drainOutbox();
+			};
+			const stockPushes = () =>
+				push.sent
+					.map((p) => p.message)
+					.filter((msg) => ['lowStockShop', 'soldOutShop'].includes(String(msg.data?.type)));
+
+			await buy(1); // 4 left: fine
+			expect(stockPushes()).toHaveLength(0);
+			await buy(1); // 3 left: running low
+			expect(stockPushes()).toMatchObject([
+				{
+					body: 'Soap: صرف 3 باقی۔ ختم ہونے سے پہلے مزید منگوا لیں۔',
+					data: { productId: soap.id },
+				},
+			]);
+			await buy(1); // 2 left: already told
+			expect(stockPushes()).toHaveLength(1);
+			await buy(2); // sold out
+			expect(stockPushes().map((msg) => msg.data?.type)).toEqual(['lowStockShop', 'soldOutShop']);
+			expect(
+				push.sent.filter(
+					(p) =>
+						p.tokens[0] === 'buyer-phone-token-1' &&
+						['lowStockShop', 'soldOutShop'].includes(String(p.message.data?.type)),
+				),
+			).toHaveLength(0);
+		});
+
 		it('dead device tokens are removed when push says so', async () => {
 			const original = push.send.bind(push);
 			push.send = async (tokens, message) => {

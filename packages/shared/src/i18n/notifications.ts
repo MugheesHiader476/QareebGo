@@ -87,6 +87,20 @@ export const NOTIFICATION_TEMPLATES = {
 			en: 'Order {{orderNo}} was cancelled. Please try another shop.',
 		},
 	},
+	lowStockShop: {
+		title: { ur: 'اسٹاک کم ہو رہا ہے', en: 'Running low' },
+		body: {
+			ur: '{{name}}: صرف {{left}} باقی۔ ختم ہونے سے پہلے مزید منگوا لیں۔',
+			en: '{{name}}: only {{left}} left. Restock before it runs out.',
+		},
+	},
+	soldOutShop: {
+		title: { ur: 'اسٹاک ختم', en: 'Sold out' },
+		body: {
+			ur: '{{name}} ختم ہو گیا اور خریداروں کو "دستیاب نہیں" دکھ رہا ہے۔ نیا اسٹاک آنے پر تعداد لکھ دیں۔',
+			en: '{{name}} is sold out and shows as unavailable to buyers. Enter the new count when stock arrives.',
+		},
+	},
 	orderCancelledShop: {
 		title: { ur: 'آرڈر {{orderNo}} منسوخ', en: 'Order {{orderNo}} cancelled' },
 		body: {

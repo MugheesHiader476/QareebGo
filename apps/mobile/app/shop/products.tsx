@@ -3,7 +3,7 @@
  * price (tap to edit) and an in-stock switch. "Add product" opens the < 60 s add flow.
  */
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { formatPKR, type ProductView, toPaisa } from '@qareebgo/shared';
+import { formatPKR, type ProductView, toPaisa, LOW_STOCK_AT } from '@qareebgo/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
@@ -150,6 +150,14 @@ export default function ProductsScreen() {
 											) : null}
 										</AppText>
 										<StatusLine product={p} />
+										{p.stockMode === 'TRACKED' &&
+										p.stockQty !== null &&
+										p.stockQty > 0 &&
+										p.stockQty <= LOW_STOCK_AT ? (
+											<AppText variant="small" weight="semibold" color={colors.status.pending.fg}>
+												{t('products.lowLeft', { count: p.stockQty })}
+											</AppText>
+										) : null}
 									</View>
 								</Pressable>
 								<View style={styles.stock}>

@@ -91,6 +91,12 @@ function handle(data: PushData, opened: boolean) {
 			});
 		return;
 	}
+	// D-105: running low / sold out opens the shop's Products tab.
+	if (data.type === 'lowStockShop' || data.type === 'soldOutShop') {
+		void queryClient.invalidateQueries({ queryKey: ['shop-products'] });
+		if (opened) router.push('/shop/products');
+		return;
+	}
 	// M5: weekly bills open the shop's Money tab; complaints open the complaint.
 	if (data.type && BILL_TYPES.has(data.type)) {
 		void queryClient.invalidateQueries({ queryKey: ['shop-money'] });

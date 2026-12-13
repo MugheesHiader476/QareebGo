@@ -56,6 +56,7 @@ export class OrderEventsHandler implements OnModuleInit {
 		this.bus.on('user.reset_code_issued', (e) => this.onSecurity(e, 'securityResetCodeIssued'));
 		this.bus.on('user.password_changed', (e) => this.onSecurity(e, 'securityPasswordChanged'));
 		this.bus.on('shop.auto_accept.stopped', (e) => this.onAutoAcceptStopped(e));
+		this.bus.on('product.low_stock', (e) => this.onLowStock(e));
 		this.bus.on('shop.verification.approved', (e) =>
 			this.onVerification(e, 'verificationApproved'),
 		);
@@ -182,6 +183,22 @@ export class OrderEventsHandler implements OnModuleInit {
 			default:
 				return; // returned / completed: live hint only
 		}
+	}
+
+	/** Tracked stock fell to LOW_STOCK_AT or below (D-105): tell the shop owner once. */
+	private async onLowStock(event: PublishedEvent) {
+		const p = event.payload as { shopId: string; productId: string; name: string; left: number };
+		const shop = await this.prisma.shop.findUnique({
+			where: { id: p.shopId },
+			select: { ownerUserId: true },
+		});
+		if (!shop) return;
+		await this.notifications.notify(
+			shop.ownerUserId,
+			p.left > 0 ? 'lowStockShop' : 'soldOutShop',
+			{ name: p.name, left: p.left },
+			{ eventId: event.eventId, push: 'updates', data: { productId: p.productId } },
+		);
 	}
 
 	private async onAutoAcceptStopped(event: PublishedEvent) {

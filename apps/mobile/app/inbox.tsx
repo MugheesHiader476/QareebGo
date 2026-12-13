@@ -54,6 +54,10 @@ export default function InboxScreen() {
 
 	const open = (n: (typeof items)[number]) => {
 		if (!n.readAt) void api.notifications.read(n.id).then(() => invalidateOrder());
+		if (n.type === 'lowStockShop' || n.type === 'soldOutShop') {
+			router.push('/shop/products');
+			return;
+		}
 		const orderId = typeof n.data?.orderId === 'string' ? n.data.orderId : null;
 		if (!orderId) return;
 		if (n.data?.chat) {

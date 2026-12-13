@@ -488,6 +488,7 @@ export const en = {
 		emptySearch: 'No products match your search.',
 		live: 'Live',
 		outOfStock: 'Out of stock',
+		lowLeft: 'Only {{count}} left — restock soon',
 		empty: 'No products yet. Add your first one — it takes under a minute.',
 		waiting: 'Waiting for approval by our team',
 		rejected: 'Not approved: {{note}}',
