@@ -26,9 +26,9 @@ describe('browse & search', () => {
 	/** A second shop owned by someone else, at `lat`. */
 	async function otherShop(
 		lat: number,
-		data: { isOpen?: boolean; status?: 'ACTIVE' | 'SUSPENDED' } = {},
+		data: { isOpen?: boolean; status?: 'ACTIVE' | 'SUSPENDED'; phone?: string } = {},
 	) {
-		const owner = await loginAs(t, '03001110005');
+		const owner = await loginAs(t, data.phone ?? '03001110005');
 		const shop = await createShop(t.prisma, owner.userId, m.district.id, data.status ?? 'ACTIVE');
 		await t.prisma.shop.update({
 			where: { id: shop.id },
@@ -103,6 +103,44 @@ describe('browse & search', () => {
 			.expect(200);
 		expect(next.body.items.map((p: { pricePaisa: number }) => p.pricePaisa)).toEqual([30_000]);
 		expect(next.body.nextCursor).toBeNull();
+	});
+
+	it('better-rated shops come first in shop lists and search; every shop is still listed (D-099)', async () => {
+		const great = await otherShop(31.525);
+		const fresh = await otherShop(31.52, { phone: '03001110006' });
+		const closedBest = await otherShop(31.522, { phone: '03001110007', isOpen: false });
+		await t.prisma.shop.update({
+			where: { id: great.id },
+			data: { ratingAvg: 4.8, ratingCount: 50 },
+		});
+		await t.prisma.shop.update({
+			where: { id: m.shop.id },
+			data: { ratingAvg: 3, ratingCount: 20 },
+		});
+		await t.prisma.shop.update({
+			where: { id: closedBest.id },
+			data: { ratingAvg: 5, ratingCount: 300 },
+		});
+		for (const shopId of [m.shop.id, great.id, fresh.id, closedBest.id])
+			await m.product('sugar', { name: 'Cheeni 1kg', shopId, pricePaisa: 15_000n });
+		const order = [great.id, fresh.id, m.shop.id];
+
+		// Shop list: open first, then by rating (a new shop sits between good and poor ones).
+		const shops = await request(t.http).get(`/v1/shops?${at}`).expect(200);
+		expect(shops.body.items.map((s: { id: string }) => s.id)).toEqual([...order, closedBest.id]);
+		const home = await request(t.http).get(`/v1/home?${at}`).expect(200);
+		expect(home.body.shops.map((s: { id: string }) => s.id)).toEqual([...order, closedBest.id]);
+
+		const shopOrder = (items: { shop: { id: string } }[]) => items.map((p) => p.shop.id);
+		// The same product from several shops: better-rated shop first, for search and lists.
+		const search = await request(t.http).get(`/v1/products?${at}&q=cheeni`).expect(200);
+		expect(shopOrder(search.body.items)).toEqual(order);
+		expect(search.body.items[0].shop).toMatchObject({ ratingAvg: 4.8, ratingCount: 50 });
+		const popular = await request(t.http).get(`/v1/products?${at}&sort=popular`).expect(200);
+		expect(shopOrder(popular.body.items)).toEqual(order);
+		// Same price: the rating breaks the tie.
+		const cheap = await request(t.http).get(`/v1/products?${at}&sort=price_asc`).expect(200);
+		expect(shopOrder(cheap.body.items)).toEqual(order);
 	});
 
 	it('product detail; hidden, switched-off-category and unknown products are 404', async () => {

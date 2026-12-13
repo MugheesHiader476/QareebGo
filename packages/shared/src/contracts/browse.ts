@@ -42,6 +42,9 @@ export const productCard = z.object({
 		nameUr: z.string().nullable(),
 		distanceM: z.number().int(),
 		isOpenNow: z.boolean(),
+		/** The shop's average stars (0 = no reviews yet) and how many reviews (D-099). */
+		ratingAvg: z.number(),
+		ratingCount: z.number().int(),
 	}),
 });
 export type ProductCard = z.infer<typeof productCard>;

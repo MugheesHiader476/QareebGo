@@ -183,7 +183,11 @@ export function BuyProductCard({ product, wide }: { product: ProductCardData; wi
 				unit={product.unitLabel ?? ''}
 				pricePaisa={product.pricePaisa}
 				compareAtPaisa={product.compareAtPaisa}
-				shopName={name(product.shop)}
+				shopName={
+					product.shop.ratingCount > 0
+						? `${name(product.shop)} ★ ${product.shop.ratingAvg.toFixed(1)}`
+						: name(product.shop)
+				}
 				{...(product.thumbUrl ? { imageUri: product.thumbUrl } : {})}
 				quantity={product.inStock ? quantity : 0}
 				addLabel={product.inStock ? t('browse.add') : t('browse.outOfStock')}

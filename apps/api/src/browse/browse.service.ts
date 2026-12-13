@@ -4,12 +4,18 @@
  *  - "Nearby" = ACTIVE shops whose delivery range (shops.max_delivery_km) covers the buyer's point,
  *    ordered by distance (PostGIS). Whether a shop is open now comes from its hours (D-056).
  *  - Lists and search show only ACTIVE products of open shops, in active categories.
+ *  - Shop lists: open first, then the shop's rating score, then distance (D-099). Every shop that
+ *    delivers to the buyer is listed; better-rated ones come first.
  *  - Search: FTS + trigram on product names ∪ products in categories the keyword scorer matches;
- *    rank = text × 0.5 + in stock × 0.2 + nearness × 0.2 + rating × 0.05 + popularity × 0.05.
+ *    rank = text × 0.4 + shop rating × 0.3 + in stock × 0.15 + nearness × 0.1 + popularity × 0.05
+ *    (D-099). The same product from several shops is ordered by the shops' ratings. "Popular"
+ *    lists put in-stock first, then better-rated shops. Price and nearest sorts keep their order
+ *    and use the rating only to break ties.
  *  - Home and suggestions are cached 60 s in Redis per (rounded point, query).
  */
 import { Injectable } from '@nestjs/common';
 import {
+	compareShopsForBuyer,
 	type HomeResponse,
 	isShopOpenAt,
 	normaliseText,
@@ -21,6 +27,7 @@ import {
 	type ShopCard,
 	type ShopDay,
 	type ShopDetail,
+	shopRankScore,
 	todaysHours,
 } from '@qareebgo/shared';
 import { foundOr404 } from '../auth/ownership.js';
@@ -147,8 +154,8 @@ export class BrowseService {
 			const ids = new Set(selling.map((s) => s.shopId));
 			shops = shops.filter((s) => ids.has(s.id));
 		}
-		// Open shops first, then by distance.
-		shops.sort((a, b) => Number(b.isOpenNow) - Number(a.isOpenNow) || a.distanceM - b.distanceM);
+		// Open shops first, then better-rated, then nearer (D-099).
+		shops.sort(compareShopsForBuyer);
 		const offset = decodeOffset(q.cursor);
 		const page = shops.slice(offset, offset + q.limit);
 		return {
@@ -233,6 +240,7 @@ export class BrowseService {
 		if (!categoryFilter.length) return { cards: [], more: false };
 		const shopIds = shops.map((s) => s.id);
 		const shopDist = shops.map((s) => s.distanceM);
+		const shopRank = shops.map((s) => shopRankScore(s));
 		const text = opts.q ? normaliseText(opts.q) : null;
 		// Categories the keyword scorer recognises in the query ("cheeni" → Sugar & gur).
 		const textCats = opts.q
@@ -247,21 +255,22 @@ export class BrowseService {
 			: Prisma.sql`0`;
 		const order =
 			opts.sort === 'price_asc'
-				? Prisma.sql`p.price_paisa ASC, p.id`
+				? Prisma.sql`p.price_paisa ASC, sd.rank DESC, p.id`
 				: opts.sort === 'price_desc'
-					? Prisma.sql`p.price_paisa DESC, p.id`
+					? Prisma.sql`p.price_paisa DESC, sd.rank DESC, p.id`
 					: opts.sort === 'nearest'
-						? Prisma.sql`sd.dist ASC, p.sold_count DESC, p.id`
+						? Prisma.sql`sd.dist ASC, sd.rank DESC, p.sold_count DESC, p.id`
 						: opts.sort === 'popular' || !text
-							? Prisma.sql`p.in_stock DESC, p.sold_count DESC, p.rating_avg DESC, sd.dist ASC, p.id`
-							: Prisma.sql`score DESC, p.id`;
+							? Prisma.sql`p.in_stock DESC, sd.rank DESC, p.sold_count DESC, sd.dist ASC, p.id`
+							: Prisma.sql`score DESC, sd.rank DESC, p.id`;
 		const rows = await this.prisma.$queryRaw<{ id: string; dist: number }[]>`
 			SELECT p.id, sd.dist,
-				${textScore} * 0.5 + (CASE WHEN p.in_stock THEN 0.2 ELSE 0 END)
-				+ 0.2 * (1 - least(sd.dist / 10000.0, 1)) + 0.05 * (p.rating_avg / 5.0)
+				${textScore} * 0.4 + 0.3 * sd.rank + (CASE WHEN p.in_stock THEN 0.15 ELSE 0 END)
+				+ 0.1 * (1 - least(sd.dist / 10000.0, 1))
 				+ 0.05 * least(p.sold_count / 100.0, 1) AS score
 			FROM products p
-			JOIN unnest(${shopIds}::uuid[], ${shopDist}::int[]) AS sd(shop_id, dist) ON sd.shop_id = p.shop_id
+			JOIN unnest(${shopIds}::uuid[], ${shopDist}::int[], ${shopRank}::float8[])
+			  AS sd(shop_id, dist, rank) ON sd.shop_id = p.shop_id
 			WHERE p.status = 'ACTIVE' AND p.deleted_at IS NULL
 			  AND p.category_id = ANY(${categoryFilter}::uuid[])
 			  ${opts.inStockOnly ? Prisma.sql`AND p.in_stock` : Prisma.empty}
@@ -319,6 +328,8 @@ export class BrowseService {
 						nameUr: shop?.nameUr ?? null,
 						distanceM: shop?.distanceM ?? 0,
 						isOpenNow: shop?.isOpenNow ?? false,
+						ratingAvg: shop?.ratingAvg ?? 0,
+						ratingCount: shop?.ratingCount ?? 0,
 					},
 				};
 			});
@@ -438,7 +449,7 @@ export class BrowseService {
 		return this.cached(this.cacheKey('home', p), async () => {
 			const place = await this.geo.resolve(p.lat, p.lng);
 			const shops = await this.nearbyShops(p);
-			shops.sort((a, b) => Number(b.isOpenNow) - Number(a.isOpenNow) || a.distanceM - b.distanceM);
+			shops.sort(compareShopsForBuyer);
 			const popular = await this.queryProducts(
 				shops.filter((s) => s.isOpenNow),
 				{ sort: 'popular', limit: 20, offset: 0, inStockOnly: true },
@@ -469,6 +480,7 @@ export class BrowseService {
 				.map((c) => ({ id: c.id, nameEn: c.nameEn, nameUr: c.nameUr }));
 			const shops = nearby
 				.filter((s) => `${normaliseText(s.name)} ${normaliseText(s.nameUr ?? '')}`.includes(key))
+				.sort(compareShopsForBuyer)
 				.slice(0, 4)
 				.map((s) => this.toCard(s));
 			return { products: products.cards, categories, shops };

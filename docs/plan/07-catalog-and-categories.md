@@ -125,7 +125,7 @@ R1: PostgreSQL only.
 1. Normalise the query exactly like product names.
 2. Expand with synonyms: `search_synonyms(group_id, term, lang)` — e.g. {sugar, cheeni, چینی}, {flour, atta, آٹا}. Seeded with the keyword dictionary.
 3. Candidates: FTS on `products.search_tsv` (`simple` config) ∪ trigram on `name`/`name_ur` ∪ products in categories whose keywords match.
-4. Rank: `text_score × 0.5 + in_stock × 0.2 + distance_decay × 0.2 + shop_rating × 0.05 + popularity × 0.05`.
+4. Rank: `text_score × 0.4 + shop_rating × 0.3 + in_stock × 0.15 + distance_decay × 0.1 + popularity × 0.05`, where `shop_rating` is the smoothed shop score in `packages/shared/src/orders/shop-rank.ts` (D-099; was 0.5 / 0.2 / 0.2 / 0.05 / 0.05). Shop lists: open first, then shop rating, then distance.
 5. Only `ACTIVE` products from `ACTIVE`, open shops within delivery range of the buyer's district.
 6. `GET /search/suggest` is debounced (300 ms) on the client and cached 60 s per (query, district) in Redis.
 

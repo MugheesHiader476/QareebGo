@@ -145,7 +145,14 @@ export default function ProductScreen() {
 									{name(p.shop)}
 								</AppText>
 								<AppText variant="small" color={colors.ink.muted}>
-									{t('browse.away', { distance: formatDistance(p.shop.distanceM) })}
+									{[
+										t('browse.away', { distance: formatDistance(p.shop.distanceM) }),
+										p.shop.ratingCount > 0
+											? `★ ${p.shop.ratingAvg.toFixed(1)} (${p.shop.ratingCount})`
+											: null,
+									]
+										.filter(Boolean)
+										.join(' · ')}
 								</AppText>
 							</View>
 							<OpenBadge open={p.shop.isOpenNow} />
