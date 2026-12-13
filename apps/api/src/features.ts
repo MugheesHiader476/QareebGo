@@ -12,6 +12,7 @@ import { MoneyModule } from './money/money.module.js';
 import { FilesModule } from './files/files.module.js';
 import { GeoModule } from './geo/geo.module.js';
 import { HealthModule } from './health/health.controller.js';
+import { KpiModule } from './kpi/kpi.module.js';
 import { NotificationsModule } from './notifications/notifications.module.js';
 import { OrdersModule } from './orders/orders.module.js';
 import { ProductsModule } from './products/products.module.js';
@@ -34,4 +35,5 @@ export const FEATURE_MODULES = [
 	DeliveryModule,
 	MoneyModule,
 	ChatModule,
+	KpiModule,
 ];

@@ -43,4 +43,5 @@ export * from './contracts/browse';
 export * from './contracts/orders';
 export * from './contracts/riders';
 export * from './contracts/money';
+export * from './contracts/kpi';
 export * from './dispatch/dispatch';

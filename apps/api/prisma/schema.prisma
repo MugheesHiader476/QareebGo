@@ -560,6 +560,7 @@ model District {
   products     Product[]
   orders       Order[]
   feeRules     DeliveryFeeRule[]
+  kpiDaily     KpiDaily[]
 
   @@map("districts")
 }
@@ -1631,4 +1632,33 @@ model OrderChatRead {
 
   @@id([orderId, side])
   @@map("order_chat_reads")
+}
+
+/// Admin KPI dashboard rollup (doc 18 §2.6, D-097): one row per district per Pakistan day (by
+/// order placed time). Rebuilt by the worker every hour for today and yesterday; read-only to staff.
+model KpiDaily {
+  districtId         String   @map("district_id") @db.Uuid
+  day                DateTime @db.Date
+  ordersPlaced       Int      @default(0) @map("orders_placed")
+  gmvDeliveredPaisa  BigInt   @default(0) @map("gmv_delivered_paisa")
+  keptCount          Int      @default(0) @map("kept_count")
+  droppedCount       Int      @default(0) @map("dropped_count")
+  missedCount        Int      @default(0) @map("missed_count")
+  deliveredCount     Int      @default(0) @map("delivered_count")
+  cancelledCount     Int      @default(0) @map("cancelled_count")
+  disputedCount      Int      @default(0) @map("disputed_count")
+  riderSearches      Int      @default(0) @map("rider_searches")
+  riderAssigned      Int      @default(0) @map("rider_assigned")
+  riderWithin10      Int      @default(0) @map("rider_within_10")
+  riderSecondsSum    BigInt   @default(0) @map("rider_seconds_sum")
+  riderMedianSeconds Int?     @map("rider_median_seconds")
+  activeShops        Int      @default(0) @map("active_shops")
+  activeRiders       Int      @default(0) @map("active_riders")
+  updatedAt          DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
+
+  district District @relation(fields: [districtId], references: [id])
+
+  @@id([districtId, day])
+  @@index([day])
+  @@map("kpi_daily")
 }

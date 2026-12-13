@@ -12,7 +12,17 @@ export type NavItem = {
 };
 
 export type IconName =
-	'home' | 'shield' | 'users' | 'store' | 'tag' | 'truck' | 'chat' | 'wallet' | 'settings' | 'list';
+	| 'home'
+	| 'shield'
+	| 'users'
+	| 'store'
+	| 'tag'
+	| 'truck'
+	| 'chat'
+	| 'wallet'
+	| 'settings'
+	| 'list'
+	| 'chart';
 
 export const NAV: NavItem[] = [
 	{ href: '/', label: 'Dashboard', icon: 'home' },
@@ -35,6 +45,7 @@ export const NAV: NavItem[] = [
 		permission: 'catalog.manage',
 	},
 	{ href: '/orders', label: 'Orders', icon: 'store', permission: 'orders.view' },
+	{ href: '/kpi', label: 'Pilot numbers', icon: 'chart', permission: 'orders.manage' },
 	{
 		href: '/deliveries',
 		label: 'Riders & delivery',
