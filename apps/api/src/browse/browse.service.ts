@@ -326,6 +326,10 @@ export class BrowseService {
 						file && file.status === 'READY' && file.bucket === 'public'
 							? this.storage.publicUrl(variants.medium ?? file.key)
 							: null,
+					thumbSmallUrl:
+						file && file.status === 'READY' && file.bucket === 'public'
+							? this.storage.publicUrl(variants.thumb ?? variants.medium ?? file.key)
+							: null,
 					categoryId: p.categoryId,
 					shop: {
 						id: p.shopId,

@@ -11,7 +11,9 @@ import {
 	StyleSheet,
 	View,
 	useWindowDimensions,
+	Switch,
 } from 'react-native';
+import { useDataSaver } from '@/state/data-saver';
 import { api, APP_VERSION, clearLocalData } from '@/api';
 
 /** Public pages (privacy, terms, support) — EXPO_PUBLIC_WEB_URL, e.g. https://qareebgo.pk. */
@@ -185,6 +187,8 @@ export function AccountScreen({ mode, onBack }: { mode: Mode; onBack?: () => voi
 	const signedOut = useSession((s) => s.signedOut);
 	const queryClient = useQueryClient();
 	const [sheet, setSheet] = useState<'delete' | 'lang' | null>(null);
+	const saveData = useDataSaver((s) => s.on);
+	const setSaveData = useDataSaver((s) => s.setOn);
 	const [typed, setTyped] = useState('');
 	const [deletePassword, setDeletePassword] = useState('');
 	const [deleteError, setDeleteError] = useState<string | null>(null);
@@ -301,6 +305,23 @@ export function AccountScreen({ mode, onBack }: { mode: Mode; onBack?: () => voi
 						title={t('account.batteryGuide')}
 						subtitle={t('account.batteryGuideHint')}
 						onPress={() => router.push('/battery-guide')}
+					/>
+				) : null}
+				{mode === 'buyer' ? (
+					<ListRow
+						testID="save-data"
+						icon="cellular-outline"
+						title={t('account.saveData')}
+						subtitle={t('account.saveDataHint')}
+						right={
+							<Switch
+								accessibilityLabel={t('account.saveData')}
+								value={saveData}
+								onValueChange={setSaveData}
+								trackColor={{ true: colors.brand[600], false: colors.surface.control }}
+								thumbColor={colors.surface.DEFAULT}
+							/>
+						}
 					/>
 				) : null}
 				{mode === 'buyer' ? (

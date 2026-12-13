@@ -316,6 +316,8 @@ export const ur: Dictionary = {
 		replace: 'جی ہاں، بدل دیں',
 	},
 	account: {
+		saveData: 'ڈیٹا بچائیں',
+		saveDataHint: 'چھوٹی تصویریں، ہر چیز کی ایک تصویر، نقشہ صرف تب جب پارسل راستے میں ہو',
 		security: 'لاگ اِن اور حفاظت',
 		changePassword: 'پاس ورڈ تبدیل کریں',
 		recoveryCode: 'نیا ریکوری کوڈ',
@@ -586,6 +588,7 @@ export const ur: Dictionary = {
 		products: 'اشیاء',
 		shops: 'دکانیں',
 		similar: 'ملتی جلتی اشیاء',
+		showAllPhotos: 'تمام {{count}} تصویریں دکھائیں',
 		outOfStock: 'ختم ہے',
 		add: 'شامل کریں',
 		notDeliverHere: 'یہ دکان آپ کے پتے پر ڈیلیوری نہیں کرتی۔',
@@ -715,6 +718,7 @@ export const ur: Dictionary = {
 		riderLater: 'QareebGo رائیڈر یہ آرڈر لائے گا۔',
 		note: 'آپ کا پیغام',
 		reorder: 'دوبارہ خریداری',
+		showMap: 'نقشہ دکھائیں',
 		deliveryFee: 'ڈیلیوری',
 		live: 'تازہ ترین حالت',
 		by: {

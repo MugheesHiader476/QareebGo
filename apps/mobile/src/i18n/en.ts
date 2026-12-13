@@ -311,6 +311,8 @@ export const en = {
 		replace: 'Yes, replace',
 	},
 	account: {
+		saveData: 'Save data',
+		saveDataHint: 'Smaller photos, one photo per product, map only once your parcel is on its way',
 		security: 'Login & security',
 		changePassword: 'Change password',
 		recoveryCode: 'New recovery code',
@@ -581,6 +583,7 @@ export const en = {
 		products: 'Products',
 		shops: 'Shops',
 		similar: 'Similar items',
+		showAllPhotos: 'Show all {{count}} photos',
 		outOfStock: 'Out of stock',
 		add: 'Add',
 		notDeliverHere: 'This shop does not deliver to your address.',
@@ -711,6 +714,7 @@ export const en = {
 		riderLater: 'A QareebGo rider will bring it.',
 		note: 'Your note',
 		reorder: 'Shop again',
+		showMap: 'Show map',
 		deliveryFee: 'Delivery',
 		live: 'Updates live',
 		by: {

@@ -45,6 +45,7 @@ import {
 import { errorMessage, useLang } from '@/i18n';
 import { ORDER_KEYS, invalidateOrder } from '@/realtime';
 import { colors, radius, space } from '@/theme';
+import { useDataSaver } from '@/state/data-saver';
 
 const ACTIVE = new Set(['PLACED', 'CONFIRMED', 'READY_FOR_PICKUP', 'OUT_FOR_DELIVERY']);
 
@@ -54,6 +55,9 @@ export default function OrderScreen() {
 	const queryClient = useQueryClient();
 	const { id, placed } = useLocalSearchParams<{ id: string; placed?: string }>();
 	const [cancelling, setCancelling] = useState(false);
+	// Save data (D-107): no map tiles until the parcel is on its way, unless asked.
+	const saveData = useDataSaver((st) => st.on);
+	const [showMap, setShowMap] = useState(false);
 	const order = useQuery({
 		queryKey: ORDER_KEYS.order(id),
 		queryFn: () => api.orders.get(id),
@@ -206,7 +210,19 @@ export default function OrderScreen() {
 									) : null}
 								</View>
 							) : null}
-							{o.delivery.shopPoint && o.delivery.dropPoint ? (
+							{o.delivery.shopPoint &&
+							o.delivery.dropPoint &&
+							saveData &&
+							!showMap &&
+							o.status !== 'OUT_FOR_DELIVERY' ? (
+								<Button
+									kind="secondary"
+									compact
+									icon="map-outline"
+									title={t('orders.showMap')}
+									onPress={() => setShowMap(true)}
+								/>
+							) : o.delivery.shopPoint && o.delivery.dropPoint ? (
 								<LiveMap
 									shop={o.delivery.shopPoint}
 									drop={o.delivery.dropPoint}

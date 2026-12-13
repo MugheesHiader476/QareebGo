@@ -17,6 +17,7 @@ import { useBasket, useBasketQuantity } from '@/state/basket';
 import { ORDER_STAGES, STAGE_OF } from '@/state/order-stage';
 import { colors, radius, space } from '@/theme';
 import { AppText, Avatar, BottomSheet, Button, ProductCard } from './ui';
+import { cardPhoto, useDataSaver } from '@/state/data-saver';
 
 type Tone = keyof typeof colors.status;
 
@@ -173,6 +174,10 @@ export function BuyProductCard({ product, wide }: { product: ProductCardData; wi
 	const name = useLocalName();
 	const quantity = useBasketQuantity(product.id);
 	const setQuantity = useBasket((s) => s.setQuantity);
+	const photo = cardPhoto(
+		product,
+		useDataSaver((s) => s.on),
+	);
 	return (
 		<Pressable
 			accessibilityRole="button"
@@ -188,7 +193,7 @@ export function BuyProductCard({ product, wide }: { product: ProductCardData; wi
 						? `${name(product.shop)} ★ ${product.shop.ratingAvg.toFixed(1)}`
 						: name(product.shop)
 				}
-				{...(product.thumbUrl ? { imageUri: product.thumbUrl } : {})}
+				{...(photo ? { imageUri: photo } : {})}
 				quantity={product.inStock ? quantity : 0}
 				addLabel={product.inStock ? t('browse.add') : t('browse.outOfStock')}
 				onChangeQuantity={(next) => {

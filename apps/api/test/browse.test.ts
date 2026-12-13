@@ -124,6 +124,9 @@ describe('browse & search', () => {
 			'Rice mid',
 		]);
 		expect(await names('minPricePaisa=200000')).toEqual(['Rice dear']);
+		// Save data (D-107): every card also offers the small photo (none here: no photos uploaded).
+		const one = await request(t.http).get(`/v1/products?${at}&limit=1`).expect(200);
+		expect(one.body.items[0]).toHaveProperty('thumbSmallUrl', null);
 		await request(t.http)
 			.get(`/v1/products?${at}&minPricePaisa=50000&maxPricePaisa=10000`)
 			.expect(400);

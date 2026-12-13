@@ -35,6 +35,8 @@ export const productCard = z.object({
 	compareAtPaisa: z.number().int().nullable(),
 	inStock: z.boolean(),
 	thumbUrl: z.url().nullable(),
+	/** The 200 px photo, for "Save data" mode (doc 18 §2.4, D-107). */
+	thumbSmallUrl: z.url().nullable().default(null),
 	categoryId: z.uuid(),
 	shop: z.object({
 		id: z.uuid(),

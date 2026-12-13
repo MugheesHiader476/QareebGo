@@ -34,6 +34,7 @@ import {
 } from '@/components/ui';
 import { errorMessage, useLang } from '@/i18n';
 import { useBasket, useBasketQuantity } from '@/state/basket';
+import { useDataSaver } from '@/state/data-saver';
 import { colors, radius, space } from '@/theme';
 
 export default function ProductScreen() {
@@ -43,6 +44,9 @@ export default function ProductScreen() {
 	const { id } = useLocalSearchParams<{ id: string }>();
 	const { address } = useDeliveryAddress();
 	const [page, setPage] = useState(0);
+	// Save data (D-107): one photo until the buyer asks for the rest.
+	const saveData = useDataSaver((st) => st.on);
+	const [allPhotos, setAllPhotos] = useState(false);
 	const product = useQuery({
 		queryKey: ['browse', 'product', id, address?.id],
 		queryFn: () => api.browse.product(id, address!.lat, address!.lng),
@@ -51,6 +55,7 @@ export default function ProductScreen() {
 	const quantity = useBasketQuantity(id);
 	const setQuantity = useBasket((s) => s.setQuantity);
 	const p = product.data;
+	const photos = p ? (saveData && !allPhotos ? p.images.slice(0, 1) : p.images) : [];
 	const photoWidth = width - space[4] * 2;
 
 	const change = (next: number) => {
@@ -86,7 +91,7 @@ export default function ProductScreen() {
 									pagingEnabled
 									showsHorizontalScrollIndicator={false}
 									onMomentumScrollEnd={onScroll}>
-									{p.images.map((uri) => (
+									{photos.map((uri) => (
 										<Image
 											key={uri}
 											source={{ uri }}
@@ -101,15 +106,24 @@ export default function ProductScreen() {
 									<Ionicons name="image-outline" size={48} color={colors.ink.subtle} />
 								</View>
 							)}
-							{p.images.length > 1 ? (
+							{photos.length > 1 ? (
 								<View style={styles.dots}>
-									{p.images.map((uri, i) => (
+									{photos.map((uri, i) => (
 										<View key={uri} style={[styles.dot, i === page && styles.dotOn]} />
 									))}
 								</View>
 							) : null}
 						</View>
 
+						{photos.length < p.images.length ? (
+							<Button
+								kind="secondary"
+								compact
+								icon="images-outline"
+								title={t('browse.showAllPhotos', { count: p.images.length })}
+								onPress={() => setAllPhotos(true)}
+							/>
+						) : null}
 						<View style={styles.info}>
 							<AppText variant="small" weight="semibold" color={colors.brand[700]}>
 								{lang === 'ur' ? p.categoryNameUr : p.categoryNameEn}
