@@ -103,6 +103,25 @@ describe('shop again', () => {
 		expect((await shopAgain()).body).toEqual({ last: null });
 	});
 
+	it('nothing while the shop is on holiday; back when the holiday ends', async () => {
+		const oil = await m.product('cooking-oil');
+		await deliveredOrder([{ productId: oil.id, quantity: 1 }]);
+		const day = (offset: number) =>
+			new Date(Date.now() + offset * 86_400_000).toISOString().slice(0, 10);
+
+		await t.prisma.shop.update({
+			where: { id: m.shop.id },
+			data: { holidayFrom: new Date(day(-1)), holidayTo: new Date(day(1)) },
+		});
+		expect((await shopAgain()).body).toEqual({ last: null });
+
+		await t.prisma.shop.update({
+			where: { id: m.shop.id },
+			data: { holidayFrom: new Date(day(3)), holidayTo: new Date(day(5)) },
+		});
+		expect((await shopAgain()).body.last).not.toBeNull();
+	});
+
 	it('needs a login', async () => {
 		await request(t.http).get('/v1/orders/shop-again').expect(401);
 	});

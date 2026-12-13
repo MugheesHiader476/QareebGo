@@ -13,6 +13,7 @@ import { Injectable, Logger, type OnModuleInit } from '@nestjs/common';
 import {
 	type Actor,
 	AUTO_ACCEPT_RULES,
+	isOnHolidayAt,
 	LOW_STOCK_AT,
 	formatPKR,
 	ORDER_STATUSES_RESTORING_STOCK,
@@ -45,7 +46,7 @@ import { Prisma } from '../generated/prisma/client.js';
 import { type Db, PrismaService } from '../prisma/prisma.service.js';
 import { RedisService } from '../redis/redis.service.js';
 import { SettingsService } from '../settings/settings.service.js';
-import { findMyShop } from '../shops/shop-access.js';
+import { findMyShop, shopHoliday } from '../shops/shop-access.js';
 import { type Priced, PricingService } from './pricing.service.js';
 
 const QUOTE_SECONDS = 600;
@@ -610,10 +611,21 @@ export class OrdersService implements OnModuleInit {
 			orderBy: { id: 'desc' },
 			include: {
 				items: { select: { productId: true, quantity: true } },
-				shop: { select: { id: true, name: true, nameUr: true, status: true } },
+				shop: {
+					select: {
+						id: true,
+						name: true,
+						nameUr: true,
+						status: true,
+						holidayFrom: true,
+						holidayTo: true,
+					},
+				},
 			},
 		});
 		if (!o || o.shop.status !== 'ACTIVE') return { last: null };
+		// A shop on holiday refuses checkout (D-098), so offering its basket would only end in an error.
+		if (isOnHolidayAt(shopHoliday(o.shop), new Date())) return { last: null };
 		const products = await this.prisma.product.findMany({
 			where: {
 				id: { in: o.items.map((i) => i.productId) },
