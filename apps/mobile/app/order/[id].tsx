@@ -4,7 +4,13 @@
  * Rider delivery (M4): rider card once assigned; live map with the rider only after pickup.
  * Updates live (socket hint → refetch) and every 15–30 s as a fallback.
  */
-import { BUYER_CANCEL_REASONS, formatPKR } from '@qareebgo/shared';
+import {
+	BUYER_CANCEL_REASONS,
+	explainOrderEnd,
+	formatPKR,
+	localize,
+	ORDER_END_OWES_NOTHING,
+} from '@qareebgo/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
@@ -43,16 +49,7 @@ import { colors, radius, space } from '@/theme';
 const ACTIVE = new Set(['PLACED', 'CONFIRMED', 'READY_FOR_PICKUP', 'OUT_FOR_DELIVERY']);
 
 export default function OrderScreen() {
-	const { t } = useLang();
-	// Cancel/reject codes come from the buyer, the shop or the system — show them in words.
-	const reasonText = (code: string) =>
-		code === 'SHOP_TIMEOUT'
-			? t('orders.shopTimeout')
-			: t(`orders.cancelReasons.${code}`, {
-					defaultValue: t(`shopOrders.reasons.${code}`, {
-						defaultValue: t('orders.cancelReasons.OTHER'),
-					}),
-				});
+	const { t, lang } = useLang();
 	const name = useLocalName();
 	const queryClient = useQueryClient();
 	const { id, placed } = useLocalSearchParams<{ id: string; placed?: string }>();
@@ -77,6 +74,8 @@ export default function OrderScreen() {
 		},
 	});
 	const o = order.data;
+	// Every way an order can end badly has one plain sentence (D-101).
+	const ended = o ? explainOrderEnd(o) : null;
 
 	return (
 		<Screen>
@@ -105,10 +104,15 @@ export default function OrderScreen() {
 						) : (
 							<View style={styles.headline}>
 								<StatusPill status={o.status} />
-								{o.cancelReasonCode ? (
-									<AppText color={colors.ink.DEFAULT}>
-										{t('orders.reason', { reason: reasonText(o.cancelReasonCode) })}
-									</AppText>
+								{ended ? (
+									<>
+										<AppText color={colors.ink.DEFAULT}>{localize(ended.text, lang)}</AppText>
+										{ended.owesNothing ? (
+											<AppText variant="small" color={colors.ink.muted}>
+												{localize(ORDER_END_OWES_NOTHING, lang)}
+											</AppText>
+										) : null}
+									</>
 								) : null}
 							</View>
 						)}

@@ -636,8 +636,6 @@ export const en = {
 	orders: {
 		active: 'In progress',
 		stageOf: 'Step {{step}} of {{total}}: {{stage}}',
-		reason: 'Reason: {{reason}}',
-		shopTimeout: 'The shop did not answer in time',
 		headline: {
 			PLACED: 'Waiting for the shop to accept',
 			CONFIRMED: 'The shop is packing your order',

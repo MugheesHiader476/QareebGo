@@ -641,8 +641,6 @@ export const ur: Dictionary = {
 	orders: {
 		active: 'جاری آرڈر',
 		stageOf: 'مرحلہ {{step}} از {{total}}: {{stage}}',
-		reason: 'وجہ: {{reason}}',
-		shopTimeout: 'دکان نے وقت پر جواب نہیں دیا',
 		headline: {
 			PLACED: 'دکان کے قبول کرنے کا انتظار',
 			CONFIRMED: 'دکان آپ کا آرڈر پیک کر رہی ہے',

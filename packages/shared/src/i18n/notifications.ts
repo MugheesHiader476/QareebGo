@@ -69,17 +69,16 @@ export const NOTIFICATION_TEMPLATES = {
 	},
 	orderRejectedBuyer: {
 		title: { ur: 'آرڈر قبول نہیں ہوا', en: 'Order not accepted' },
-		body: {
-			ur: '{{shop}} آپ کا آرڈر {{orderNo}} پورا نہیں کر سکتی۔',
-			en: '{{shop}} cannot fill your order {{orderNo}}.',
-		},
+		// {{whyUr}} / {{whyEn}}: the reason sentence from ORDER_END_TEXTS (D-101).
+		body: { ur: '{{orderNo}}: {{whyUr}}', en: '{{orderNo}}: {{whyEn}}' },
 	},
 	orderCancelledBuyer: {
-		title: { ur: 'آرڈر منسوخ', en: 'Order cancelled' },
-		body: {
-			ur: 'آپ کا آرڈر {{orderNo}} منسوخ ہو گیا ہے۔',
-			en: 'Your order {{orderNo}} was cancelled.',
-		},
+		title: { ur: 'آرڈر {{orderNo}} منسوخ', en: 'Order {{orderNo}} cancelled' },
+		body: { ur: '{{whyUr}}', en: '{{whyEn}}' },
+	},
+	orderDeliveryFailedBuyer: {
+		title: { ur: 'آرڈر {{orderNo}} ڈیلیور نہیں ہوا', en: 'Order {{orderNo}} not delivered' },
+		body: { ur: '{{whyUr}}', en: '{{whyEn}}' },
 	},
 	orderTimeoutBuyer: {
 		title: { ur: 'دکان نے جواب نہیں دیا', en: 'The shop did not answer' },

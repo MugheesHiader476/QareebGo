@@ -4,7 +4,7 @@
  * dedupes per event + person + template; live hints are harmless).
  */
 import { Injectable, type OnModuleInit } from '@nestjs/common';
-import { formatPKR, type NotificationKey } from '@qareebgo/shared';
+import { formatPKR, type NotificationKey, ORDER_END_TEXTS, orderEndKey } from '@qareebgo/shared';
 import { EventBus } from '../events/event-bus.js';
 import type { PublishedEvent } from '../events/outbox.service.js';
 import { OrdersService } from '../orders/orders.service.js';
@@ -96,6 +96,13 @@ export class OrderEventsHandler implements OnModuleInit {
 			extra: Parameters<NotificationsService['notify']>[3] = opts,
 		) => this.notifications.notify(shop.ownerUserId, key, base, extra);
 
+		// The same reason sentence the order screen shows (D-101), in both languages.
+		const why = () => {
+			const key = orderEndKey(p.status, p.actor, p.reason);
+			const text = key ? ORDER_END_TEXTS[key] : { ur: '', en: '' };
+			return { whyUr: text.ur, whyEn: text.en };
+		};
+
 		switch (event.eventType) {
 			case 'order.placed':
 				this.realtime.emit([rooms.shop(p.shopId)], 'order.new', {
@@ -142,7 +149,7 @@ export class OrderEventsHandler implements OnModuleInit {
 				));
 			}
 			case 'order.rejected':
-				return void (await toBuyer('orderRejectedBuyer', { ...opts, push: 'updates' }));
+				return void (await toBuyer('orderRejectedBuyer', { ...opts, push: 'updates' }, why()));
 			case 'order.cancelled':
 				if (p.reason === 'SHOP_TIMEOUT') {
 					await toBuyer('orderTimeoutBuyer', { ...opts, push: 'updates' });
@@ -150,7 +157,7 @@ export class OrderEventsHandler implements OnModuleInit {
 				} else if (p.actor === 'BUYER') {
 					await toShop('orderCancelledShop', { ...opts, push: 'orders' });
 				} else {
-					await toBuyer('orderCancelledBuyer', { ...opts, push: 'updates' });
+					await toBuyer('orderCancelledBuyer', { ...opts, push: 'updates' }, why());
 					if (p.actor === 'ADMIN') await toShop('orderCancelledShop', { ...opts, push: 'orders' });
 				}
 				return;
@@ -166,8 +173,14 @@ export class OrderEventsHandler implements OnModuleInit {
 				await toBuyer('orderDeliveredBuyer', { ...opts, push: 'updates' });
 				await toShop('orderDeliveredShop', { ...opts, push: 'updates' });
 				return;
+			case 'order.delivery_failed':
+				return void (await toBuyer(
+					'orderDeliveryFailedBuyer',
+					{ ...opts, push: 'updates' },
+					why(),
+				));
 			default:
-				return; // delivery_failed / returned / completed: live hint only for now
+				return; // returned / completed: live hint only
 		}
 	}
 

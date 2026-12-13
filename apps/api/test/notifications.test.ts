@@ -193,6 +193,7 @@ describe('notifications and live updates', () => {
 			await drainOutbox();
 			expect(push.sent.at(-1)?.message).toMatchObject({
 				title: 'Order not accepted',
+				body: `${second.orderNo}: The shop could not accept: some items are out of stock. Try another shop.`,
 				data: { type: 'orderRejectedBuyer' },
 			});
 		});

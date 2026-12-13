@@ -30,6 +30,7 @@ export * from './i18n/notifications';
 export * from './orders/shop-hours';
 export * from './orders/auto-accept';
 export * from './orders/shop-rank';
+export * from './orders/order-end';
 export * from './web/request-safety';
 
 export * from './contracts/auth';
