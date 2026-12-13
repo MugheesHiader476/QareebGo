@@ -10,12 +10,15 @@ export async function loginAdmin(
 	t: TestApp,
 	email: string,
 	role: 'SUPER_ADMIN' | 'OPS' | 'FINANCE' | 'CATALOG' | 'SUPPORT' = 'SUPER_ADMIN',
+	/** Limit the staff member to these districts (empty = all). */
+	districtIds: string[] = [],
 ) {
 	const admin = await t.prisma.adminUser.create({
 		data: {
 			email,
 			fullName: `Test ${role}`,
 			adminRole: role,
+			districtIds,
 			passwordHash: await argon2.hash(PASSWORD, { type: argon2.argon2id }),
 		},
 	});

@@ -6,6 +6,7 @@
  *    the KPI dashboard.
  *  - Every night (02:00 Pakistan time) auto-accept is switched off for shops whose rate fell
  *    below 90 %; the owner gets an inbox note (event `shop.auto_accept.stopped`).
+ *  - Staff can switch it off too; the owner then cannot switch it back on for 30 days.
  */
 import { Injectable, Logger, type OnModuleInit } from '@nestjs/common';
 import {
@@ -18,9 +19,28 @@ import {
 import { AppError } from '../common/app-error.js';
 import { OutboxService } from '../events/outbox.service.js';
 import { TimersService } from '../events/timers.service.js';
+import { Prisma } from '../generated/prisma/client.js';
 import { type Db, PrismaService } from '../prisma/prisma.service.js';
 
 const REVIEW_TIMER = 'shop.auto-accept-review';
+
+/**
+ * Kept / dropped for one order (the rule in packages/shared/src/orders/auto-accept.ts). Select
+ * `ORDER_OUTCOME_COLUMNS` in a CTE over `orders o`, then count with `KEPT` and `dropped`.
+ * Shared by the auto-accept check, the nightly review and the KPI dashboard so they agree.
+ */
+const AUTO_ACCEPTED = Prisma.sql`EXISTS (
+  SELECT 1 FROM order_events e
+  WHERE e.order_id = o.id AND e.to_status = 'CONFIRMED' AND e.actor_type = 'SYSTEM')`;
+export const ORDER_OUTCOME_COLUMNS = Prisma.sql`
+  ${AUTO_ACCEPTED} AS auto_accepted,
+  (o.status = 'REJECTED'
+    OR (o.status = 'CANCELLED'
+        AND (o.cancelled_by::text = 'SHOP' OR o.cancel_reason_code = 'SHOP_TIMEOUT'
+             OR (${AUTO_ACCEPTED} AND o.cancelled_by::text IS DISTINCT FROM 'BUYER')))) AS dropped`;
+export const KEPT = Prisma.sql`(confirmed_at IS NOT NULL AND NOT dropped
+  AND (NOT auto_accepted OR delivered_at IS NOT NULL))`;
+const DAY_MS = 86_400_000;
 const PK_OFFSET_MS = 5 * 3_600_000;
 const REVIEW_HOUR_PK = 2;
 
@@ -38,7 +58,12 @@ export type AutoAcceptCheck = {
 	acceptanceRateBps: number | null;
 	minDelivered: number;
 	minAcceptanceBps: number;
+	staffBlockedUntil: string | null;
 };
+
+/** Staff limited to some districts see only those; others get 404 (rule 5). */
+const inScope = (districtIds: readonly string[], districtId: string) =>
+	districtIds.length === 0 || districtIds.includes(districtId);
 
 @Injectable()
 export class ShopReliabilityService implements OnModuleInit {
@@ -77,18 +102,15 @@ export class ShopReliabilityService implements OnModuleInit {
 			{ shop_id: string; delivered: bigint; kept: bigint; dropped: bigint }[]
 		>`
 			WITH o AS (
-			  SELECT shop_id, status, confirmed_at, delivered_at, placed_at,
-			         cancelled_by::text AS cancelled_by, cancel_reason_code,
-			         placed_at >= now() - make_interval(days => ${AUTO_ACCEPT_RULES.windowDays}) AS recent,
-			         (status = 'REJECTED'
-			           OR (status = 'CANCELLED'
-			               AND (cancelled_by::text = 'SHOP' OR cancel_reason_code = 'SHOP_TIMEOUT'))) AS dropped
-			  FROM orders
-			  WHERE shop_id = ANY(${shopIds}::uuid[])
+			  SELECT o.shop_id, o.confirmed_at, o.delivered_at,
+			         o.placed_at >= now() - make_interval(days => ${AUTO_ACCEPT_RULES.windowDays}) AS recent,
+			         ${ORDER_OUTCOME_COLUMNS}
+			  FROM orders o
+			  WHERE o.shop_id = ANY(${shopIds}::uuid[])
 			)
 			SELECT shop_id,
 			       count(*) FILTER (WHERE delivered_at IS NOT NULL) AS delivered,
-			       count(*) FILTER (WHERE recent AND confirmed_at IS NOT NULL AND NOT dropped) AS kept,
+			       count(*) FILTER (WHERE recent AND ${KEPT}) AS kept,
 			       count(*) FILTER (WHERE recent AND dropped) AS dropped
 			FROM o GROUP BY shop_id`;
 		for (const r of rows)
@@ -101,27 +123,42 @@ export class ShopReliabilityService implements OnModuleInit {
 	}
 
 	async check(shopId: string, db: Db = this.prisma): Promise<AutoAcceptCheck> {
-		const s = (await this.stats([shopId], db)).get(shopId) as ShopReliability;
+		const [s, shop] = await Promise.all([
+			this.stats([shopId], db).then((m) => m.get(shopId) as ShopReliability),
+			db.shop.findUnique({ where: { id: shopId }, select: { autoAcceptStaffOffAt: true } }),
+		]);
+		const offAt = shop?.autoAcceptStaffOffAt;
+		const blockedUntil = offAt
+			? new Date(offAt.getTime() + AUTO_ACCEPT_RULES.staffBlockDays * DAY_MS)
+			: null;
+		const blocked = !!blockedUntil && blockedUntil > new Date();
 		return {
-			allowed: autoAcceptAllowed(s),
+			allowed: !blocked && autoAcceptAllowed(s),
 			deliveredCount: s.deliveredCount,
 			acceptanceRateBps: acceptanceRateBps(s),
 			minDelivered: AUTO_ACCEPT_RULES.minDelivered,
 			minAcceptanceBps: AUTO_ACCEPT_RULES.minAcceptanceBps,
+			staffBlockedUntil: blocked ? (blockedUntil as Date).toISOString() : null,
 		};
 	}
 
-	/** Staff switch-off (audited by the controller). Not yours to see → 404 like any other shop. */
-	async staffSwitchOff(shopId: string): Promise<{ shopId: string; autoAccept: boolean }> {
+	/**
+	 * Staff switch-off (audited by the controller). Also blocks the owner from switching it back on
+	 * for 30 days. A shop outside the staff member's districts → 404 like a missing one.
+	 */
+	async staffSwitchOff(
+		shopId: string,
+		districtIds: readonly string[],
+	): Promise<{ shopId: string; autoAccept: boolean }> {
 		const shop = await this.prisma.shop.findUnique({
 			where: { id: shopId },
-			select: { id: true, ownerUserId: true, autoAccept: true },
+			select: { id: true, ownerUserId: true, districtId: true },
 		});
-		if (!shop) throw AppError.notFound('SHOP_NOT_FOUND');
+		if (!shop || !inScope(districtIds, shop.districtId)) throw AppError.notFound('SHOP_NOT_FOUND');
 		await this.prisma.$transaction(async (tx) => {
 			const changed = await tx.shop.updateMany({
 				where: { id: shop.id, autoAccept: true },
-				data: { autoAccept: false },
+				data: { autoAccept: false, autoAcceptStaffOffAt: new Date() },
 			});
 			if (changed.count !== 1) return; // already off: nothing to tell the owner
 			await this.outbox.add(tx, {

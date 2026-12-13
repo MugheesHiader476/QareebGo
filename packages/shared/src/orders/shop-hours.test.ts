@@ -87,6 +87,16 @@ describe('shop opening hours (D-056)', () => {
 		expect(isOnHolidayAt({ from: null, to: null }, at('12:00'))).toBe(false);
 	});
 
+	it('after-midnight hours of the last holiday evening stay closed', () => {
+		const holiday = { from: '2026-11-18', to: '2026-11-20' };
+		const shop = { isOpen: true, hours: week('18:00', '02:00'), holiday };
+		expect(isShopOpenAt(shop, at('00:30', '2026-11-21'))).toBe(false);
+		expect(isShopOpenAt(shop, at('18:30', '2026-11-21'))).toBe(true);
+		expect(isShopOpenAt(shop, at('00:30', '2026-11-22'))).toBe(true);
+		// The first holiday day is closed from midnight, the night before's late hours included.
+		expect(isShopOpenAt(shop, at('00:30', '2026-11-18'))).toBe(false);
+	});
+
 	it('Pakistan date and whether a holiday is over', () => {
 		expect(pakistanDate(new Date('2026-11-17T19:00:00Z'))).toBe('2026-11-18');
 		const holiday = { from: '2026-11-20', to: '2026-11-22' };

@@ -2,9 +2,16 @@
  * Auto-accept (doc 18 §2.1, D-095): a proven shop can have new orders accepted straight away.
  *
  * Acceptance rate = orders the shop kept ÷ orders the shop decided, over orders placed in the last
- * 30 days. "Kept" = accepted (by the shop or by auto-accept) and not later cancelled by the shop.
- * "Dropped" = rejected, not answered in time (SHOP_TIMEOUT), or cancelled by the shop after
- * accepting. Orders the buyer or staff cancelled before the shop decided do not count either way.
+ * 30 days. "Kept" = the shop accepted and did not later cancel. "Dropped" = rejected, not answered
+ * in time (SHOP_TIMEOUT), or cancelled by the shop after accepting. Orders the buyer or staff
+ * cancelled before the shop decided do not count either way.
+ *
+ * An auto-accepted order was not decided by the shop, so it is judged by how it ended: delivered =
+ * kept; cancelled by anyone but the buyer (shop, staff, system) = dropped; buyer-cancelled or still
+ * open = not counted. Otherwise a shop on auto-accept would always score 100 %.
+ *
+ * Staff can switch auto-accept off (D-095); the owner then cannot switch it back on for
+ * `staffBlockDays`.
  */
 
 export const AUTO_ACCEPT_RULES = {
@@ -16,6 +23,8 @@ export const AUTO_ACCEPT_RULES = {
 	windowDays: 30,
 	/** Preparation time told to the buyer for an auto-accepted order. */
 	prepMinutes: 15,
+	/** After staff switch it off, the owner must wait this long to switch it on again. */
+	staffBlockDays: 30,
 } as const;
 
 export type ShopReliability = {

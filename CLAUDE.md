@@ -23,6 +23,9 @@ which tells you which plan docs to read for the task and the rules to follow.
 - **M0–M5 done and pushed. M6 Hardening & launch in progress:** 6.1 security pass done (D-079,
   `docs/security/review-2026-11.md`); 6.2–6.4 built but waiting on the owner's accounts (VPS, domain, Cloudflare,
   managed DB/Redis, R2, Play Console — `docs/runbooks/launch-checklist.md`); 6.5 pilot not started.
+  **M6A Pilot readiness (doc 18 Phase A) built, not yet pushed:** battery-saver guide + test ring (D-096, needs a new dev
+  build for expo-intent-launcher), admin "Pilot numbers" page on an hourly `kpi_daily` rollup (D-097), shop holiday mode
+  (D-098), auto-accept for proven shops with nightly and staff switch-off (D-095).
   Hosting = one VPS + Docker Compose behind a Cloudflare Tunnel (D-078). **No SMS (D-089): sign-in is phone + password**
   with a one-time recovery code and staff reset codes after an identity check; the number is not ownership-verified
   (future provider seam: `docs/FUTURE_PHONE_VERIFICATION.md`; staff help: `docs/runbooks/account-help.md`). **One phone number = one account = one account type** (buyer / shop owner / rider, chosen on the welcome screen — D-082); design language D-080 (Pine Green `#0F766E`). Owner's rider phone check still needs a new dev build (D-071). Launch district: Jhang (D-046). Commission 5 %, plan delivery prices (D-059);

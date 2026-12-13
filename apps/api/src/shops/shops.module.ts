@@ -283,10 +283,11 @@ export class AdminShopsController {
 		errors: { 404: 'SHOP_NOT_FOUND' },
 	})
 	autoAcceptOff(
+		@CurrentAdmin() admin: AuthAdmin,
 		@ZParam('id', z.uuid()) id: string,
 		@ZBody(adminAutoAcceptOffBody) _body: z.output<typeof adminAutoAcceptOffBody>,
 	) {
-		return this.reliability.staffSwitchOff(id);
+		return this.reliability.staffSwitchOff(id, admin.districtIds);
 	}
 }
 

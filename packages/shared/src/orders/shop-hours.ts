@@ -67,7 +67,11 @@ export function isShopOpenAt(
 	const { weekday, minutes } = pakistanClock(at);
 	const today = shop.hours.find((d) => d.weekday === weekday);
 	const yesterday = shop.hours.find((d) => d.weekday === (weekday + 6) % 7);
-	return dayCovers(today, minutes, 'same') || dayCovers(yesterday, minutes, 'spill');
+	// After-midnight hours belong to yesterday's shift: closed if yesterday was a holiday day.
+	const yesterdayOff = isOnHolidayAt(shop.holiday, new Date(at.getTime() - 86_400_000));
+	return (
+		dayCovers(today, minutes, 'same') || (!yesterdayOff && dayCovers(yesterday, minutes, 'spill'))
+	);
 }
 
 /** Today's hours as "09:00–21:00", "closed" or null (no schedule), for display. */

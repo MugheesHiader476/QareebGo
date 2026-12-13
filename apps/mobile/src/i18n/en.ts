@@ -854,6 +854,8 @@ export const en = {
 			locked: 'Opens after {{min}} delivered orders when you accept at least {{rate}} % of orders.',
 			progress: 'You: {{delivered}} delivered · {{rate}} accepted (last 30 days)',
 			noRate: 'no orders yet',
+			staffOff:
+				'QareebGo staff turned this off. You can turn it on again from {{date}}. Call support if you think this is a mistake.',
 		},
 		holiday: {
 			title: 'Holiday',

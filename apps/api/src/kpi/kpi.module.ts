@@ -5,7 +5,8 @@ import { kpiQuery, kpiRefreshResponse, kpiResponse, kpiShopsResponse } from '@qa
 import type { z } from 'zod';
 import { AdminModule } from '../admin/admin.module.js';
 import { Audit } from '../admin/audit.interceptor.js';
-import { AdminOnly } from '../auth/decorators.js';
+import type { AuthAdmin } from '../auth/auth-context.js';
+import { AdminOnly, CurrentAdmin } from '../auth/decorators.js';
 import { ApiContract, ZQuery } from '../common/zod.js';
 import { KpiService } from './kpi.service.js';
 
@@ -22,8 +23,8 @@ export class KpiController {
 		query: kpiQuery,
 		response: kpiResponse,
 	})
-	report(@ZQuery(kpiQuery) q: z.output<typeof kpiQuery>) {
-		return this.kpi.report(q);
+	report(@CurrentAdmin() admin: AuthAdmin, @ZQuery(kpiQuery) q: z.output<typeof kpiQuery>) {
+		return this.kpi.report({ ...q, scope: admin.districtIds });
 	}
 
 	@AdminOnly('orders.manage')
@@ -33,8 +34,8 @@ export class KpiController {
 		query: kpiQuery,
 		response: kpiShopsResponse,
 	})
-	shops(@ZQuery(kpiQuery) q: z.output<typeof kpiQuery>) {
-		return this.kpi.shops(q);
+	shops(@CurrentAdmin() admin: AuthAdmin, @ZQuery(kpiQuery) q: z.output<typeof kpiQuery>) {
+		return this.kpi.shops({ ...q, scope: admin.districtIds });
 	}
 
 	@AdminOnly('orders.manage')
@@ -42,7 +43,7 @@ export class KpiController {
 	@HttpCode(200)
 	@Audit('kpi.refresh')
 	@ApiContract({
-		summary: 'Rebuild today and yesterday now (otherwise hourly)',
+		summary: 'Rebuild the last 31 days now (otherwise hourly)',
 		response: kpiRefreshResponse,
 	})
 	async refresh() {

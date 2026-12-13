@@ -9,7 +9,7 @@ import { KpiService } from '../src/kpi/kpi.service.js';
 import { SettingsService } from '../src/settings/settings.service.js';
 import { loginAdmin } from './helpers/admin.js';
 import { createTestApp, type TestApp } from './helpers/app.js';
-import { resetDatabase } from './helpers/db.js';
+import { createDistrict, resetDatabase } from './helpers/db.js';
 import { setupMarket } from './helpers/market.js';
 
 const DAY = 86_400_000;
@@ -128,7 +128,7 @@ describe('admin KPI dashboard (D-097)', () => {
 		const kpi = t.app.get(KpiService);
 		await kpi.rollupRecent();
 		await kpi.rollupRecent();
-		const report = await kpi.report({ days: 2 });
+		const report = await kpi.report({ days: 2, scope: [] });
 		expect(report.days.map((d) => d.day)).toEqual([today(), yesterday()]);
 		expect(report.days[1]).toMatchObject({
 			ordersPlaced: 6,
@@ -166,7 +166,7 @@ describe('admin KPI dashboard (D-097)', () => {
 	});
 
 	it('an empty day is zeros with no rates', async () => {
-		const report = await t.app.get(KpiService).report({ days: 3 });
+		const report = await t.app.get(KpiService).report({ days: 3, scope: [] });
 		expect(report.days).toHaveLength(3);
 		expect(report.days[2]).toMatchObject({
 			ordersPlaced: 0,
@@ -191,7 +191,7 @@ describe('admin KPI dashboard (D-097)', () => {
 
 		const ops = await loginAdmin(t, 'ops@test.local', 'OPS');
 		const refreshed = await request(t.http).post('/v1/admin/kpi/refresh').set(ops.auth).expect(200);
-		expect(refreshed.body).toEqual({ daysRebuilt: 2 });
+		expect(refreshed.body).toEqual({ daysRebuilt: 31 });
 		expect(await t.prisma.auditLog.count({ where: { action: 'kpi.refresh' } })).toBe(1);
 
 		const report = await request(t.http).get('/v1/admin/kpi?days=7').set(ops.auth).expect(200);
@@ -212,5 +212,48 @@ describe('admin KPI dashboard (D-097)', () => {
 			deliveredEver: 2,
 			holiday: null,
 		});
+	});
+
+	it('staff limited to another district see none of these numbers and cannot ask for this one', async () => {
+		await makeDay();
+		await t.app.get(KpiService).rollupRecent();
+		const other = await createDistrict(t.prisma, 'other-district');
+		const ops = await loginAdmin(t, 'ops-other@test.local', 'OPS', [other.id]);
+		const report = await request(t.http).get('/v1/admin/kpi').set(ops.auth).expect(200);
+		expect(report.body.totals.ordersPlaced).toBe(0);
+		const shops = await request(t.http).get('/v1/admin/kpi/shops').set(ops.auth).expect(200);
+		expect(shops.body.items).toEqual([]);
+		await request(t.http)
+			.get(`/v1/admin/kpi?districtId=${m.district.id}`)
+			.set(ops.auth)
+			.expect(404);
+		await request(t.http)
+			.get(`/v1/admin/kpi/shops?districtId=${m.district.id}`)
+			.set(ops.auth)
+			.expect(404);
+		// Staff of this district see it.
+		const local = await loginAdmin(t, 'ops-local@test.local', 'OPS', [m.district.id]);
+		const mine = await request(t.http).get('/v1/admin/kpi').set(local.auth).expect(200);
+		expect(mine.body.totals.ordersPlaced).toBe(7);
+	});
+
+	it('a complaint days after the order still reaches the day it was placed', async () => {
+		const placed = pakistanDate(new Date(Date.now() - 5 * DAY));
+		const o = await order(placed, { status: 'COMPLETED', confirmed: true, delivered: true });
+		const kpi = t.app.get(KpiService);
+		await kpi.rollupRecent();
+		await t.prisma.ticket.create({
+			data: { orderId: o.id, openedByUserId: m.buyer.userId, category: 'MISSING_ITEM' },
+		});
+		await kpi.rollupRecent();
+		const day = (await kpi.report({ days: 7, scope: [] })).days.find((d) => d.day === placed);
+		expect(day).toMatchObject({ ordersPlaced: 1, deliveredCount: 1, disputedCount: 1 });
+	});
+
+	it('two rebuilds at the same time both succeed', async () => {
+		await makeDay();
+		const kpi = t.app.get(KpiService);
+		await Promise.all([kpi.rollupRecent(), kpi.rollupRecent(), kpi.rollupRecent()]);
+		expect(await t.prisma.kpiDaily.count()).toBe(2);
 	});
 });

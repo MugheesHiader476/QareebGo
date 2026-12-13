@@ -41,6 +41,8 @@ export default function ShopScreen() {
 		enabled: Boolean(address && id),
 	});
 	const s = shop.data;
+	/** The holiday has started (an upcoming one does not hide "closed now"). */
+	const holidayNow = !!s?.holiday && s.holiday.from <= pakistanDate(new Date());
 
 	return (
 		<View style={styles.flex}>
@@ -105,7 +107,7 @@ export default function ShopScreen() {
 						{!s.deliversHere ? <Notice tone="problem">{t('browse.notDeliverHere')}</Notice> : null}
 						{s.holiday ? (
 							<Notice tone="info">
-								{s.holiday.from <= pakistanDate(new Date())
+								{holidayNow
 									? t('browse.holidayNow', { to: formatDay(s.holiday.to, lang) })
 									: t('browse.holidaySoon', {
 											from: formatDay(s.holiday.from, lang),
@@ -114,7 +116,7 @@ export default function ShopScreen() {
 								{s.holiday.note ? `\n“${s.holiday.note}”` : ''}
 							</Notice>
 						) : null}
-						{s.deliversHere && !s.isOpenNow && !s.holiday ? (
+						{s.deliversHere && !s.isOpenNow && !holidayNow ? (
 							<Notice tone="info">{t('browse.closedCanBrowse')}</Notice>
 						) : null}
 

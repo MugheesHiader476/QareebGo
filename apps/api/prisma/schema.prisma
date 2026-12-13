@@ -689,6 +689,8 @@ model Shop {
   status                ShopStatus                             @default(PENDING_VERIFICATION)
   isOpen                Boolean                                @default(false) @map("is_open")
   autoAccept            Boolean                                @default(false) @map("auto_accept")
+  /// When staff last switched auto-accept off (D-095); the owner may switch it on again 30 days later.
+  autoAcceptStaffOffAt  DateTime?                              @map("auto_accept_staff_off_at") @db.Timestamptz(6)
   /// Holiday mode (D-098): Pakistan calendar dates, inclusive. Both set or both null.
   holidayFrom           DateTime?                              @map("holiday_from") @db.Date
   holidayTo             DateTime?                              @map("holiday_to") @db.Date

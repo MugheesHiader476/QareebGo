@@ -2,13 +2,13 @@
  * Shop → Shop settings (D-056): pause switch, holiday (D-098), working hours per weekday (the shop opens and
  * closes for orders by itself — Pakistan time), who delivers, minimum order, delivery distance.
  */
-import { type ShopView, toPaisa, toRupees } from '@qareebgo/shared';
+import { type ShopView, pakistanDate, toPaisa, toRupees } from '@qareebgo/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { ActivityIndicator, Pressable, StyleSheet, Switch, View } from 'react-native';
 import { api } from '@/api';
-import { OpenBadge } from '@/components/market';
+import { formatDay, OpenBadge } from '@/components/market';
 import { AppText, Button, Card, Chip, Header, Notice, Screen, TextField } from '@/components/ui';
 import { errorMessage, useLang } from '@/i18n';
 import { HolidayCard } from '@/shop/holiday-card';
@@ -43,7 +43,7 @@ const overnight = (d: Day) => d.closesAt < d.opensAt;
 const allDay = (d: Day) => d.closesAt === d.opensAt;
 
 export default function ShopSettingsScreen() {
-	const { t } = useLang();
+	const { t, lang } = useLang();
 	const queryClient = useQueryClient();
 	const shop = useQuery({ queryKey: SHOP_QUERY, queryFn: () => api.shop.get() });
 	const s = shop.data?.shop ?? null;
@@ -160,10 +160,17 @@ export default function ShopSettingsScreen() {
 				<AppText variant="small" color={colors.ink.muted}>
 					{s.autoAccept || s.autoAcceptCheck.allowed
 						? t('shopSettings.autoAccept.help')
-						: t('shopSettings.autoAccept.locked', {
-								min: s.autoAcceptCheck.minDelivered,
-								rate: s.autoAcceptCheck.minAcceptanceBps / 100,
-							})}
+						: s.autoAcceptCheck.staffBlockedUntil
+							? t('shopSettings.autoAccept.staffOff', {
+									date: formatDay(
+										pakistanDate(new Date(s.autoAcceptCheck.staffBlockedUntil)),
+										lang,
+									),
+								})
+							: t('shopSettings.autoAccept.locked', {
+									min: s.autoAcceptCheck.minDelivered,
+									rate: s.autoAcceptCheck.minAcceptanceBps / 100,
+								})}
 				</AppText>
 				<AppText variant="small" color={colors.ink.muted}>
 					{t('shopSettings.autoAccept.progress', {

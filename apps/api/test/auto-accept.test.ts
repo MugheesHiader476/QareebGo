@@ -11,7 +11,7 @@ import { SettingsService } from '../src/settings/settings.service.js';
 import { ShopReliabilityService, nextReviewAt } from '../src/shops/reliability.service.js';
 import { loginAdmin } from './helpers/admin.js';
 import { createTestApp, type TestApp } from './helpers/app.js';
-import { resetDatabase } from './helpers/db.js';
+import { createDistrict, resetDatabase } from './helpers/db.js';
 import { setupMarket } from './helpers/market.js';
 
 type Outcome = 'delivered' | 'kept' | 'rejected' | 'timeout' | 'shop-cancelled' | 'buyer-cancelled';
@@ -123,6 +123,7 @@ describe('auto-accept (D-095)', () => {
 			acceptanceRateBps: null,
 			minDelivered: AUTO_ACCEPT_RULES.minDelivered,
 			minAcceptanceBps: AUTO_ACCEPT_RULES.minAcceptanceBps,
+			staffBlockedUntil: null,
 		});
 		const res = await settings({ autoAccept: true }).expect(422);
 		expect(res.body.error.code).toBe('AUTO_ACCEPT_NOT_ALLOWED');
@@ -247,5 +248,67 @@ describe('auto-accept (D-095)', () => {
 			.set(m.owner.auth)
 			.send({ reason: 'Many complaints' })
 			.expect((r) => expect([401, 403]).toContain(r.status));
+	});
+
+	it('staff switch-off sticks: the owner cannot switch it back on for 30 days', async () => {
+		await history('delivered', AUTO_ACCEPT_RULES.minDelivered);
+		await settings({ autoAccept: true }).expect(200);
+		const ops = await loginAdmin(t, 'ops@test.local', 'OPS');
+		await request(t.http)
+			.post(`/v1/admin/shops/${m.shop.id}/auto-accept/off`)
+			.set(ops.auth)
+			.send({ reason: 'Packing wrong items' })
+			.expect(200);
+		const blocked = await settings({ autoAccept: true }).expect(422);
+		expect(blocked.body.error.code).toBe('AUTO_ACCEPT_NOT_ALLOWED');
+		const shop = await myShop();
+		expect(shop.autoAcceptCheck.allowed).toBe(false);
+		expect(Date.parse(shop.autoAcceptCheck.staffBlockedUntil)).toBeGreaterThan(
+			Date.now() + 29 * 86_400_000,
+		);
+		// 30 days later the owner may switch it on again.
+		await t.prisma.shop.update({
+			where: { id: m.shop.id },
+			data: { autoAcceptStaffOffAt: new Date(Date.now() - 31 * 86_400_000) },
+		});
+		await settings({ autoAccept: true }).expect(200);
+		expect((await myShop()).autoAcceptCheck.staffBlockedUntil).toBeNull();
+	});
+
+	it('staff limited to another district cannot switch off this shop', async () => {
+		await t.prisma.shop.update({ where: { id: m.shop.id }, data: { autoAccept: true } });
+		const other = await createDistrict(t.prisma, 'other-district');
+		const ops = await loginAdmin(t, 'ops-other@test.local', 'OPS', [other.id]);
+		await request(t.http)
+			.post(`/v1/admin/shops/${m.shop.id}/auto-accept/off`)
+			.set(ops.auth)
+			.send({ reason: 'Many complaints' })
+			.expect(404);
+		expect((await myShop()).autoAccept).toBe(true);
+	});
+
+	it('auto-accepted orders count by how they end, so a careless shop is switched off', async () => {
+		await history('delivered', AUTO_ACCEPT_RULES.minDelivered);
+		await settings({ autoAccept: true }).expect(200);
+		// Three auto-accepted orders that staff then cancelled (the shop never packed them).
+		for (let i = 0; i < 3; i++) {
+			const { order } = await placeOrder();
+			expect(order.status).toBe('CONFIRMED');
+			await t.prisma.order.update({
+				where: { id: order.id },
+				data: { status: 'CANCELLED', cancelledBy: 'ADMIN', cancelReasonCode: 'SHOP_NOT_PREPARING' },
+			});
+		}
+		// One more that the buyer cancelled: not the shop's fault, not counted.
+		const { order: last } = await placeOrder();
+		await t.prisma.order.update({
+			where: { id: last.id },
+			data: { status: 'CANCELLED', cancelledBy: 'BUYER', cancelReasonCode: 'CHANGED_MIND' },
+		});
+		const check = await t.app.get(ShopReliabilityService).check(m.shop.id);
+		// 20 kept, 3 dropped → 86.9 %.
+		expect(check.acceptanceRateBps).toBe(Math.floor((20 * 10_000) / 23));
+		expect(await t.app.get(ShopReliabilityService).reviewAutoAccept()).toBe(1);
+		expect((await myShop()).autoAccept).toBe(false);
 	});
 });

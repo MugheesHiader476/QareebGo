@@ -1,6 +1,7 @@
 /**
  * Full-screen new-order alarm (docs/plan/10 §3.3): loud ring on loop + vibration until the
- * owner opens the order or silences it. Shown over any screen while the app is open; when the
+ * owner opens the order or silences it. An auto-accepted order (D-095) rings and buzzes once only:
+ * there is nothing to answer. Shown over any screen while the app is open; when the
  * app is closed the "orders" push channel rings instead (development build).
  */
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -28,10 +29,11 @@ export function RingOverlay() {
 		void setAudioModeAsync({ playsInSilentMode: true, shouldPlayInBackground: false }).catch(
 			() => undefined,
 		);
-		player.loop = true;
+		const once = !!first.autoAccepted;
+		player.loop = !once;
 		player.volume = 1;
 		player.play();
-		Vibration.vibrate(VIBRATION, true);
+		Vibration.vibrate(VIBRATION, !once);
 		return () => {
 			player.pause();
 			Vibration.cancel();

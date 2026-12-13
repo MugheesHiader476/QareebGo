@@ -4,12 +4,15 @@
  *  - rollup(days): rebuilds `kpi_daily` for those Pakistan days from orders, deliveries and tickets
  *    (read-only on those tables; this module owns only `kpi_daily`). Idempotent: the days' rows are
  *    replaced in one transaction.
- *  - The worker rebuilds today and yesterday every hour (a timer per hour, re-created by the
- *    reconciler if Redis lost it).
+ *  - The worker rebuilds the last 31 days every hour (a timer per hour, re-created by the
+ *    reconciler if Redis lost it), so late deliveries and complaints reach the day the order was
+ *    placed, and the first run fills the whole range. Rebuilds take a lock so two never overlap.
  *  - "Kept / dropped" use the same rule as auto-accept (D-095), so the two never disagree.
+ *  - Staff limited to some districts see only those districts.
  */
 import { Injectable, Logger, type OnModuleInit } from '@nestjs/common';
 import {
+	KPI_MAX_DAYS,
 	type KpiCounts,
 	type KpiDay,
 	type KpiResponse,
@@ -19,11 +22,31 @@ import {
 import { TimersService } from '../events/timers.service.js';
 import { Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { KEPT, ORDER_OUTCOME_COLUMNS } from '../shops/reliability.service.js';
 import { shopHolidayView } from '../shops/shop-access.js';
+import { AppError } from '../common/app-error.js';
 
 const ROLLUP_TIMER = 'kpi.rollup';
 const HOUR_MS = 3_600_000;
 const DAY_MS = 86_400_000;
+/** Advisory lock key for rebuilds (any fixed number; only this module uses it). */
+const ROLLUP_LOCK = 970_097;
+
+type KpiFilter = { days: number; districtId?: string; scope: readonly string[] };
+
+/**
+ * Districts to show: null = all. A district outside the staff member's scope → 404 (rule 5).
+ */
+function districtsOf(q: KpiFilter): string[] | null {
+	if (q.districtId) {
+		if (q.scope.length && !q.scope.includes(q.districtId))
+			throw AppError.notFound('DISTRICT_NOT_FOUND');
+		return [q.districtId];
+	}
+	return q.scope.length ? [...q.scope] : null;
+}
+const districtSql = (column: Prisma.Sql, districts: string[] | null) =>
+	districts ? Prisma.sql`AND ${column} = ANY(${districts}::uuid[])` : Prisma.empty;
 
 /** Pakistan day `offset` days before `at` (0 = today). */
 const pkDayBefore = (at: Date, offset: number) =>
@@ -106,24 +129,24 @@ export class KpiService implements OnModuleInit {
 		return 1;
 	}
 
-	/** Today and yesterday (orders placed late yesterday may still be delivered today). */
+	/** The days the dashboard can show (orders change for days after they are placed). */
 	async rollupRecent(now = new Date()): Promise<number> {
-		return this.rollup([pkDayBefore(now, 0), pkDayBefore(now, 1)]);
+		return this.rollup(Array.from({ length: KPI_MAX_DAYS }, (_, i) => pkDayBefore(now, i)));
 	}
 
 	/** Rebuilds the given Pakistan days for every district. Returns how many days were rebuilt. */
 	async rollup(days: string[]): Promise<number> {
 		if (!days.length) return 0;
-		await this.prisma.$transaction(async (tx) => {
-			await tx.kpiDaily.deleteMany({ where: { day: { in: days.map(dateOf) } } });
-			await tx.$executeRaw`
+		await this.prisma.$transaction(
+			async (tx) => {
+				await tx.$executeRaw`SELECT pg_advisory_xact_lock(${ROLLUP_LOCK})`;
+				await tx.kpiDaily.deleteMany({ where: { day: { in: days.map(dateOf) } } });
+				await tx.$executeRaw`
 				WITH o AS (
 				  SELECT o.id, o.district_id, o.shop_id, o.status, o.total_paisa, o.confirmed_at, o.delivered_at,
 				         o.cancel_reason_code,
 				         (o.placed_at AT TIME ZONE 'Asia/Karachi')::date AS day,
-				         (o.status = 'REJECTED'
-				           OR (o.status = 'CANCELLED'
-				               AND (o.cancelled_by::text = 'SHOP' OR o.cancel_reason_code = 'SHOP_TIMEOUT'))) AS dropped
+				         ${ORDER_OUTCOME_COLUMNS}
 				  FROM orders o
 				  WHERE (o.placed_at AT TIME ZONE 'Asia/Karachi')::date = ANY(${days}::date[])
 				),
@@ -141,7 +164,7 @@ export class KpiService implements OnModuleInit {
 				SELECT o.district_id, o.day,
 				  count(*),
 				  coalesce(sum(o.total_paisa) FILTER (WHERE o.delivered_at IS NOT NULL), 0),
-				  count(*) FILTER (WHERE o.confirmed_at IS NOT NULL AND NOT o.dropped),
+				  count(*) FILTER (WHERE ${KEPT}),
 				  count(*) FILTER (WHERE o.dropped),
 				  count(*) FILTER (WHERE o.cancel_reason_code = 'SHOP_TIMEOUT'),
 				  count(*) FILTER (WHERE o.delivered_at IS NOT NULL),
@@ -157,17 +180,20 @@ export class KpiService implements OnModuleInit {
 				  now()
 				FROM o LEFT JOIN d ON d.order_id = o.id LEFT JOIN t ON t.order_id = o.id
 				GROUP BY o.district_id, o.day`;
-		});
+			},
+			{ timeout: 60_000 },
+		);
 		return days.length;
 	}
 
-	async report(q: { days: number; districtId?: string }, now = new Date()): Promise<KpiResponse> {
+	async report(q: KpiFilter, now = new Date()): Promise<KpiResponse> {
+		const districts = districtsOf(q);
 		const to = pkDayBefore(now, 0);
 		const from = pkDayBefore(now, q.days - 1);
 		const rows = await this.prisma.kpiDaily.findMany({
 			where: {
 				day: { gte: dateOf(from), lte: dateOf(to) },
-				...(q.districtId ? { districtId: q.districtId } : {}),
+				...(districts ? { districtId: { in: districts } } : {}),
 			},
 		});
 		const byDay = new Map<string, { raw: Raw; medians: (number | null)[] }>();
@@ -221,7 +247,7 @@ export class KpiService implements OnModuleInit {
 			SELECT count(DISTINCT o.shop_id) AS shops, count(DISTINCT dl.rider_id) AS riders
 			FROM orders o LEFT JOIN deliveries dl ON dl.order_id = o.id
 			WHERE (o.placed_at AT TIME ZONE 'Asia/Karachi')::date BETWEEN ${from}::date AND ${to}::date
-			  ${q.districtId ? Prisma.sql`AND o.district_id = ${q.districtId}::uuid` : Prisma.empty}`;
+			  ${districtSql(Prisma.sql`o.district_id`, districts)}`;
 		totals.activeShops = Number(active?.shops ?? 0);
 		totals.activeRiders = Number(active?.riders ?? 0);
 		return {
@@ -234,10 +260,8 @@ export class KpiService implements OnModuleInit {
 	}
 
 	/** Per shop, live (not from the rollup): who is missing orders, with holiday and auto-accept. */
-	async shops(
-		q: { days: number; districtId?: string },
-		now = new Date(),
-	): Promise<KpiShopsResponse> {
+	async shops(q: KpiFilter, now = new Date()): Promise<KpiShopsResponse> {
+		const districts = districtsOf(q);
 		const to = pkDayBefore(now, 0);
 		const from = pkDayBefore(now, q.days - 1);
 		const rows = await this.prisma.$queryRaw<
@@ -260,15 +284,14 @@ export class KpiService implements OnModuleInit {
 			WITH o AS (
 			  SELECT o.shop_id, o.status, o.confirmed_at, o.delivered_at, o.cancel_reason_code,
 			         (o.placed_at AT TIME ZONE 'Asia/Karachi')::date BETWEEN ${from}::date AND ${to}::date AS in_range,
-			         (o.status = 'REJECTED'
-			           OR (o.status = 'CANCELLED'
-			               AND (o.cancelled_by::text = 'SHOP' OR o.cancel_reason_code = 'SHOP_TIMEOUT'))) AS dropped
+			         ${ORDER_OUTCOME_COLUMNS}
 			  FROM orders o
+			  WHERE true ${districtSql(Prisma.sql`o.district_id`, districts)}
 			),
 			agg AS (
 			  SELECT shop_id,
 			         count(*) FILTER (WHERE in_range) AS placed,
-			         count(*) FILTER (WHERE in_range AND confirmed_at IS NOT NULL AND NOT dropped) AS kept,
+			         count(*) FILTER (WHERE in_range AND ${KEPT}) AS kept,
 			         count(*) FILTER (WHERE in_range AND dropped) AS dropped,
 			         count(*) FILTER (WHERE in_range AND cancel_reason_code = 'SHOP_TIMEOUT') AS missed,
 			         count(*) FILTER (WHERE delivered_at IS NOT NULL) AS delivered_ever
@@ -280,7 +303,7 @@ export class KpiService implements OnModuleInit {
 			       coalesce(a.delivered_ever, 0) AS delivered_ever
 			FROM shops s LEFT JOIN agg a ON a.shop_id = s.id
 			WHERE (coalesce(a.placed, 0) > 0 OR s.auto_accept)
-			  ${q.districtId ? Prisma.sql`AND s.district_id = ${q.districtId}::uuid` : Prisma.empty}
+			  ${districtSql(Prisma.sql`s.district_id`, districts)}
 			ORDER BY missed DESC, dropped DESC, placed DESC, s.name
 			LIMIT 200`;
 		return {

@@ -213,6 +213,8 @@ export const shopView = z.object({
 		acceptanceRateBps: z.number().int().nullable(),
 		minDelivered: z.number().int(),
 		minAcceptanceBps: z.number().int(),
+		/** Staff switched it off: the owner may switch it on again after this time (D-095). */
+		staffBlockedUntil: z.iso.datetime().nullable(),
 	}),
 	hours: z.array(
 		z.object({
