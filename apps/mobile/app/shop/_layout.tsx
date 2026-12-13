@@ -6,6 +6,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Redirect } from 'expo-router';
 import { ActivityIndicator, View } from 'react-native';
 import { api } from '@/api';
+import { useBatteryGuideOnce } from '@/battery/use-guide-once';
 import { ModeTabs } from '@/components/mode';
 import { Button, Notice, Screen } from '@/components/ui';
 import { errorMessage, useLang } from '@/i18n';
@@ -38,6 +39,7 @@ export default function ShopLayout() {
 
 function ActiveShopTabs() {
 	useRingForWaitingOrders();
+	useBatteryGuideOnce('shop', true);
 	return (
 		<ModeTabs
 			mode="shop"

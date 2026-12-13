@@ -1,3 +1,4 @@
+import { useBatteryGuideOnce } from '@/battery/use-guide-once';
 import { ModeTabs } from '@/components/mode';
 import { useRider, useRiderTracking } from '@/rider/use-rider';
 
@@ -6,6 +7,7 @@ export default function RiderLayout() {
 	useRiderTracking(
 		rider.data?.rider?.status === 'ACTIVE' ? rider.data.rider.availability : undefined,
 	);
+	useBatteryGuideOnce('rider', rider.data?.rider?.status === 'ACTIVE');
 	return (
 		<ModeTabs
 			mode="rider"

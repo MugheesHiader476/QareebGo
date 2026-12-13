@@ -103,7 +103,7 @@ Legend: **Docs** = what to read first. **AC** = acceptance criteria.
 
 ## M6A — Pilot readiness (doc 18 Phase A, D-094)
 
-- [ ] **A1 Battery-saver guide + test ring** (18 §2.5, D-096) — `POST /me/test-ring`; mobile guide screen per phone maker, opens the battery settings page; shown once after shop/rider approval and from Account. AC: test ring reaches only the caller's own devices, rate-limited; screen works in Urdu and English.
+- [ ] **A1 Battery-saver guide + test ring** (18 §2.5, D-096) — `POST /notifications/test-ring`; mobile guide screen per phone maker, opens the battery settings page; shown once after shop/rider approval and from Account. AC: test ring reaches only the caller's own devices, rate-limited; screen works in Urdu and English.
 - [ ] **A2 Admin KPI dashboard** (18 §2.6, D-097) — `kpi_daily` rollup + hourly worker job, `GET /admin/kpi`, admin page `/kpi` with day/week cards and the missed-orders-by-shop list. AC: numbers match hand-made test orders.
 - [ ] **A3 Shop holiday mode** (18 §2.1, D-098) — dates + note in Shop settings; shop hidden from browse and closed at checkout during the holiday; banner on the shop page; admin shows it. AC: window edges in Pakistan time; no order during a holiday.
 - [ ] **A4 Auto-accept** (18 §2.1, D-095) — switch for eligible shops only; order accepted through the state machine; nightly switch-off below 90 %; staff switch-off (audited). AC: ineligible shops are refused; out-of-stock still never accepted.

@@ -77,8 +77,7 @@ describe('auto-accept (D-095)', () => {
 		}
 	}
 
-	const settings = (body: unknown) =>
-		request(t.http).patch('/v1/shop').set(m.owner.auth).send(body);
+	const settings = (body: object) => request(t.http).patch('/v1/shop').set(m.owner.auth).send(body);
 	const myShop = async () =>
 		(await request(t.http).get('/v1/shop').set(m.owner.auth).expect(200)).body.shop;
 

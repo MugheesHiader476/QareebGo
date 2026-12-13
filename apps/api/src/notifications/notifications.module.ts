@@ -1,7 +1,7 @@
 /** Notifications (task 3.5): inbox API, push fan-out from domain events, ack re-ring. */
 import { Controller, Get, HttpCode, Module, Post } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
-import { ackBody, notificationPage, orderListQuery } from '@qareebgo/shared';
+import { ackBody, notificationPage, orderListQuery, testRingResponse } from '@qareebgo/shared';
 import { z } from 'zod';
 import type { AuthUser } from '../auth/auth-context.js';
 import { CurrentUser } from '../auth/decorators.js';
@@ -37,6 +37,17 @@ export class NotificationsController {
 	})
 	async ack(@CurrentUser() user: AuthUser, @ZBody(ackBody) body: z.output<typeof ackBody>) {
 		await this.notifications.ack(user, body.notificationId);
+	}
+
+	@Post('test-ring')
+	@HttpCode(200)
+	@ApiContract({
+		summary: 'Battery-saver guide: ring my own phones once to prove alerts get through (D-096)',
+		response: testRingResponse,
+		errors: { 429: 'RATE_LIMITED' },
+	})
+	testRing(@CurrentUser() user: AuthUser) {
+		return this.notifications.testRing(user);
 	}
 
 	@Post('read-all')

@@ -68,6 +68,7 @@ import {
 	IDEMPOTENCY_HEADER,
 	idempotencyKeySchema,
 	notificationPage,
+	testRingResponse,
 	orderListPage,
 	orderView,
 	placeOrderBody,
@@ -850,6 +851,7 @@ export function createApiClient(options: ApiClientOptions) {
 			read: (id: string): Promise<void> =>
 				request('POST', `/notifications/${encodeURIComponent(id)}/read`),
 			readAll: (): Promise<void> => request('POST', '/notifications/read-all'),
+			testRing: () => request('POST', '/notifications/test-ring', { response: testRingResponse }),
 		},
 	};
 }

@@ -327,4 +327,45 @@ describe('notifications and live updates', () => {
 			}
 		});
 	});
+
+	describe('test ring (battery-saver guide, D-096)', () => {
+		it('rings only my own phones, on the channel my real alerts use; 3 per 10 minutes', async () => {
+			const shopRing = await request(t.http)
+				.post('/v1/notifications/test-ring')
+				.set(m.owner.auth)
+				.expect(200);
+			expect(shopRing.body).toEqual({ devices: 1, channel: 'orders' });
+			expect(push.sent).toHaveLength(1);
+			expect(push.sent[0]?.tokens).toEqual(['shop-phone-token-1']);
+			expect(push.sent[0]?.message.channel).toBe('orders');
+
+			const buyerRing = await request(t.http)
+				.post('/v1/notifications/test-ring')
+				.set(m.buyer.auth)
+				.expect(200);
+			expect(buyerRing.body).toEqual({ devices: 1, channel: 'updates' });
+			expect(push.sent[1]?.tokens).toEqual(['buyer-phone-token-1']);
+
+			await request(t.http).post('/v1/notifications/test-ring').set(m.owner.auth).expect(200);
+			await request(t.http).post('/v1/notifications/test-ring').set(m.owner.auth).expect(200);
+			const limited = await request(t.http)
+				.post('/v1/notifications/test-ring')
+				.set(m.owner.auth)
+				.expect(429);
+			expect(limited.body.error.code).toBe('RATE_LIMITED');
+			// No push ever went to someone else's phone.
+			for (const sent of push.sent.filter((p) => p.message.channel === 'orders'))
+				expect(sent.tokens).toEqual(['shop-phone-token-1']);
+		});
+
+		it('a phone with no push token is reported, and a logged-out call is refused', async () => {
+			const fresh = await loginAs(t, '03001110009');
+			const res = await request(t.http)
+				.post('/v1/notifications/test-ring')
+				.set(fresh.auth)
+				.expect(200);
+			expect(res.body.devices).toBe(0);
+			await request(t.http).post('/v1/notifications/test-ring').expect(401);
+		});
+	});
 });

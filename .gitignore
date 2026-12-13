@@ -156,3 +156,6 @@ CLAUDE.local.md
 # ---------------------------------------------------------------- QA workspace
 # Local QA records, run logs and evidence (may hold test data); never committed.
 .qa/
+
+# Redis snapshots from a local redis-server
+dump.rdb

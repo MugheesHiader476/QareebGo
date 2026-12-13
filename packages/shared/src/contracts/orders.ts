@@ -330,3 +330,15 @@ export const notificationPage = paginatedSchema(notificationView).extend({
 	unread: z.number().int(),
 });
 export const ackBody = z.object({ notificationId: z.uuid() }).strict();
+
+/** Most test rings a person may send in the window (D-096). */
+export const TEST_RING_LIMIT = { count: 3, windowSeconds: 600 } as const;
+
+/** "Test ring" (battery-saver guide, D-096): pushed to the caller's own phones only. */
+export const testRingResponse = z.object({
+	/** Phones of this account that can receive pushes (0 = turn notifications on first). */
+	devices: z.number().int(),
+	/** The Android channel it rang on — the same one real orders / job offers use. */
+	channel: z.enum(['orders', 'updates', 'jobs']),
+});
+export type TestRingResponse = z.infer<typeof testRingResponse>;

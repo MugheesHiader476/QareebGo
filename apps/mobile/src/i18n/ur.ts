@@ -314,6 +314,8 @@ export const ur: Dictionary = {
 		permissionsMissing: 'نیچے {{list}} کی اجازت دیں — اس کے بغیر ایپ اپنا اصل کام نہیں کر سکتی۔',
 		alertSettings: 'آواز اور الرٹ',
 		alertSettingsHint: 'فون کی سیٹنگز میں رنگ ٹون، وائبریشن اور لاک اسکرین الرٹ',
+		batteryGuide: 'یقینی بنائیں کہ گھنٹی بجے',
+		batteryGuideHint: 'بیٹری سیور کو آرڈر کی گھنٹی روکنے نہ دیں',
 		versionLabel: 'ایپ ورژن',
 		oneNumber: 'ایک فون نمبر = ایک اکاؤنٹ',
 		help: 'مدد اور رابطہ',
@@ -763,6 +765,63 @@ export const ur: Dictionary = {
 		closedBody: 'اوقاتِ کار کے باہر خریدار آرڈر نہیں کر سکتے۔',
 		resume: 'آرڈر لینا شروع کریں',
 		pushOff: 'Expo Go میں ایپ بند ہونے پر فون کی گھنٹی نہیں بجے گی۔ یہ صفحہ کھلا رکھیں۔',
+	},
+	batteryGuide: {
+		title: 'یقینی بنائیں کہ گھنٹی بجے',
+		intro: {
+			shop: 'بیٹری بچانے کے لیے آپ کا فون QareebGo کو بند کر سکتا ہے۔ پھر نئے آرڈر کی گھنٹی نہیں بجتی اور آرڈر ضائع ہو جاتے ہیں۔ یہ قدم ایک منٹ لیتے ہیں۔',
+			rider:
+				'بیٹری بچانے کے لیے آپ کا فون QareebGo کو بند کر سکتا ہے۔ پھر کام کی گھنٹی نہیں بجتی اور کام دوسرے رائیڈر لے لیتے ہیں۔ یہ قدم ایک منٹ لیتے ہیں۔',
+		},
+		phone: 'آپ کا فون: {{maker}}',
+		makers: {
+			xiaomi: 'Xiaomi / Redmi / Poco شیاؤمی',
+			oppo: 'Oppo / Realme اوپو',
+			vivo: 'Vivo ویوو',
+			transsion: 'Infinix / Tecno / itel انفینکس',
+			samsung: 'Samsung سام سنگ',
+			other: 'اینڈرائیڈ فون',
+		},
+		stepLabel: 'قدم {{n}}',
+		steps: {
+			xiaomi: {
+				s1: 'نیچے "بیٹری سیٹنگز کھولیں" دبائیں اور QareebGo چنیں۔',
+				s2: '"No restrictions" (کوئی پابندی نہیں) چنیں۔',
+				s3: 'Security ایپ ← Autostart ← QareebGo آن کریں۔',
+			},
+			oppo: {
+				s1: 'نیچے "بیٹری سیٹنگز کھولیں" دبائیں اور QareebGo چنیں۔',
+				s2: '"Allow background activity" اور "Allow auto launch" آن کریں۔',
+				s3: 'حالیہ ایپس میں QareebGo کو نیچے کھینچ کر لاک کریں۔',
+			},
+			vivo: {
+				s1: 'نیچے "بیٹری سیٹنگز کھولیں" دبائیں اور QareebGo چنیں۔',
+				s2: '"Background power consumption" میں "Allow" چنیں۔',
+				s3: 'i Manager ← App manager ← Autostart ← QareebGo آن کریں۔',
+			},
+			transsion: {
+				s1: 'نیچے "بیٹری سیٹنگز کھولیں" دبائیں اور QareebGo چنیں۔',
+				s2: '"App launch" میں "Manage manually" چنیں اور سب سوئچ آن کریں۔',
+				s3: 'Phone Master ← Auto-start ← QareebGo آن کریں۔',
+			},
+			samsung: {
+				s1: 'نیچے "بیٹری سیٹنگز کھولیں" دبائیں اور QareebGo چنیں۔',
+				s2: '"Unrestricted" (بغیر پابندی) چنیں۔',
+				s3: 'Settings ← Battery ← Background usage limits: QareebGo "Sleeping apps" میں نہ ہو۔',
+			},
+			other: {
+				s1: 'نیچے "بیٹری سیٹنگز کھولیں" دبائیں اور QareebGo چنیں۔',
+				s2: '"Don\'t optimise" یا "Unrestricted" چنیں۔',
+				s3: 'اگر فون میں "Autostart" کی فہرست ہے تو وہاں بھی QareebGo آن کریں۔',
+			},
+		},
+		openSettings: 'بیٹری سیٹنگز کھولیں',
+		testTitle: 'پھر آزمائیں',
+		testHelp: 'دبانے کے بعد فون لاک کر دیں۔ ایک منٹ میں گھنٹی بجنی چاہیے۔',
+		testRing: 'آزمائشی گھنٹی',
+		testSent: 'بھیج دی! اگر گھنٹی نہیں بجی تو اوپر والے قدم دوبارہ کریں۔',
+		noDevice: 'اس فون پر QareebGo کی اطلاعات بند ہیں۔ پہلے اکاؤنٹ ← اجازتیں میں انہیں آن کریں۔',
+		done: 'ہو گیا',
 	},
 	shopSettings: {
 		title: 'دکان کی ترتیبات',

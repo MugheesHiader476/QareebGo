@@ -9,9 +9,11 @@
  *  - No phone numbers, codes or tokens in logs.
  */
 import { Injectable, Logger, type OnModuleInit } from '@nestjs/common';
-import { type NotificationKey, renderNotification } from '@qareebgo/shared';
+import { type NotificationKey, TEST_RING_LIMIT, renderNotification } from '@qareebgo/shared';
+import { v7 as uuidv7 } from 'uuid';
 import type { AuthUser } from '../auth/auth-context.js';
 import { AppError } from '../common/app-error.js';
+import { RateLimitService } from '../common/rate-limit.service.js';
 import { type TimerJob, TimersService } from '../events/timers.service.js';
 import { Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
@@ -41,6 +43,7 @@ export class NotificationsService implements OnModuleInit {
 		private readonly push: PushProvider,
 		private readonly timers: TimersService,
 		private readonly realtime: RealtimeService,
+		private readonly rateLimit: RateLimitService,
 	) {}
 
 	onModuleInit(): void {
@@ -160,6 +163,28 @@ export class NotificationsService implements OnModuleInit {
 				orderId: data.orderId,
 				reason: 'SHOP_NOT_ACKNOWLEDGED',
 			});
+	}
+
+	/**
+	 * "Test ring" from the battery-saver guide (D-096): one push to the caller's OWN phones on the
+	 * channel their real alerts use (shop → orders, rider → jobs, buyer → updates). Rate-limited.
+	 */
+	async testRing(user: AuthUser): Promise<{ devices: number; channel: PushChannel }> {
+		await this.rateLimit.consume(
+			`test-ring:${user.id}`,
+			TEST_RING_LIMIT.count,
+			TEST_RING_LIMIT.windowSeconds,
+		);
+		const channel: PushChannel = user.roles.includes('SHOP_OWNER')
+			? 'orders'
+			: user.roles.includes('RIDER')
+				? 'jobs'
+				: 'updates';
+		const devices = await this.prisma.device.count({
+			where: { userId: user.id, fcmToken: { not: null } },
+		});
+		await this.notify(user.id, 'testRing', {}, { eventId: uuidv7(), push: channel });
+		return { devices, channel };
 	}
 
 	// ───────────────────────────── inbox (app) ─────────────────────────────

@@ -308,6 +308,8 @@ export const en = {
 		permissionsMissing: 'Allow {{list}} below — without it this app cannot do its main job.',
 		alertSettings: 'Sound & alerts',
 		alertSettingsHint: 'Ringtone, vibration and lock-screen alerts in phone settings',
+		batteryGuide: 'Make sure alerts ring',
+		batteryGuideHint: 'Stop the battery saver from blocking order rings',
 		versionLabel: 'App version',
 		oneNumber: 'One phone number = one account',
 		help: 'Help & support',
@@ -758,6 +760,64 @@ export const en = {
 		closedBody: 'Outside your working hours buyers cannot order.',
 		resume: 'Start taking orders',
 		pushOff: 'In Expo Go the phone cannot ring when the app is closed. Keep this screen open.',
+	},
+	batteryGuide: {
+		title: 'Make sure alerts ring',
+		intro: {
+			shop: 'Your phone may stop QareebGo to save battery. Then new orders do not ring and you lose them. These steps take one minute.',
+			rider:
+				'Your phone may stop QareebGo to save battery. Then job offers do not ring and other riders get them. These steps take one minute.',
+		},
+		phone: 'Your phone: {{maker}}',
+		makers: {
+			xiaomi: 'Xiaomi / Redmi / Poco',
+			oppo: 'Oppo / Realme',
+			vivo: 'Vivo',
+			transsion: 'Infinix / Tecno / itel',
+			samsung: 'Samsung',
+			other: 'Android phone',
+		},
+		stepLabel: 'Step {{n}}',
+		steps: {
+			xiaomi: {
+				s1: 'Tap "Open battery settings" below and choose QareebGo.',
+				s2: 'Choose "No restrictions".',
+				s3: 'Open the Security app → Autostart → turn QareebGo on.',
+			},
+			oppo: {
+				s1: 'Tap "Open battery settings" below and choose QareebGo.',
+				s2: 'Turn on "Allow background activity" and "Allow auto launch".',
+				s3: 'In recent apps, pull QareebGo down to lock it.',
+			},
+			vivo: {
+				s1: 'Tap "Open battery settings" below and choose QareebGo.',
+				s2: 'Under "Background power consumption" choose "Allow".',
+				s3: 'Open i Manager → App manager → Autostart → turn QareebGo on.',
+			},
+			transsion: {
+				s1: 'Tap "Open battery settings" below and choose QareebGo.',
+				s2: 'Under "App launch" choose "Manage manually" and turn every switch on.',
+				s3: 'Open Phone Master → Auto-start → turn QareebGo on.',
+			},
+			samsung: {
+				s1: 'Tap "Open battery settings" below and choose QareebGo.',
+				s2: 'Choose "Unrestricted".',
+				s3: 'Settings → Battery → Background usage limits: QareebGo must not be in "Sleeping apps".',
+			},
+			other: {
+				s1: 'Tap "Open battery settings" below and choose QareebGo.',
+				s2: 'Choose "Don\'t optimise" or "Unrestricted".',
+				s3: 'If your phone has an "Autostart" list, turn QareebGo on there too.',
+			},
+		},
+		openSettings: 'Open battery settings',
+		testTitle: 'Then test it',
+		testHelp: 'Lock your phone after tapping. A ring should come within a minute.',
+		testRing: 'Test ring',
+		testSent: 'Sent! If your phone did not ring, do the steps above again.',
+		noDevice:
+			'Notifications are off for QareebGo on this phone. Turn them on in Account → Permissions first.',
+		done: 'Done',
 	},
 	shopSettings: {
 		title: 'Shop settings',

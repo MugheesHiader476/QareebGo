@@ -597,6 +597,13 @@ describe('api client: M3 calls', () => {
 			null,
 		],
 		[
+			'notifications.testRing',
+			(a) => a.notifications.testRing(),
+			'POST',
+			'/notifications/test-ring',
+			{ devices: 1, channel: 'orders' },
+		],
+		[
 			'notifications.readAll',
 			(a) => a.notifications.readAll(),
 			'POST',

@@ -294,6 +294,15 @@ export function AccountScreen({ mode, onBack }: { mode: Mode; onBack?: () => voi
 					subtitle={t('account.alertSettingsHint')}
 					onPress={() => void Linking.openSettings()}
 				/>
+				{mode === 'shop' || mode === 'rider' ? (
+					<ListRow
+						testID="battery-guide"
+						icon="battery-charging-outline"
+						title={t('account.batteryGuide')}
+						subtitle={t('account.batteryGuideHint')}
+						onPress={() => router.push('/battery-guide')}
+					/>
+				) : null}
 				{mode === 'buyer' ? (
 					<ListRow
 						icon="location-outline"

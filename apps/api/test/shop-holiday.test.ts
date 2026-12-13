@@ -29,7 +29,7 @@ describe('shop holiday mode (D-098)', () => {
 		m = await setupMarket(t);
 	});
 
-	const setHoliday = (holiday: unknown) =>
+	const setHoliday = (holiday: object | null) =>
 		request(t.http).patch('/v1/shop').set(m.owner.auth).send({ holiday });
 	const nearby = async () =>
 		(
