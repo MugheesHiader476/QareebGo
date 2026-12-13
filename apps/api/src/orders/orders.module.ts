@@ -34,6 +34,7 @@ import { AdminOnly, CurrentAdmin, CurrentUser } from '../auth/decorators.js';
 import { CatalogModule } from '../catalog/catalog.module.js';
 import { AppError } from '../common/app-error.js';
 import { ApiContract, ZBody, ZParam, ZQuery } from '../common/zod.js';
+import { MoneyTrailService } from '../money/money-trail.service.js';
 import { AdminOrdersService } from './admin-orders.service.js';
 import { OrdersService } from './orders.service.js';
 import { PricingService } from './pricing.service.js';
@@ -325,7 +326,9 @@ export class AdminOrdersController {
 @Module({
 	imports: [CatalogModule],
 	controllers: [OrdersController, ShopOrdersController, AdminOrdersController],
-	providers: [OrdersService, PricingService, AdminOrdersService],
-	exports: [OrdersService, PricingService],
+	// MoneyTrailService lives in money/ but is provided here: MoneyModule already imports this
+	// module, and the staff order page needs it (D-100).
+	providers: [OrdersService, PricingService, AdminOrdersService, MoneyTrailService],
+	exports: [OrdersService, PricingService, MoneyTrailService],
 })
 export class OrdersModule {}

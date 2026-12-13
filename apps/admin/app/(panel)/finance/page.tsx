@@ -111,6 +111,11 @@ export default async function FinancePage({
 						className="min-h-touch content-center font-semibold text-brand-600 hover:underline">
 						Download CSV
 					</a>
+					<Link
+						href={`/finance/transactions?${new URLSearchParams({ from, to })}`}
+						className="min-h-touch content-center font-semibold text-brand-600 hover:underline">
+						All transactions
+					</Link>
 				</form>
 				<p className="mt-3 text-sm text-ink-muted">
 					{report.ordersDelivered} orders delivered · item sales{' '}

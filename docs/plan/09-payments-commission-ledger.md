@@ -154,3 +154,10 @@ JazzCash & Easypaisa (mobile wallets) via `PaymentProvider`:
 - Delivery revenue by vehicle class, rider earnings.
 - Outstanding: riders' cash custody (sorted, with age), shops with negative balance.
 - Payout batches and statuses. Export CSV.
+- **Transactions (D-100):** every ledger transaction, newest first, with its debit/credit lines in plain words
+  (QareebGo commission, delivery share, Shop: name), the order it belongs to, the staff member who made it, and
+  what QareebGo earned from it. Filters: dates (Pakistan days), type, shop. Totals for the filter: net commission
+  (after credits), delivery share, paid by shops. CSV export (one row per line). Finance staff only, district-scoped.
+- **Per-order money (D-100):** the admin order page shows each item's commission rate and amount (snapshot taken at
+  order time), what QareebGo earns, the ledger postings (charge at delivery, complaint credits) and the weekly bill the
+  charge landed on.

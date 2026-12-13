@@ -9,6 +9,8 @@ import {
 	adminBillPage,
 	adminBillQuery,
 	adminTicketQuery,
+	adminTransactionsPage,
+	adminTransactionsQuery,
 	billStatementView,
 	confirmBillBody,
 	idempotencyKeySchema,
@@ -29,8 +31,13 @@ import {
 	ticketMessageBody,
 	ticketPage,
 	ticketView,
+	toCsv,
 	waiveBillBody,
 } from '@qareebgo/shared';
+
+/** "2026-12-13 14:05" in Pakistan time, for CSV files. */
+const pkDateTime = (iso: string) =>
+	new Date(Date.parse(iso) + 5 * 3_600_000).toISOString().slice(0, 16).replace('T', ' ');
 import type { Response } from 'express';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
@@ -47,6 +54,7 @@ import { OrdersModule } from '../orders/orders.module.js';
 import { AdminMoneyService } from './admin-money.service.js';
 import { LedgerService } from './ledger.service.js';
 import { MoneyEventsHandler } from './money-events.handler.js';
+import { MoneyTrailService } from './money-trail.service.js';
 import { MoneyService } from './money.service.js';
 import { PrivateImagesService } from './private-images.service.js';
 import { ReconciliationService } from './reconciliation.service.js';
@@ -244,7 +252,70 @@ export class AdminMoneyController {
 		private readonly reconciliation: ReconciliationService,
 		private readonly tickets: ReviewsTicketsService,
 		private readonly images: PrivateImagesService,
+		private readonly trail: MoneyTrailService,
 	) {}
+
+	@AdminOnly('finance.deposits')
+	@Get('finance/transactions')
+	@ApiContract({
+		summary: 'Every ledger transaction, newest first, with totals for the filters (D-100)',
+		query: adminTransactionsQuery,
+		response: adminTransactionsPage,
+	})
+	transactions(
+		@CurrentAdmin() admin: AuthAdmin,
+		@ZQuery(adminTransactionsQuery) q: z.output<typeof adminTransactionsQuery>,
+	) {
+		return this.trail.list(admin, q);
+	}
+
+	@AdminOnly('finance.deposits')
+	@Get('finance/transactions.csv')
+	@ApiContract({
+		summary: 'The same transactions as CSV (one row per ledger line)',
+		query: adminTransactionsQuery,
+	})
+	async transactionsCsv(
+		@CurrentAdmin() admin: AuthAdmin,
+		@ZQuery(adminTransactionsQuery) q: z.output<typeof adminTransactionsQuery>,
+		@Res() res: Response,
+	) {
+		const rs = (p: number) => (p / 100).toFixed(2);
+		const rows = await this.trail.all(admin, q);
+		const csv = toCsv([
+			[
+				'Time (Pakistan)',
+				'Type',
+				'Order',
+				'Shop',
+				'Account',
+				'Debit (Rs)',
+				'Credit (Rs)',
+				'Memo',
+				'By',
+			],
+			...rows.flatMap((t) =>
+				t.lines.map((l) => [
+					pkDateTime(t.at),
+					t.kind,
+					t.order?.orderNo ?? '',
+					t.shop?.name ?? '',
+					l.label,
+					l.direction === 'DEBIT' ? rs(l.amountPaisa) : '',
+					l.direction === 'CREDIT' ? rs(l.amountPaisa) : '',
+					t.memo ?? '',
+					t.byStaff ?? 'System',
+				]),
+			),
+		]);
+		res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+		res.setHeader(
+			'Content-Disposition',
+			`attachment; filename="qareebgo-transactions-${q.from ?? 'start'}-to-${q.to ?? 'now'}.csv"`,
+		);
+		res.setHeader('Cache-Control', 'no-store');
+		res.send(String.fromCharCode(0xfeff) + csv);
+	}
 
 	@AdminOnly('finance.deposits')
 	@Get('bills/:id/proof')

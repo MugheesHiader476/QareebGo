@@ -4,7 +4,7 @@
  * Easypaisa/JazzCash and confirmed by staff. Reviews and complaints (task 5.6) live here too.
  */
 import { z } from 'zod';
-import { TicketCategory, TicketStatus } from '../enums';
+import { LedgerTransactionKind, TicketCategory, TicketStatus } from '../enums';
 import { paginatedSchema, paginationQuerySchema } from '../schemas/common';
 
 const paisa = z.number().int();
@@ -295,3 +295,90 @@ export const resolveTicketBody = z
 		riderStrike: z.boolean().default(false),
 	})
 	.strict();
+
+// ───────────────────────────── money trail (D-100) ─────────────────────────────
+
+/** One line of a ledger transaction, with a plain-English account name. */
+export const ledgerLineView = z.object({
+	account: z.string(),
+	/** "QareebGo commission", "QareebGo delivery share", "Shop: Al-Noor Store", … */
+	label: z.string(),
+	direction: z.enum(['DEBIT', 'CREDIT']),
+	amountPaisa: paisa,
+});
+
+/** One ledger transaction as staff see it. Ledger rows are never changed (append-only). */
+export const ledgerTransactionView = z.object({
+	id: z.uuid(),
+	kind: LedgerTransactionKind.schema,
+	at: z.iso.datetime(),
+	memo: z.string().nullable(),
+	/** Size of the transaction (sum of its debits). */
+	amountPaisa: paisa,
+	/** What it did to QareebGo's commission earnings (negative = given back). */
+	commissionPaisa: paisa,
+	/** What it did to QareebGo's delivery-share earnings. */
+	deliveryCutPaisa: paisa,
+	shop: z.object({ id: z.uuid(), name: z.string() }).nullable(),
+	order: z.object({ id: z.uuid(), orderNo: z.string() }).nullable(),
+	/** Staff member who made it (payments confirmed, adjustments); null = the system. */
+	byStaff: z.string().nullable(),
+	lines: z.array(ledgerLineView),
+});
+export type LedgerTransactionView = z.infer<typeof ledgerTransactionView>;
+
+export const adminTransactionsQuery = paginationQuerySchema
+	.extend({
+		from: isoDate.optional(),
+		to: isoDate.optional(),
+		kind: LedgerTransactionKind.schema.optional(),
+		shopId: z.uuid().optional(),
+	})
+	.strict();
+export type AdminTransactionsQuery = z.input<typeof adminTransactionsQuery>;
+
+export const adminTransactionsPage = paginatedSchema(ledgerTransactionView).extend({
+	/** Over every transaction that matches the filters, not just this page. */
+	totals: z.object({
+		count: z.number().int(),
+		commissionPaisa: paisa,
+		deliveryCutPaisa: paisa,
+		/** Money shops paid QareebGo (confirmed bill payments). */
+		shopPaymentsPaisa: paisa,
+	}),
+});
+export type AdminTransactionsPage = z.infer<typeof adminTransactionsPage>;
+
+/** Where an order's money stands, for the staff order page. */
+export const orderMoneyTrail = z.object({
+	/** NOT_YET = not delivered yet; CHARGED = on the shop's account; NONE = cancelled / nothing due. */
+	state: z.enum(['NOT_YET', 'CHARGED', 'NONE']),
+	items: z.array(
+		z.object({
+			productId: z.uuid(),
+			name: z.string(),
+			lineTotalPaisa: paisa,
+			commissionBps: z.number().int(),
+			commissionPaisa: paisa,
+		}),
+	),
+	commissionPaisa: paisa,
+	/** QareebGo's share of the delivery fee (rider jobs only). */
+	deliveryCutPaisa: paisa,
+	/** What the rider keeps (rider jobs only). */
+	riderFeePaisa: paisa.nullable(),
+	/** commission + delivery share. */
+	qareebgoEarnsPaisa: paisa,
+	postings: z.array(ledgerTransactionView),
+	/** The weekly bill this order's charge is on, once bills were made for that week. */
+	bill: z
+		.object({
+			id: z.uuid(),
+			periodStart: isoDate,
+			periodEnd: isoDate,
+			status: ShopBillStatus,
+			amountPaisa: paisa,
+		})
+		.nullable(),
+});
+export type OrderMoneyTrail = z.infer<typeof orderMoneyTrail>;

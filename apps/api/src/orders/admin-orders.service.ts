@@ -10,6 +10,7 @@ import { AppError } from '../common/app-error.js';
 import { Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { OrdersService } from './orders.service.js';
+import { MoneyTrailService } from '../money/money-trail.service.js';
 
 /** Minutes in a status after which staff should look (status → limit). */
 export const STUCK_AFTER_MINUTES: Partial<Record<OrderStatus, number>> = {
@@ -39,6 +40,7 @@ export class AdminOrdersService {
 	constructor(
 		private readonly prisma: PrismaService,
 		private readonly orders: OrdersService,
+		private readonly trail: MoneyTrailService,
 	) {}
 
 	private scope(admin: AuthAdmin, districtId?: string): Prisma.OrderWhereInput {
@@ -188,6 +190,7 @@ export class AdminOrdersService {
 				reason: e.reason,
 				at: e.createdAt.toISOString(),
 			})),
+			money: await this.trail.orderTrail(o.id),
 		};
 	}
 

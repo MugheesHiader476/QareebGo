@@ -5,6 +5,7 @@
 import { z } from 'zod';
 import { OrderStatus, SizeClass, VehicleClass } from '../enums';
 import { paginatedSchema, paginationQuerySchema } from '../schemas/common';
+import { orderMoneyTrail } from './money';
 import { adminDeliveryView, buyerDeliveryView, shopDeliveryView } from './riders';
 import { shopHolidayInput } from './shops';
 
@@ -309,6 +310,8 @@ export const adminOrderDetail = orderView
 		distanceM: z.number().int().nullable(),
 		canCancel: z.boolean(),
 		timeline: z.array(orderEventView.extend({ actorId: z.uuid().nullable() })),
+		/** Commission per item, ledger postings and the weekly bill (D-100). */
+		money: orderMoneyTrail,
 	});
 export type AdminOrderDetail = z.infer<typeof adminOrderDetail>;
 export const adminCancelOrderBody = z

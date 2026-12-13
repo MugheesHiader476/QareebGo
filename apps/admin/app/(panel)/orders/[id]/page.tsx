@@ -9,6 +9,7 @@ import { ApiError } from '@/lib/api';
 import { requirePermission, staffApi } from '@/lib/auth';
 import { AssignForm, RedispatchForm } from '../../deliveries/forms';
 import { CancelOrderForm } from './cancel-form';
+import { OrderMoneyCard } from '@/components/money';
 
 export const metadata: Metadata = { title: 'Order' };
 
@@ -122,6 +123,7 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
 							</tbody>
 						</table>
 					</Card>
+					<OrderMoneyCard money={o.money} />
 					{d ? (
 						<Card title={`Rider job — ${d.status.replaceAll('_', ' ').toLowerCase()}`}>
 							<dl className="grid gap-3 text-sm sm:grid-cols-3">
