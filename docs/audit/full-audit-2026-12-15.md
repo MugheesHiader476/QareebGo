@@ -470,6 +470,15 @@ deletes it.
 
 - RPO ≤ 5 min / RTO ≤ 2 h backups (DEC-M02-02, GAP-M02-004): managed PITR or WAL archiving.
 - Separate migrate and app database roles on the managed DB (T-06).
+- DB roles/grants script (with T-06): the app role cannot UPDATE/DELETE (or TRUNCATE) `order_events`, `delivery_events`,
+  `ledger_transactions`, `ledger_entries`, `audit_logs`. No grants script exists in the repo yet (no `GRANT`/`REVOKE`
+  in `infra/`, `apps/api/prisma/`, scripts or runbooks). Today append-only is enforced only by row triggers
+  (function `qg_forbid_update_delete`, `apps/api/prisma/migrations/20261115052023_init/migration.sql:1483-1497` for
+  `audit_logs`, `order_events`, `ledger_transactions`, `ledger_entries`;
+  `20261215110000_delivery_events/migration.sql:44-45` for `delivery_events`). Those block UPDATE and DELETE for every
+  role, but not `TRUNCATE` (row triggers do not fire on it — the test reset relies on that) nor a table owner dropping
+  or disabling the trigger; the grants close both gaps. Tests that the triggers refuse changes:
+  `admin-auth.test.ts:269-272`, `integrity-races.test.ts:63-65`, `money.test.ts:203`, `delivery-history.test.ts`.
 - k6 runs against staging (6.2), staging server, production alerts (6.3).
 - Play Console, signing, testing tracks, real business details in `apps/web/lib/site.ts` (6.4).
 - Map tile service for production (D-086). Owner accounts per `docs/runbooks/launch-checklist.md`.
