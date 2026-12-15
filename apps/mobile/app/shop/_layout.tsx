@@ -1,6 +1,7 @@
 /**
  * Shop mode tabs. Until the shop is approved, the owner sees the "Open your shop" status screen
- * instead (checked with the server, not the login token).
+ * instead (checked with the server, not the login token). A shop paused by staff keeps its tabs with
+ * a notice on Orders, so running orders can still be finished (D-113).
  */
 import { useQuery } from '@tanstack/react-query';
 import { Redirect } from 'expo-router';
@@ -34,7 +35,9 @@ export default function ShopLayout() {
 			</Screen>
 		);
 	}
-	if (shop.data?.shop?.status !== 'ACTIVE') return <Redirect href="/shop-onboarding" />;
+	// A shop paused by staff keeps its tabs so running orders can be finished (D-113).
+	const status = shop.data?.shop?.status;
+	if (status !== 'ACTIVE' && status !== 'SUSPENDED') return <Redirect href="/shop-onboarding" />;
 	return <ActiveShopTabs />;
 }
 

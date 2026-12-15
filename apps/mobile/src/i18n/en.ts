@@ -727,6 +727,8 @@ export const en = {
 	},
 	shopOrders: {
 		paused: 'Paused',
+		staffPaused:
+			'QareebGo has paused your shop. Buyers cannot see it and no new orders will come. Please finish the orders below, then contact support.',
 		emptyNewBody: 'New orders ring here. Keep the app open and your phone on sound.',
 		title: 'Orders',
 		tabs: {

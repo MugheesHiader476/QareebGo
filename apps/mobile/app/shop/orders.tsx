@@ -104,6 +104,9 @@ export default function ShopOrdersScreen() {
 			{s && s.isOpen && !s.isOpenNow ? (
 				<Notice tone="info">{`${t('shopOrders.closedTitle')} — ${t('shopOrders.closedBody')}`}</Notice>
 			) : null}
+			{s?.status === 'SUSPENDED' ? (
+				<Notice tone="problem">{t('shopOrders.staffPaused')}</Notice>
+			) : null}
 			{!pushSupported() ? <Notice tone="info">{t('shopOrders.pushOff')}</Notice> : null}
 
 			<ChipRow wrap>
