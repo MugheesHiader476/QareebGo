@@ -141,6 +141,23 @@ export class DeliveryViewsService implements DeliveryViewProvider, OnModuleInit 
 			take: 1000,
 			select: { lat: true, lng: true, createdAt: true },
 		});
+		// Permanent history (D-112, D-116) with the riders' names (one query for all of them).
+		const events = await this.prisma.deliveryEvent.findMany({
+			where: { deliveryId: d.id },
+			orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+		});
+		const riderIds = [
+			...new Set(events.flatMap((e) => [e.riderId, e.previousRiderId]).filter((x) => x !== null)),
+		];
+		const names = new Map(
+			(
+				await this.prisma.riderProfile.findMany({
+					where: { id: { in: riderIds } },
+					select: { id: true, user: { select: { fullName: true } } },
+				})
+			).map((r) => [r.id, r.user.fullName]),
+		);
+		const nameOf = (id: string | null) => (id ? (names.get(id) ?? null) : null);
 		return {
 			id: d.id,
 			status: d.status,
@@ -187,6 +204,15 @@ export class DeliveryViewsService implements DeliveryViewProvider, OnModuleInit 
 				at: c.initiatedAt.toISOString(),
 			})),
 			trail: trail.map((p) => ({ lat: p.lat, lng: p.lng, at: p.createdAt.toISOString() })),
+			history: events.map((e) => ({
+				from: e.fromStatus,
+				to: e.toStatus,
+				actor: e.actorType,
+				riderName: nameOf(e.riderId),
+				previousRiderName: nameOf(e.previousRiderId),
+				reason: e.reason,
+				at: e.createdAt.toISOString(),
+			})),
 			canAssign: d.status === 'SEARCHING' || d.status === 'NO_RIDER_FOUND',
 			canRedispatch:
 				d.status === 'ASSIGNED' || d.status === 'AT_PICKUP' || d.status === 'NO_RIDER_FOUND',

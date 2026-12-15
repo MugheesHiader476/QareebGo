@@ -43,7 +43,13 @@ import { PricingService } from '../orders/pricing.service.js';
 import { type Db, PrismaService } from '../prisma/prisma.service.js';
 import { SettingsService } from '../settings/settings.service.js';
 import { findMyShop } from '../shops/shop-access.js';
-import { type DeliveryRef, moveDelivery, type OrderRef, RIDER_BUSY } from './delivery-state.js';
+import {
+	type DeliveryRef,
+	moveDelivery,
+	type OrderRef,
+	recordDeliveryEvent,
+	RIDER_BUSY,
+} from './delivery-state.js';
 
 const WAVE_TIMER = 'dispatch.wave';
 /** A rider's position older than this is ignored (phone off / no signal). */
@@ -224,23 +230,48 @@ export class DispatchService implements OnModuleInit {
 				});
 				if (stillOpen.count !== 1)
 					throw AppError.conflict('ORDER_CHANGED', 'This order just changed. Please refresh.');
-				// Re-requesting after giving up reuses the order's one delivery row (unique per order) —
-				// only if it is still CANCELLED (two taps at once: the second one gets 409).
-				let id: string;
+				// Re-requesting after giving up reuses the order's one delivery row (unique per order):
+				// CANCELLED → SEARCHING through the state machine (D-116). Two taps at once: the
+				// conditional update lets one through, the second gets 409.
 				if (order.delivery) {
-					const reused = await tx.delivery.updateMany({
-						where: { id: order.delivery.id, status: 'CANCELLED' },
-						data,
-					});
-					if (reused.count !== 1)
-						throw AppError.conflict(
-							'DELIVERY_EXISTS',
-							'A rider is already requested for this order.',
+					const previous = order.delivery;
+					try {
+						await moveDelivery(
+							tx,
+							this.outbox,
+							{
+								id: previous.id,
+								status: 'CANCELLED',
+								orderId: order.id,
+								riderId: previous.riderId,
+							},
+							order,
+							'SEARCHING',
+							'SHOP',
+							{ data, actorId: user.id, reason: 'SHOP_ASKED_AGAIN' },
 						);
-					id = order.delivery.id;
-				} else {
-					id = (await tx.delivery.create({ data: { ...data, orderId: order.id } })).id;
+					} catch (error) {
+						if (error instanceof AppError && error.status === 409)
+							throw AppError.conflict(
+								'DELIVERY_EXISTS',
+								'A rider is already requested for this order.',
+							);
+						throw error;
+					}
+					return previous.id;
 				}
+				const id = (await tx.delivery.create({ data: { ...data, orderId: order.id } })).id;
+				await recordDeliveryEvent(tx, {
+					deliveryId: id,
+					orderId: order.id,
+					from: null,
+					to: 'SEARCHING',
+					actor: 'SHOP',
+					actorId: user.id,
+					riderId: null,
+					previousRiderId: null,
+					reason: null,
+				});
 				await this.outbox.add(tx, {
 					aggregateType: 'delivery',
 					aggregateId: id,
@@ -275,7 +306,7 @@ export class DispatchService implements OnModuleInit {
 				'DELIVERY_NOT_ALLOWED',
 				'Search again is possible after no rider was found.',
 			);
-		await this.restartSearch(d, 'SHOP', bumpPaisa);
+		await this.restartSearch(d, 'SHOP', bumpPaisa, { actorId: user.id });
 	}
 
 	/** The shop stops looking for a rider (then it may deliver itself or ask again later). */
@@ -287,6 +318,7 @@ export class DispatchService implements OnModuleInit {
 		await this.prisma.$transaction(async (tx) => {
 			await moveDelivery(tx, this.outbox, d, d.order, 'CANCELLED', 'SHOP', {
 				reason: 'SHOP_CANCELLED_SEARCH',
+				actorId: user.id,
 			});
 			await this.closeOffers(tx, d.id, 'EXPIRED');
 		});
@@ -525,12 +557,13 @@ export class DispatchService implements OnModuleInit {
 		d: DeliveryRow,
 		actor: 'SHOP' | 'ADMIN' | 'RIDER' | 'SYSTEM',
 		bumpPaisa = 0,
-		opts: { strike?: StrikeReason; reason?: string } = {},
+		opts: { strike?: StrikeReason; reason?: string; actorId?: string } = {},
 	) {
 		const since = new Date();
 		await this.prisma.$transaction(async (tx) => {
 			await moveDelivery(tx, this.outbox, d, d.order, 'SEARCHING', actor, {
 				reason: opts.reason ?? null,
+				actorId: opts.actorId ?? null,
 				data: {
 					riderId: null,
 					assignedAt: null,
@@ -632,11 +665,23 @@ export class DispatchService implements OnModuleInit {
 			if (busy >= s.maxConcurrentJobs)
 				throw AppError.conflict('RIDER_BUSY', 'Finish your current job first.');
 
-			// The race is decided here: only one UPDATE can see status SEARCHING.
-			const won = await tx.$executeRaw`
-				UPDATE deliveries SET status = 'ASSIGNED', rider_id = ${rider.id}::uuid, assigned_at = now(), updated_at = now()
-				WHERE id = ${deliveryId}::uuid AND status = 'SEARCHING'`;
-			if (won !== 1) throw AppError.conflict('OFFER_TAKEN', 'Another rider took this job.');
+			const lost = await tx.deliveryOffer.findMany({
+				where: { deliveryId, response: 'PENDING', riderId: { not: rider.id } },
+				select: { rider: { select: { userId: true } } },
+			});
+			// The race is decided here, through the state machine (audit API-005): moveDelivery's
+			// conditional update lets only one rider see status SEARCHING.
+			try {
+				await moveDelivery(tx, this.outbox, d, d.order, 'ASSIGNED', 'RIDER', {
+					data: { riderId: rider.id, assignedAt: new Date() },
+					actorId: user.id,
+					extra: { riderUserId: rider.userId, lostRiderUserIds: lost.map((o) => o.rider.userId) },
+				});
+			} catch (error) {
+				if (error instanceof AppError && error.status === 409)
+					throw AppError.conflict('OFFER_TAKEN', 'Another rider took this job.');
+				throw error;
+			}
 			const onJob = await tx.riderProfile.updateMany({
 				where: { id: rider.id, availability: 'ONLINE', status: 'ACTIVE' },
 				data: { availability: 'ON_JOB', lastJobAt: new Date() },
@@ -646,28 +691,7 @@ export class DispatchService implements OnModuleInit {
 				where: { id: offer.id },
 				data: { response: 'ACCEPTED', respondedAt: new Date() },
 			});
-			const lost = await tx.deliveryOffer.findMany({
-				where: { deliveryId, response: 'PENDING', riderId: { not: rider.id } },
-				select: { rider: { select: { userId: true } } },
-			});
 			await this.closeOffers(tx, deliveryId, 'LOST');
-			await this.outbox.add(tx, {
-				aggregateType: 'delivery',
-				aggregateId: deliveryId,
-				eventType: 'delivery.assigned',
-				payload: {
-					deliveryId,
-					orderId: d.order.id,
-					orderNo: d.order.orderNo,
-					shopId: d.order.shopId,
-					buyerUserId: d.order.buyerUserId,
-					riderId: rider.id,
-					riderUserId: rider.userId,
-					lostRiderUserIds: lost.map((o) => o.rider.userId),
-					status: 'ASSIGNED',
-					actor: 'RIDER',
-				},
-			});
 		}, RACE_TX);
 		// The wave timer still fires later and sees ASSIGNED → does nothing.
 	}
@@ -717,7 +741,11 @@ export class DispatchService implements OnModuleInit {
 				'DELIVERY_NOT_ALLOWED',
 				'After pickup the job cannot be dropped. Use "Problem".',
 			);
-		await this.restartSearch(d, 'RIDER', 0, { strike: 'DROPPED_AFTER_ACCEPT', reason: reasonCode });
+		await this.restartSearch(d, 'RIDER', 0, {
+			strike: 'DROPPED_AFTER_ACCEPT',
+			reason: reasonCode,
+			actorId: user.id,
+		});
 	}
 
 	/**
@@ -807,6 +835,7 @@ export class DispatchService implements OnModuleInit {
 			if (d.status === 'NO_RIDER_FOUND') {
 				await moveDelivery(tx, this.outbox, d, d.order, 'SEARCHING', 'ADMIN', {
 					reason,
+					actorId: admin.id,
 					data: { searchingSince: new Date() },
 				});
 				d = { ...d, status: 'SEARCHING' };
@@ -822,6 +851,7 @@ export class DispatchService implements OnModuleInit {
 			if (busy) throw AppError.conflict('RIDER_BUSY', 'This rider already has a job.');
 			await moveDelivery(tx, this.outbox, d, d.order, 'ASSIGNED', 'ADMIN', {
 				reason,
+				actorId: admin.id,
 				data: { riderId: rider.id, assignedAt: new Date() },
 				extra: { riderUserId: rider.userId, adminId: admin.id },
 			});
@@ -859,7 +889,7 @@ export class DispatchService implements OnModuleInit {
 		const allowed: DeliveryStatus[] = ['ASSIGNED', 'AT_PICKUP', 'NO_RIDER_FOUND'];
 		if (!allowed.includes(d.status))
 			throw AppError.conflict('DELIVERY_NOT_ALLOWED', 'This job cannot be dispatched again now.');
-		await this.restartSearch(d, 'ADMIN', bumpPaisa, { reason });
+		await this.restartSearch(d, 'ADMIN', bumpPaisa, { reason, actorId: admin.id });
 	}
 
 	async adminStrike(admin: AuthAdmin, riderId: string, note?: string) {

@@ -358,6 +358,7 @@ export class JobsService {
 		const { delivery, order } = this.ref(d);
 		await this.prisma.$transaction((tx) =>
 			moveDelivery(tx, this.outbox, delivery, order, 'AT_PICKUP', 'RIDER', {
+				actorId: user.id,
 				data: { arrivedPickupAt: new Date() },
 			}),
 		);
@@ -389,11 +390,13 @@ export class JobsService {
 			let current = delivery;
 			if (current.status === 'ASSIGNED') {
 				await moveDelivery(tx, this.outbox, current, order, 'AT_PICKUP', 'RIDER', {
+					actorId: user.id,
 					data: { arrivedPickupAt: new Date() },
 				});
 				current = { ...current, status: 'AT_PICKUP' };
 			}
 			await moveDelivery(tx, this.outbox, current, order, 'PICKED_UP', 'RIDER', {
+				actorId: user.id,
 				data: { pickedUpAt: new Date() },
 			});
 			await tx.proofPhoto.create({
@@ -411,6 +414,7 @@ export class JobsService {
 		const { delivery, order } = this.ref(d);
 		await this.prisma.$transaction((tx) =>
 			moveDelivery(tx, this.outbox, delivery, order, 'AT_DROP', 'RIDER', {
+				actorId: user.id,
 				data: { arrivedDropAt: new Date() },
 			}),
 		);
@@ -450,11 +454,13 @@ export class JobsService {
 			let current = delivery;
 			if (current.status === 'PICKED_UP') {
 				await moveDelivery(tx, this.outbox, current, order, 'AT_DROP', 'RIDER', {
+					actorId: user.id,
 					data: { arrivedDropAt: new Date() },
 				});
 				current = { ...current, status: 'AT_DROP' };
 			}
 			await moveDelivery(tx, this.outbox, current, order, 'DELIVERED', 'RIDER', {
+				actorId: user.id,
 				data: { deliveredAt: new Date(), cashCollectedPaisa: BigInt(cash) },
 			});
 			await tx.proofPhoto.create({
@@ -516,6 +522,7 @@ export class JobsService {
 		const { delivery, order } = this.ref(d);
 		await this.prisma.$transaction(async (tx) => {
 			await moveDelivery(tx, this.outbox, delivery, order, 'FAILED', 'RIDER', {
+				actorId: user.id,
 				reason: body.reasonCode,
 				data: { failureReason: body.reasonCode },
 				extra: { hasNote: Boolean(body.note) },
@@ -569,6 +576,7 @@ export class JobsService {
 		const { delivery, order } = this.ref(d);
 		await this.prisma.$transaction(async (tx) => {
 			await moveDelivery(tx, this.outbox, delivery, order, 'RETURNED', 'RIDER', {
+				actorId: user.id,
 				data: { returnedAt: new Date() },
 			});
 			await tx.riderProfile.update({

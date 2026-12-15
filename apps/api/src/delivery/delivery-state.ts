@@ -1,7 +1,8 @@
 /**
  * The ONLY way a delivery (rider job) changes status: shared state machine check, conditional
- * update (a parallel change → 409) and an outbox event in the same transaction (CLAUDE.md rule 3).
- * Order status changes that go with it are made by OrdersService.move in the same transaction.
+ * update (a parallel change → 409), a permanent `delivery_events` row and an outbox event in the
+ * same transaction (CLAUDE.md rule 3, D-112, D-116). Order status changes that go with it are made by
+ * OrdersService.move in the same transaction.
  */
 import {
 	type Actor,
@@ -44,6 +45,8 @@ export async function moveDelivery(
 		data?: Prisma.DeliveryUpdateManyMutationInput & { riderId?: string | null };
 		reason?: string | null;
 		extra?: Record<string, unknown>;
+		/** Staff or app user who made the change, when known (kept in delivery_events). */
+		actorId?: string | null;
 	} = {},
 ): Promise<void> {
 	if (!deliveryMachine.can(d.status, to, actor))
@@ -57,6 +60,17 @@ export async function moveDelivery(
 	if (moved.count !== 1)
 		throw AppError.conflict('DELIVERY_CHANGED', 'This job just changed. Please refresh.');
 	const riderId = opts.data && 'riderId' in opts.data ? opts.data.riderId : d.riderId;
+	await recordDeliveryEvent(tx, {
+		deliveryId: d.id,
+		orderId: order.id,
+		from: d.status,
+		to,
+		actor,
+		actorId: opts.actorId ?? null,
+		riderId: riderId ?? null,
+		previousRiderId: d.riderId,
+		reason: opts.reason ?? null,
+	});
 	await outbox.add(tx, {
 		aggregateType: 'delivery',
 		aggregateId: d.id,
@@ -74,6 +88,40 @@ export async function moveDelivery(
 			actor,
 			reason: opts.reason ?? null,
 			...opts.extra,
+		},
+	});
+}
+
+/**
+ * One row of the permanent delivery history (append-only, never purged — D-112). Written only by
+ * moveDelivery and by the shop's rider request (a new row, or the order's cancelled row searching
+ * again), always in the transaction that changes the status.
+ */
+export async function recordDeliveryEvent(
+	tx: Db,
+	e: {
+		deliveryId: string;
+		orderId: string;
+		from: DeliveryStatus | null;
+		to: DeliveryStatus;
+		actor: Actor;
+		actorId: string | null;
+		riderId: string | null;
+		previousRiderId: string | null;
+		reason: string | null;
+	},
+): Promise<void> {
+	await tx.deliveryEvent.create({
+		data: {
+			deliveryId: e.deliveryId,
+			orderId: e.orderId,
+			fromStatus: e.from,
+			toStatus: e.to,
+			actorType: e.actor,
+			actorId: e.actorId,
+			riderId: e.riderId,
+			previousRiderId: e.previousRiderId,
+			reason: e.reason,
 		},
 	});
 }

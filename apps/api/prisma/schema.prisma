@@ -1008,6 +1008,7 @@ model Order {
   shop           Shop                 @relation(fields: [shopId], references: [id])
   district       District             @relation(fields: [districtId], references: [id])
   items          OrderItem[]
+  deliveryEvents DeliveryEvent[]
   staffAlerts    StaffAlert[]
   events         OrderEvent[]
   delivery       Delivery?
@@ -1192,6 +1193,7 @@ model Delivery {
 
   order  Order           @relation(fields: [orderId], references: [id])
   rider  RiderProfile?   @relation(fields: [riderId], references: [id])
+  events DeliveryEvent[]
   offers DeliveryOffer[]
   proofs ProofPhoto[]
   calls  CallLog[]
@@ -1703,4 +1705,31 @@ model StaffAlert {
   @@index([districtId, resolvedAt])
   @@index([orderId])
   @@map("staff_alerts")
+}
+
+/// Every delivery (rider job) status change, written in the same transaction as the change
+/// (D-112, D-116). Append-only (trigger in the migration) and never purged — the outbox is.
+model DeliveryEvent {
+  id              String          @id @default(uuid(7)) @db.Uuid
+  deliveryId      String          @map("delivery_id") @db.Uuid
+  orderId         String          @map("order_id") @db.Uuid
+  fromStatus      DeliveryStatus? @map("from_status")
+  toStatus        DeliveryStatus  @map("to_status")
+  actorType       Actor           @map("actor_type")
+  /// Staff or app user who made the change, when known (riders: see riderId / previousRiderId).
+  actorId         String?         @map("actor_id") @db.Uuid
+  /// Rider on the job after the change, and before it (who accepted, dropped, failed, returned).
+  riderId         String?         @map("rider_id") @db.Uuid
+  previousRiderId String?         @map("previous_rider_id") @db.Uuid
+  reason          String?
+  meta            Json?
+  createdAt       DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  delivery Delivery @relation(fields: [deliveryId], references: [id], onDelete: Restrict)
+  order    Order    @relation(fields: [orderId], references: [id], onDelete: Restrict)
+
+  @@index([deliveryId, createdAt])
+  @@index([orderId, createdAt])
+  @@index([riderId, createdAt])
+  @@map("delivery_events")
 }
