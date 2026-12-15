@@ -264,7 +264,7 @@ Indexes: `(shop_id, status, placed_at desc)`, `(buyer_user_id, placed_at desc)`,
 
 **delivery_events** (append-only, never purged — D-116) — `id`, `delivery_id`, `order_id`, `from_status null`, `to_status`, `actor_type`, `actor_id`, `rider_id`, `previous_rider_id`, `reason`, `meta jsonb`, `created_at`.
 
-**staff_alerts** (D-114) — `id`, `kind` (`SHOP_OWNER_STOPPED`, `RIDER_STOPPED_WITH_PARCEL`), `order_id`, `district_id`, `created_at`, `resolved_at null`, `resolved_by null`; unique (`kind`, `order_id`) — raising it again reopens it. Orders staff must act on now; shown on the orders board while the order runs.
+**staff_alerts** (D-114, D-117) — `id`, `kind` (`SHOP_OWNER_STOPPED`, `RIDER_STOPPED_WITH_PARCEL`, `SHOP_NOT_ACKNOWLEDGED`, `ORDER_STUCK`, `NO_RIDER_FOUND_AGAIN`, `DELIVERY_FAILED`, `RECONCILIATION_FAILED`), `dedupe_key` (`order:<id>` / `reconciliation:<run id>`), `order_id null`, `reconciliation_run_id null`, `district_id null`, `created_at`, `resolved_at null`, `resolved_by null`, `emailed_at null`, `email_suppressed_at null`; unique (`kind`, `dedupe_key`) — raising it again reopens it (no second email); CHECK: exactly one subject. Bell, orders board and alert email.
 
 **outbox** — `id`, `aggregate_type`, `aggregate_id`, `event_type`, `payload jsonb`, `created_at`, `published_at null`. Relay polls `published_at is null` (with `FOR UPDATE SKIP LOCKED`).
 

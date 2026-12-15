@@ -165,6 +165,7 @@ Evidence:
 
 Expected: 12 §1 ("second ring + staff alert if not seen in 60 s"), 12 §2 Admin column, 11 §1 notifications bell; owner
 decision DEC-M02-01 ("alerts … go to the owner by push or SMS", `.qa/` only; SMS was later removed by D-089).
+Fix: **FIXED** in `@@SHARED@@`, `@@API@@`, `@@ADMIN@@` (D-117, replaces D-109) — alerts for missed ack, stuck (a silent shop from the 2-minute reminder, before the 5-minute auto-cancel), no rider twice, delivery failed and a failed money check; header bell + Alerts page + resolve; one email per order per alert kind through `MAIL_PROVIDER` (Mailpit only outside production), at most `maxPerHour` an hour, order number and link only. Tests: `apps/api/test/staff-alerts.test.ts`.
 Fix: store staff alerts (a small `staff_alerts` table, or admin rows in `notifications`) written by the existing
 handlers. Show a bell and count in the admin header, with a dismiss action. Mark unacknowledged `PLACED` orders as
 stuck from the first missed acknowledgement, not after 7 minutes. Off-panel delivery to the owner depends on OQ-3.
@@ -455,7 +456,7 @@ deletes it.
 - **OQ-2 (API-002):** keep delivery history inside `order_events` (no new table) or in a new `delivery_events` table? **Answered 2026-12-15: new table — done (D-116).**
 - **OQ-3 (API-003):** besides a bell in the admin panel, how should the owner be told about stuck orders and failed
   money checks when the panel is closed? SMS is gone (D-089). Options: email through the existing mail settings, or a
-  push to a phone that has the QareebGo app.
+  push to a phone that has the QareebGo app. **Answered 2026-12-15: email now through the mail settings, push later, bell in the panel — done (D-117).**
 - **OQ-4 (ADM-001, DEC-M02-06):** for the pilot, which settings must staff change in the panel? Proposed minimum: staff
   accounts and app settings (collection account, minimum app version, cash limits, timers). Can commission rules and
   service-area maps stay seed-only for R1?
