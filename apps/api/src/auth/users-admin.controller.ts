@@ -45,7 +45,7 @@ export class UsersAdminController {
 		response: adminResetCodeResponse,
 		errors: {
 			400: 'IDENTITY_CHECK_UNAVAILABLE',
-			403: 'OTHER check needs a super admin',
+			403: 'OTHER check needs a super admin; ALL_DISTRICTS_ONLY for district-limited staff',
 			409: 'ACCOUNT_NOT_ACTIVE',
 			429: 'Too many codes',
 		},
@@ -67,7 +67,7 @@ export class UsersAdminController {
 		params: { id: 'User id' },
 		body: adminUserStatusBody,
 		response: adminUserView,
-		errors: { 404: 'USER_NOT_FOUND' },
+		errors: { 403: 'ALL_DISTRICTS_ONLY', 404: 'USER_NOT_FOUND' },
 	})
 	status(
 		@CurrentAdmin() admin: AuthAdmin,

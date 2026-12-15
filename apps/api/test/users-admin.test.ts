@@ -199,4 +199,26 @@ describe('staff account help (D-089)', () => {
 			.expect(200);
 		await login(BUYER, TEST_PASSWORD).expect(200);
 	});
+
+	it('district-limited staff cannot ban or issue reset codes (D-108)', async () => {
+		const buyer = await loginAs(t, BUYER);
+		const ops = await loginAdmin(t, 'ops-district@qareebgo.test', 'OPS', [
+			'01900000-0000-7000-8000-000000000001',
+		]);
+		const ban = await request(t.http)
+			.post(`/v1/admin/users/${buyer.userId}/status`)
+			.set(ops.auth)
+			.send({ status: 'BANNED', reason: 'fake orders to many shops' })
+			.expect(403);
+		expect(ban.body.error.code).toBe('ALL_DISTRICTS_ONLY');
+		const code = await request(t.http)
+			.post(`/v1/admin/users/${buyer.userId}/reset-code`)
+			.set(ops.auth)
+			.send({ identityCheck: 'ORDER_DETAILS', note: 'asked about past orders' })
+			.expect(403);
+		expect(code.body.error.code).toBe('ALL_DISTRICTS_ONLY');
+		expect(await t.prisma.user.findUniqueOrThrow({ where: { id: buyer.userId } })).toMatchObject({
+			status: 'ACTIVE',
+		});
+	});
 });

@@ -138,14 +138,15 @@ R2 option: number masking (call through a virtual number) if harassment reports 
 | Suspend/ban users, shops, riders                    |      ✓      |  ✓  |                                        |         |         |
 | Account help: look up, one-time reset code (D-089)  |      ✓      |  ✓  |                                        |         |         |
 | Manage categories/master catalog, moderate products |      ✓      |     |                                        |    ✓    |         |
-| Orders board, reassign rider, cancel                |      ✓      |  ✓  |                                        |         |  view   |
+| Orders board, reassign rider, cancel                |      ✓      |  ✓  |                  view                  |         |  view   |
 | Tickets / disputes                                  |      ✓      |  ✓  |                                        |         |    ✓    |
 | Refunds & adjustments                               |      ✓      |     | ✓ (needs 2nd approver above threshold) |         |         |
 | Verify cash deposits, run payouts                   |      ✓      |     |                   ✓                    |         |         |
 | Commission & fee rules, app settings                |      ✓      |     |                                        |         |         |
 | Manage admin users                                  |      ✓      |     |                                        |         |         |
+| Audit log                                           |      ✓      |  ✓  |                                        |         |         |
 
-Admins may be scoped to districts (`district_ids`). Every admin write → `audit_logs`; every KYC document view → audit log entry (`kyc.document.view`).
+Admins may be scoped to districts (`district_ids`). Banning/suspending an **account** and issuing reset codes need all-district staff (accounts have no district — D-108); shop and rider actions stay district-scoped. Every admin write → `audit_logs`; every KYC document view → audit log entry (`kyc.document.view`).
 
 ## 4. Identity verification (KYC)
 

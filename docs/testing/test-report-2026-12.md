@@ -39,18 +39,18 @@ restore drill) and the local Docker stack. Nothing was pushed; production, stagi
 
 ## Findings
 
-| id   | severity     | what                                                                                                                                   | status          |
-| ---- | ------------ | -------------------------------------------------------------------------------------------------------------------------------------- | --------------- |
-| T-05 | HIGH         | `?districtId=` widened a district-limited staff member's view of orders, riders, bills and the finance report                          | FIXED `d7afcf2` |
-| T-02 | MEDIUM       | staff cash handover reached another district's deliveries                                                                              | FIXED `185d63a` |
-| T-03 | MEDIUM       | staff could hide reviews in another district                                                                                           | FIXED `2c74771` |
-| T-07 | LOW          | a NUL character in any text answered 500 (also unauthenticated search)                                                                 | FIXED `3b42e95` |
-| T-01 | LOW (doc)    | FINANCE has `orders.view` in code; the role table in plan 05 §3 lacks it and the OPS `audit.view` row                                  | NEEDS-OWNER     |
-| T-04 | LOW (design) | user ban / reset-code routes are not district-scoped (accounts have no district)                                                       | NEEDS-OWNER     |
-| T-06 | LOW (infra)  | app connects as table owner; needs a separate migrate role and app role on the managed DB                                              | BLOCKED-OWNER   |
-| T-08 | INFO         | one API process: 50 orders at once on one shop = p95 806 ms; production runs two API containers behind `api-lb`                        | noted           |
-| T-09 | INFO         | Debian base packages with no upstream fix; rebuild images every release                                                                | noted           |
-| T-10 | INFO         | 3,000 sockets at the same instant take ~2 s to join on one API process (k6 in Docker 3.5 s); 5 of 3,000 never joined in the ramped run | noted           |
+| id   | severity     | what                                                                                                                                   | status           |
+| ---- | ------------ | -------------------------------------------------------------------------------------------------------------------------------------- | ---------------- |
+| T-05 | HIGH         | `?districtId=` widened a district-limited staff member's view of orders, riders, bills and the finance report                          | FIXED `d7afcf2`  |
+| T-02 | MEDIUM       | staff cash handover reached another district's deliveries                                                                              | FIXED `185d63a`  |
+| T-03 | MEDIUM       | staff could hide reviews in another district                                                                                           | FIXED `2c74771`  |
+| T-07 | LOW          | a NUL character in any text answered 500 (also unauthenticated search)                                                                 | FIXED `3b42e95`  |
+| T-01 | LOW (doc)    | FINANCE has `orders.view` in code; the role table in plan 05 §3 lacks it and the OPS `audit.view` row                                  | RESOLVED (D-108) |
+| T-04 | LOW (design) | user ban / reset-code routes are not district-scoped (accounts have no district)                                                       | RESOLVED (D-108) |
+| T-06 | LOW (infra)  | app connects as table owner; needs a separate migrate role and app role on the managed DB                                              | BLOCKED-OWNER    |
+| T-08 | INFO         | one API process: 50 orders at once on one shop = p95 806 ms; production runs two API containers behind `api-lb`                        | noted            |
+| T-09 | INFO         | Debian base packages with no upstream fix; rebuild images every release                                                                | noted            |
+| T-10 | INFO         | 3,000 sockets at the same instant take ~2 s to join on one API process (k6 in Docker 3.5 s); 5 of 3,000 never joined in the ramped run | noted            |
 
 Every fix has its regression test (`district-scope.test.ts`, `money.test.ts`, `input-hygiene.test.ts`).
 

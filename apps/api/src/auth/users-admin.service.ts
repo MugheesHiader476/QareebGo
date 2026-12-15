@@ -29,6 +29,18 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import { PasswordService } from './password.service.js';
 import { SessionService } from './session.service.js';
 
+/**
+ * Accounts have no district, so banning or issuing a reset code is for staff who cover every district
+ * (D-108). District-limited staff ask them.
+ */
+const requireAllDistricts = (admin: AuthAdmin) => {
+	if (admin.districtIds.length)
+		throw AppError.forbidden(
+			'ALL_DISTRICTS_ONLY',
+			'Only staff who cover every district can do this. Ask a super admin or all-district staff.',
+		);
+};
+
 const NOT_FOUND = () => AppError.notFound('USER_NOT_FOUND', 'No account with this number.');
 
 @Injectable()
@@ -55,6 +67,7 @@ export class UsersAdminService {
 		userId: string,
 		body: AdminIssueResetCodeBody,
 	): Promise<AdminResetCodeResponse> {
+		requireAllDistricts(admin);
 		await this.rateLimit.consume(`reset-code:admin:${admin.id}`, 10, 3600);
 		await this.rateLimit.consume(`reset-code:user:${userId}`, 3, 24 * 3600);
 		const user = await this.view(userId);
@@ -95,6 +108,7 @@ export class UsersAdminService {
 		userId: string,
 		body: AdminUserStatusBody,
 	): Promise<AdminUserView> {
+		requireAllDistricts(admin);
 		const user = await this.prisma.user.findUnique({
 			where: { id: userId },
 			select: { status: true, phoneE164: true },
