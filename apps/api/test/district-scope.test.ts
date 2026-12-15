@@ -28,6 +28,8 @@ import { discoverRoutes } from './helpers/routes.js';
 const NEAR = { lat: 31.5255, lng: 74.35 };
 const GLOBAL =
 	/\/admin\/(categories|category-keywords|keyword-candidates|master-products|fee-rules|users|audit-logs|me$|auth\/|finance\/bills\/generate|finance\/reconciliation|kpi\/refresh)/;
+const MAIN_NOT_FOUND =
+	/^(BILL|DELIVERY|ORDER|PRODUCT|REPORT|REVIEW|RIDER|SHOP|TICKET|VERIFICATION|PHOTO)_NOT_FOUND$/;
 const TABLES = [
 	'orders',
 	'order_events',
@@ -180,7 +182,11 @@ describe('district-limited staff see and change nothing outside their districts'
 		const ticket = await request(t.http)
 			.post(`/v1/orders/${order.id}/tickets`)
 			.set(m.buyer.auth)
-			.send({ category: 'MISSING_ITEM', message: 'One oil bottle was missing' })
+			.send({
+				category: 'MISSING_ITEM',
+				message: 'One oil bottle was missing',
+				photoFileId: await uploadPhoto(t, m.buyer.auth, 'TICKET'),
+			})
 			.expect(201);
 		const ticketMsg = await t.prisma.ticketMessage.findFirstOrThrow({
 			where: { ticketId: ticket.body.id },
@@ -202,6 +208,15 @@ describe('district-limited staff see and change nothing outside their districts'
 		await drain();
 		await t.app.get(MoneyService).generateBills(nextBillRun(new Date()));
 		const bill = await t.prisma.shopBill.findFirstOrThrow({ where: { shopId: m.shop.id } });
+		await request(t.http)
+			.post(`/v1/shop/bills/${bill.id}/pay`)
+			.set(m.owner.auth)
+			.send({
+				method: 'EASYPAISA',
+				referenceNo: 'EP7777',
+				proofFileId: await uploadPhoto(t, m.owner.auth, 'DEPOSIT_PROOF'),
+			})
+			.expect(200);
 		const pending = await m.product('rice', { pricePaisa: 30_000n });
 		await t.prisma.product.update({
 			where: { id: pending.id },
@@ -292,6 +307,9 @@ describe('district-limited staff see and change nothing outside their districts'
 				.set('Idempotency-Key', `district-sweep-${String(n++).padStart(8, '0')}`)
 				.send(body);
 			const hasId = /:\w+/.test(route.path);
+			// The 404 must be about the district A record itself, not a missing photo or document.
+			if (hasId && res.status === 404 && !MAIN_NOT_FOUND.test(String(res.body?.error?.code)))
+				findings.push(`UNPROVEN ${route.method} ${route.path}: ${String(res.body?.error?.code)}`);
 			if (hasId && res.status < 300)
 				findings.push(`ALLOWED ${route.method} ${route.path} → ${res.status}`);
 			if (res.status >= 500) findings.push(`5xx ${route.method} ${route.path} → ${res.status}`);
@@ -303,6 +321,15 @@ describe('district-limited staff see and change nothing outside their districts'
 		const after = await snapshot();
 		const changed = TABLES.filter((x) => before[x] !== after[x]);
 		expect({ findings, changed }).toEqual({ findings: [], changed: [] });
+
+		// Control: the photo routes answer PHOTO_NOT_FOUND for any miss, so prove the photos exist and an
+		// all-district staff member sees them — district B's 404 above is the scope, not a missing file.
+		const everywhere = await loginAdmin(t, 'all-districts@qareebgo.test', 'SUPER_ADMIN');
+		for (const url of [
+			`/v1/admin/bills/${bill.id}/proof`,
+			`/v1/admin/tickets/${ticket.body.id}/messages/${ticketMsg.id}/photo`,
+		])
+			await request(t.http).get(url).set(everywhere.auth).expect(200);
 
 		// A district filter in the query narrows the staff member's scope, never widens it (T-05):
 		// asking for district A is 404, like any record that is not yours.
