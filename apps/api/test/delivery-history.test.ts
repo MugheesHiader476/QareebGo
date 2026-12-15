@@ -12,11 +12,13 @@ import { readFileSync } from 'node:fs';
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { CategoryIndexService } from '../src/catalog/category-index.service.js';
+import { ReconciliationService } from '../src/money/reconciliation.service.js';
 import { SettingsService } from '../src/settings/settings.service.js';
 import { MaintenanceService } from '../src/worker/maintenance.service.js';
 import { loginAdmin } from './helpers/admin.js';
 import { createTestApp, type TestApp } from './helpers/app.js';
 import { createDistrict, resetDatabase } from './helpers/db.js';
+import { uploadPhoto } from './helpers/files.js';
 import {
 	drainOutbox,
 	onlineRider,
@@ -24,7 +26,7 @@ import {
 	riderAssigned,
 	riderDelivered,
 } from './helpers/flows.js';
-import { setupMarket } from './helpers/market.js';
+import { BUYER_POINT, SHOP_POINT, setupMarket } from './helpers/market.js';
 
 describe('permanent delivery history (API-002, D-112, D-116)', () => {
 	let t: TestApp;
@@ -128,6 +130,69 @@ describe('permanent delivery history (API-002, D-112, D-116)', () => {
 		]);
 		// A third tap while it searches: still one row, 409.
 		expect((await requestRider(o.id).expect(409)).body.error.code).toBe('DELIVERY_EXISTS');
+	});
+
+	it('a re-requested job (cancelled → searching → delivered) posts commission and delivery cut once', async () => {
+		const p = await m.product('rice');
+		const o = await packedOrder(t, m, p.id);
+		// First request with no rider online; the shop gives up, then asks again once a rider is there.
+		await requestRider(o.id).expect(200);
+		await request(t.http)
+			.post(`/v1/shop/orders/${o.id}/dispatch/cancel`)
+			.set(m.owner.auth)
+			.expect(200);
+		await drainOutbox(t);
+		const r = await onlineRider(t, m, '03002220003');
+		await requestRider(o.id).expect(200);
+		const d = await t.prisma.delivery.findUniqueOrThrow({ where: { orderId: o.id } });
+		await request(t.http)
+			.post(`/v1/deliveries/${d.id}/accept`)
+			.set(r.auth)
+			.set('Idempotency-Key', 'rerequest-ledger-0000001')
+			.expect(200);
+		const pickupCode = (await request(t.http).get(`/v1/shop/orders/${o.id}`).set(m.owner.auth)).body
+			.delivery.pickupCode;
+		await request(t.http)
+			.post(`/v1/deliveries/${d.id}/pickup`)
+			.set(r.auth)
+			.send({ code: pickupCode, photoFileId: await uploadPhoto(t, r.auth, 'PROOF'), ...SHOP_POINT })
+			.expect(200);
+		const buyerCode = (await request(t.http).get(`/v1/orders/${o.id}`).set(m.buyer.auth)).body
+			.deliveryCode;
+		await request(t.http)
+			.post(`/v1/deliveries/${d.id}/deliver`)
+			.set(r.auth)
+			.send({
+				code: buyerCode,
+				photoFileId: await uploadPhoto(t, r.auth, 'PROOF'),
+				cashCollectedPaisa: 0,
+				...BUYER_POINT,
+			})
+			.expect(200);
+		await drainOutbox(t);
+		// The worker retries every event (as after a crash), then the nightly check runs.
+		await t.prisma.outboxEvent.updateMany({ data: { publishedAt: null } });
+		await drainOutbox(t);
+		await t.app.get(ReconciliationService).run();
+
+		const txns = await t.prisma.ledgerTransaction.findMany({
+			where: { kind: { in: ['ORDER_DELIVERED', 'SHOP_DELIVERY_COMMISSION'] } },
+			include: { entries: { include: { account: true } } },
+		});
+		expect(txns).toHaveLength(1);
+		const order = await t.prisma.order.findUniqueOrThrow({ where: { id: o.id } });
+		const job = await t.prisma.delivery.findUniqueOrThrow({ where: { id: d.id } });
+		expect(job.status).toBe('DELIVERED');
+		const c = Number(order.commissionPaisa);
+		const cut = Number(job.platformDeliveryCutPaisa);
+		expect(c).toBeGreaterThan(0);
+		expect(cut).toBeGreaterThan(0);
+		const amount = (code: string) =>
+			Number(txns[0]?.entries.find((e) => e.account.code === code)?.amountPaisa ?? -1n);
+		expect(txns[0]).toMatchObject({ kind: 'ORDER_DELIVERED', idempotencyKey: `delivered:${o.id}` });
+		expect(amount(`SHOP:${m.shop.id}:PAYABLE`)).toBe(c + cut);
+		expect(amount('PLATFORM:COMMISSION_REVENUE')).toBe(c);
+		expect(amount('PLATFORM:DELIVERY_REVENUE')).toBe(cut);
 	});
 
 	it('two riders accepting at once: one wins, one ASSIGNED row (accept uses the state machine)', async () => {
