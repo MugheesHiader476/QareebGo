@@ -49,11 +49,12 @@ local Docker stack are used. Nothing is pushed.
 
 ## FINDINGS
 
-| id   | severity  | task | file:line                                                                                                                                         | status      |
-| ---- | --------- | ---- | ------------------------------------------------------------------------------------------------------------------------------------------------- | ----------- |
-| F-01 | LOW (doc) | P2.3 | apps/api/src/admin/permissions.ts:38 FINANCE has orders.view (since 1.5); 05 §3 table lacks it and the OPS audit.view row                         | NEEDS-OWNER |
-| F-02 | MEDIUM    | P2.4 | apps/api/src/money/money.module.ts:537 staff cash-handover ignored the staff member's districts (cross-district write to rider cash)              | FIXED       |
-| F-03 | MEDIUM    | P2.4 | apps/api/src/money/reviews-tickets.service.ts:502 staff review hide ignored the staff member's districts (changes another district's shop rating) | FIXED       |
+| id   | severity     | task | file:line                                                                                                                                                                                                                              | status      |
+| ---- | ------------ | ---- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------- |
+| F-01 | LOW (doc)    | P2.3 | apps/api/src/admin/permissions.ts:38 FINANCE has orders.view (since 1.5); 05 §3 table lacks it and the OPS audit.view row                                                                                                              | NEEDS-OWNER |
+| F-02 | MEDIUM       | P2.4 | apps/api/src/money/money.module.ts:537 staff cash-handover ignored the staff member's districts (cross-district write to rider cash)                                                                                                   | FIXED       |
+| F-03 | MEDIUM       | P2.4 | apps/api/src/money/reviews-tickets.service.ts:502 staff review hide ignored the staff member's districts (changes another district's shop rating)                                                                                      | FIXED       |
+| F-04 | LOW (design) | P2.4 | apps/api/src/auth/users-admin.controller.ts — /admin/users/:id/status and reset-code are not district-scoped (accounts have no district), so district-B OPS can ban a district-A rider here although PATCH /admin/riders/:id is scoped | NEEDS-OWNER |
 
 ## Coverage map (API module → tests, 2026-12-15)
 
