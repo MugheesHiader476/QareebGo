@@ -20,11 +20,22 @@ import {
 	ApiTags,
 } from '@nestjs/swagger';
 import { z } from 'zod';
+import { AppError } from './app-error.js';
+
+/** True if any string in the input holds a NUL character, which PostgreSQL text cannot store. */
+function hasNul(value: unknown, depth = 0): boolean {
+	if (typeof value === 'string') return value.includes('\u0000');
+	if (depth > 20 || value === null || typeof value !== 'object') return false;
+	return Object.entries(value).some(([k, v]) => k.includes('\u0000') || hasNul(v, depth + 1));
+}
 
 export class ZodPipe<T extends z.ZodType> implements PipeTransform<unknown, z.output<T>> {
 	constructor(private readonly schema: T) {}
 
 	transform(value: unknown): z.output<T> {
+		// A NUL byte would reach the database and fail there as a 500 (T-07): refuse it as bad input.
+		if (hasNul(value))
+			throw AppError.badRequest('VALIDATION_FAILED', 'Some fields are missing or invalid.');
 		// Throws ZodError → AllExceptionsFilter → 400 VALIDATION_FAILED.
 		return this.schema.parse(value);
 	}

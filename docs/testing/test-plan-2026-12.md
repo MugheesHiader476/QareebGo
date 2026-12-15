@@ -59,6 +59,7 @@ local Docker stack are used. Nothing is pushed.
 | T-04 | LOW (design) | P2.4 | apps/api/src/auth/users-admin.controller.ts — /admin/users/:id/status and reset-code are not district-scoped (accounts have no district), so district-B OPS can ban a district-A rider here although PATCH /admin/riders/:id is scoped                                                              | NEEDS-OWNER   |
 | T-05 | HIGH         | P2.4 | admin-orders.service.ts:46, admin-riders.service.ts:64, admin-money.service.ts:46+256 — ?districtId=<other> overrode or widened a district-limited staff member's scope (orders list+counts, riders, bills, finance report leaked other districts); verifications returned empty 200 instead of 404 | FIXED         |
 | T-06 | LOW (infra)  | P4.2 | apps/api/prisma/migrations — 04 §audit_logs says revoke UPDATE/DELETE from the app role; app connects as table owner (could disable the append-only triggers). Needs a separate migrate role vs app role on the managed DB                                                                          | BLOCKED-OWNER |
+| T-07 | LOW          | P5.1 | apps/api/src/common/zod.ts:24 — a NUL character in q (GET /v1/products, /v1/search/suggest, unauthenticated) or any JSON text reached PostgreSQL (22021) and answered 500; now 400 VALIDATION_FAILED for every route                                                                                | FIXED         |
 
 ## Coverage map (API module → tests, 2026-12-15)
 
