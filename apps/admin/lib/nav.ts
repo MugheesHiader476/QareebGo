@@ -16,6 +16,7 @@ export type IconName =
 	| 'shield'
 	| 'users'
 	| 'store'
+	| 'bag'
 	| 'tag'
 	| 'truck'
 	| 'chat'
@@ -44,7 +45,8 @@ export const NAV: NavItem[] = [
 		icon: 'tag',
 		permission: 'catalog.manage',
 	},
-	{ href: '/orders', label: 'Orders', icon: 'store', permission: 'orders.view' },
+	{ href: '/orders', label: 'Orders', icon: 'bag', permission: 'orders.view' },
+	{ href: '/shops', label: 'Shops', icon: 'store', permission: 'orders.view' },
 	{ href: '/kpi', label: 'Pilot numbers', icon: 'chart', permission: 'orders.manage' },
 	{
 		href: '/deliveries',

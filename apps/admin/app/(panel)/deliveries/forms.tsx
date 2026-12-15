@@ -13,6 +13,7 @@ import {
 import type { ActionResult } from '@/lib/auth';
 import {
 	assignRiderAction,
+	cashHandoverAction,
 	previewFeeAction,
 	redispatchAction,
 	saveFeeRuleAction,
@@ -99,6 +100,22 @@ export function RedispatchForm({ deliveryId, orderId }: { deliveryId: string; or
 				/>
 			</label>
 			<Submit label="Unassign & search again" className={secondaryButtonClass} />
+			<Result state={state} />
+		</form>
+	);
+}
+
+export function CashHandoverForm({ deliveryId, orderId }: { deliveryId: string; orderId: string }) {
+	const [state, action] = useActionState(cashHandoverAction, {});
+	return (
+		<form action={action} className="space-y-3">
+			<input type="hidden" name="deliveryId" value={deliveryId} />
+			<input type="hidden" name="orderId" value={orderId} />
+			<label className="flex min-h-touch items-center gap-2 text-sm">
+				<input type="checkbox" name="confirm" className="form-checkbox size-5 rounded" /> I checked
+				with the shop that it got this cash from the rider.
+			</label>
+			<Submit label="Cash given to shop" className={secondaryButtonClass} />
 			<Result state={state} />
 		</form>
 	);

@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { AutoRefresh } from '@/components/auto-refresh';
 import { formatPaisa, Notice, PageHeader, pkTime, StatusBadge, Tabs } from '@/components/ui';
 import { requirePermission, staffApi } from '@/lib/auth';
+import { ALERT_LABELS } from '@/lib/alerts';
 
 export const metadata: Metadata = { title: 'Orders' };
 
@@ -19,6 +20,7 @@ type Item = {
 	fulfilment: string;
 	minutesInStatus: number;
 	stuck: boolean;
+	needsAction: string[];
 };
 
 const BOARD: { status: OrderStatus; label: string }[] = [
@@ -58,7 +60,7 @@ export default async function OrdersPage({
 			<div className="grid grid-cols-2 gap-3 sm:grid-cols-4 xl:grid-cols-7">
 				<Link
 					href="/orders?stuck=true"
-					className={`rounded-xl border p-4 shadow-card ${counts.STUCK ? 'border-status-problem-fg bg-status-problem-bg' : 'border-surface-line bg-white'}`}>
+					className={`rounded-xl border p-4 shadow-card ${counts.STUCK || counts.NEEDS_ACTION ? 'border-status-problem-fg bg-status-problem-bg' : 'border-surface-line bg-white'}`}>
 					<span className="block text-xs font-semibold uppercase tracking-wider text-ink-muted">
 						Stuck
 					</span>
@@ -66,6 +68,11 @@ export default async function OrdersPage({
 						className={`text-3xl font-bold ${counts.STUCK ? 'text-status-problem-fg' : 'text-ink-strong'}`}>
 						{counts.STUCK ?? 0}
 					</span>
+					{counts.NEEDS_ACTION ? (
+						<span className="block text-xs font-semibold text-status-problem-fg">
+							+ {counts.NEEDS_ACTION} need action
+						</span>
+					) : null}
 				</Link>
 				{BOARD.map((b) => (
 					<Link
@@ -97,6 +104,12 @@ export default async function OrdersPage({
 			{counts.STUCK ? (
 				<Notice>
 					{counts.STUCK} order(s) need attention. Open them and call the shop or buyer.
+				</Notice>
+			) : null}
+			{counts.NEEDS_ACTION ? (
+				<Notice>
+					{counts.NEEDS_ACTION} order(s) need staff action now: a shop owner or rider was stopped
+					while the order was running. Open them under Stuck.
 				</Notice>
 			) : null}
 
@@ -138,7 +151,11 @@ export default async function OrdersPage({
 							page.items.map((o) => (
 								<tr
 									key={o.id}
-									className={o.stuck ? 'bg-status-problem-bg/40' : 'hover:bg-surface-soft'}>
+									className={
+										o.stuck || o.needsAction.length
+											? 'bg-status-problem-bg/40'
+											: 'hover:bg-surface-soft'
+									}>
 									<td className="px-4 py-3">
 										<Link
 											href={`/orders/${o.id}`}
@@ -153,6 +170,11 @@ export default async function OrdersPage({
 										{o.fulfilment === 'SHOP_DELIVERY' ? (
 											<span className="ml-2 text-xs text-ink-muted">shop delivers</span>
 										) : null}
+										{o.needsAction.map((k) => (
+											<span key={k} className="block text-xs font-semibold text-status-problem-fg">
+												{ALERT_LABELS[k] ?? k}
+											</span>
+										))}
 									</td>
 									<td
 										className={`whitespace-nowrap px-4 py-3 ${o.stuck ? 'font-bold text-status-problem-fg' : ''}`}>

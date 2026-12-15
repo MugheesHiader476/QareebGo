@@ -4,10 +4,11 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { AutoRefresh } from '@/components/auto-refresh';
 import { OsmMap } from '@/components/osm-map';
-import { Card, formatPaisa, PageHeader, pkTime, StatusBadge } from '@/components/ui';
+import { Card, formatPaisa, Notice, PageHeader, pkTime, StatusBadge } from '@/components/ui';
 import { ApiError } from '@/lib/api';
+import { ALERT_LABELS } from '@/lib/alerts';
 import { requirePermission, staffApi } from '@/lib/auth';
-import { AssignForm, RedispatchForm } from '../../deliveries/forms';
+import { AssignForm, CashHandoverForm, RedispatchForm } from '../../deliveries/forms';
 import { CancelOrderForm } from './cancel-form';
 import { OrderMoneyCard } from '@/components/money';
 
@@ -82,6 +83,11 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
 					</>
 				}
 			/>
+			{o.alerts.map((a) => (
+				<Notice key={a.kind}>
+					{`Needs action: ${ALERT_LABELS[a.kind] ?? a.kind} (since ${pkTime.format(new Date(a.at))}). Call the buyer, then finish the order here.`}
+				</Notice>
+			))}
 			<div className="grid gap-6 xl:grid-cols-3">
 				<div className="space-y-6 xl:col-span-2">
 					<Card title="Items">
@@ -160,6 +166,9 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
 											: 'none — buyer pays the shop'}
 										{d.cashCollectedPaisa !== null
 											? ` · collected ${formatPaisa(d.cashCollectedPaisa)}`
+											: ''}
+										{d.cashHandedOverAt
+											? ` · given to shop ${pkTime.format(new Date(d.cashHandedOverAt))}`
 											: ''}
 									</dd>
 								</div>
@@ -296,6 +305,17 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
 								again.
 							</p>
 							<RedispatchForm deliveryId={d.id} orderId={o.id} />
+						</Card>
+					) : null}
+					{canManage &&
+					d?.status === 'DELIVERED' &&
+					(d.cashCollectedPaisa ?? 0) > 0 &&
+					!d.cashHandedOverAt ? (
+						<Card title="Rider cash to the shop">
+							<p className="mb-3 text-sm text-ink-muted">
+								{`The rider collected ${formatPaisa(d.cashCollectedPaisa)} and the shop has not confirmed getting it. Use this only after checking with the shop (e.g. a dispute).`}
+							</p>
+							<CashHandoverForm deliveryId={d.id} orderId={o.id} />
 						</Card>
 					) : null}
 					{canManage && o.canCancel ? (

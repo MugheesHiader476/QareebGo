@@ -6,6 +6,7 @@ const PATHS: Record<IconName | 'logout' | 'lock' | 'check' | 'clock' | 'arrow', 
 	users:
 		'M16 19v-1a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v1 M9.5 10a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7 M21 19v-1a4 4 0 0 0-3-3.9 M16 3.1a3.5 3.5 0 0 1 0 6.8',
 	store: 'M4 9h16l-1-5H5z M5 9v11h14V9 M9 20v-6h6v6',
+	bag: 'M5 8h14l-1 13H6z M9 8V6a3 3 0 0 1 6 0v2',
 	tag: 'M3 12V3h9l9 9-9 9z M7.5 7.5h.01',
 	truck:
 		'M3 6h11v10H3z M14 10h4l3 3v3h-7 M7 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4 M17 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4',

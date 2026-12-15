@@ -57,6 +57,20 @@ export async function updateRiderAction(_p: ActionResult, form: FormData): Promi
 	return r.error ? { error: r.error } : { ok: true, message: 'Saved.' };
 }
 
+/** Staff confirm a rider gave the cash they collected to the shop (dispute help, ADM-003). */
+export async function cashHandoverAction(_p: ActionResult, form: FormData): Promise<ActionResult> {
+	const deliveryId = form.get('deliveryId');
+	const orderId = text(form, 'orderId');
+	if (!isId(deliveryId)) return { error: 'Unknown job.' };
+	if (form.get('confirm') !== 'on')
+		return { error: 'Tick the box once you have checked with the shop.' };
+	const r = await staffWrite(`/admin/deliveries/${deliveryId}/cash-handover`, 'POST');
+	revalidatePath(`/orders/${orderId}`);
+	return r.error
+		? { error: r.error }
+		: { ok: true, message: 'Recorded: the shop has the cash. The rider’s cash held went down.' };
+}
+
 export async function strikeAction(_p: ActionResult, form: FormData): Promise<ActionResult> {
 	const id = form.get('riderId');
 	if (!isId(id)) return { error: 'Unknown rider.' };
