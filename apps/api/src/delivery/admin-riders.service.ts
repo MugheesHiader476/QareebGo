@@ -152,6 +152,18 @@ export class AdminRidersService {
 		if (!r) throw AppError.notFound('RIDER_NOT_FOUND');
 		if (r.status === 'PENDING_VERIFICATION')
 			throw AppError.conflict('RIDER_NOT_APPROVED', 'Approve the rider application first.');
+		if (body.status === 'ACTIVE') {
+			// A rider stopped with the whole account comes back when the account is restored (D-113).
+			const owner = await this.prisma.user.findUnique({
+				where: { id: r.userId },
+				select: { status: true },
+			});
+			if (owner?.status !== 'ACTIVE')
+				throw AppError.conflict(
+					'ACCOUNT_NOT_ACTIVE',
+					'This rider’s account is suspended or banned. Restore the account under Users first.',
+				);
+		}
 		const tiers =
 			((await this.settings.get('rider.tiers')) as TierLimits | undefined) ?? DEFAULT_TIER_LIMITS;
 		const busy = await this.prisma.delivery.count({
@@ -175,6 +187,8 @@ export class AdminRidersService {
 					...(body.status
 						? {
 								status: body.status,
+								// Staff decided: stays until staff restore it, even if the account is restored.
+								suspensionSource: body.status === 'ACTIVE' ? null : ('STAFF' as const),
 								...(body.status !== 'ACTIVE' ? { availability: 'OFFLINE' as const } : {}),
 							}
 						: {}),

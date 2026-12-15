@@ -19,6 +19,10 @@ import {
 	updateOnboardingBody,
 	verificationQueuePage,
 	verificationQueueQuery,
+	adminShopDetail,
+	adminShopPage,
+	adminShopQuery,
+	adminShopStatusBody,
 } from '@qareebgo/shared';
 import type { Response } from 'express';
 import { z } from 'zod';
@@ -28,6 +32,7 @@ import type { AuthAdmin, AuthUser } from '../auth/auth-context.js';
 import { AdminOnly, ClientIp, CurrentAdmin, CurrentUser } from '../auth/decorators.js';
 import { ApiContract, ZBody, ZParam, ZQuery } from '../common/zod.js';
 import { GeoModule } from '../geo/geo.module.js';
+import { AdminShopsService } from './admin-shops.service.js';
 import { OnboardingService } from './onboarding.service.js';
 import { ShopReliabilityService } from './reliability.service.js';
 import { VerificationAdminService } from './verification-admin.service.js';
@@ -269,7 +274,58 @@ export class VerificationAdminController {
 @ApiBearerAuth()
 @Controller('admin/shops')
 export class AdminShopsController {
-	constructor(private readonly reliability: ShopReliabilityService) {}
+	constructor(
+		private readonly reliability: ShopReliabilityService,
+		private readonly shops: AdminShopsService,
+	) {}
+
+	@AdminOnly('orders.view')
+	@Get()
+	@ApiContract({
+		summary: 'Shops in the staff member’s districts (search by name or owner phone)',
+		query: adminShopQuery,
+		response: adminShopPage,
+	})
+	list(
+		@CurrentAdmin() admin: AuthAdmin,
+		@ZQuery(adminShopQuery) q: z.output<typeof adminShopQuery>,
+	) {
+		return this.shops.list(admin, q);
+	}
+
+	@AdminOnly('orders.view')
+	@Get(':id')
+	@ApiContract({
+		summary: 'One shop: status and why, owner, reliability, bills, orders, reviews',
+		params: { id: 'Shop id' },
+		response: adminShopDetail,
+		errors: { 404: 'SHOP_NOT_FOUND' },
+	})
+	detail(@CurrentAdmin() admin: AuthAdmin, @ZParam('id', z.uuid()) id: string) {
+		return this.shops.detail(admin, id);
+	}
+
+	@AdminOnly('users.suspend')
+	@Post(':id/status')
+	@HttpCode(200)
+	@Audit('shop.status', 'shop')
+	@ApiContract({
+		summary: 'Pause or restore a shop (D-113); a staff pause stays until staff restore it',
+		params: { id: 'Shop id' },
+		body: adminShopStatusBody,
+		response: adminShopDetail,
+		errors: {
+			404: 'SHOP_NOT_FOUND',
+			409: 'SHOP_NOT_APPROVED | SHOP_ALREADY_PAUSED | SHOP_NOT_PAUSED | ACCOUNT_NOT_ACTIVE | SHOP_CHANGED',
+		},
+	})
+	setStatus(
+		@CurrentAdmin() admin: AuthAdmin,
+		@ZParam('id', z.uuid()) id: string,
+		@ZBody(adminShopStatusBody) body: z.output<typeof adminShopStatusBody>,
+	) {
+		return this.shops.setStatus(admin, id, body);
+	}
 
 	@AdminOnly('orders.manage')
 	@Post(':id/auto-accept/off')
@@ -294,7 +350,12 @@ export class AdminShopsController {
 @Module({
 	imports: [AdminModule, GeoModule],
 	controllers: [ShopOnboardingController, VerificationAdminController, AdminShopsController],
-	providers: [OnboardingService, VerificationAdminService, ShopReliabilityService],
+	providers: [
+		OnboardingService,
+		VerificationAdminService,
+		ShopReliabilityService,
+		AdminShopsService,
+	],
 	exports: [OnboardingService, ShopReliabilityService],
 })
 export class ShopsModule {}

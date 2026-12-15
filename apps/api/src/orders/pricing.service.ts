@@ -78,12 +78,14 @@ export class PricingService {
 			throw AppError.notFound('ADDRESS_NOT_FOUND', 'Please choose your delivery address again.');
 		const shop = await db.shop.findUnique({
 			where: { id: input.shopId },
-			include: { hours: true, district: true },
+			include: { hours: true, district: true, owner: { select: { status: true } } },
 		});
 		if (!shop) throw AppError.notFound('SHOP_NOT_FOUND');
 
 		const problems = new Set<QuoteResponse['problems'][number]>();
-		if (shop.status !== 'ACTIVE') problems.add('SHOP_UNAVAILABLE');
+		// The owner's account must be active too (D-113): a suspended owner cannot answer the order.
+		if (shop.status !== 'ACTIVE' || shop.owner.status !== 'ACTIVE')
+			problems.add('SHOP_UNAVAILABLE');
 		if (shop.ownerUserId === buyerId) problems.add('OWN_SHOP');
 		const isOpenNow = isShopOpenAt(
 			{ isOpen: shop.isOpen, hours: shop.hours, holiday: shopHoliday(shop) },

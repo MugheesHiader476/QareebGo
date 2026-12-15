@@ -1,7 +1,8 @@
 /**
  * Staff view of orders (task 3.8; docs/plan/11 Orders): board counts, list with "stuck" flags,
  * detail with the full timeline, and cancel (audited by the AuditInterceptor).
- * "Stuck" = an order sitting in one status longer than the plan's timers allow (08 §1).
+ * "Stuck" = an order sitting in one status longer than the plan's timers allow (08 §1), or one with an
+ * open staff alert ("needs action", D-113) while it is still running.
  */
 import { Injectable } from '@nestjs/common';
 import { type AdminOrderDetail, maskPhone, orderMachine, type OrderStatus } from '@qareebgo/shared';
@@ -21,6 +22,9 @@ export const STUCK_AFTER_MINUTES: Partial<Record<OrderStatus, number>> = {
 	OUT_FOR_DELIVERY: 120,
 	DELIVERY_FAILED: 60,
 };
+
+/** Orders still running: where "stuck" and open staff alerts matter. */
+const ACTIVE = Object.keys(STUCK_AFTER_MINUTES) as OrderStatus[];
 
 const STATUS_SINCE: Record<OrderStatus, string> = {
 	PLACED: 'placed_at',
@@ -101,7 +105,15 @@ export class AdminOrdersService {
 				  ${districts ? Prisma.sql`AND district_id = ANY(${districts}::uuid[])` : Prisma.empty}`;
 			stuck += Number(row?.n ?? 0);
 		}
-		return { ...counts, STUCK: stuck };
+		// Running orders with an open staff alert (D-113), counted apart so nothing is counted twice.
+		const needsAction = await this.prisma.order.count({
+			where: {
+				...this.scope(admin, districtId),
+				status: { in: ACTIVE },
+				staffAlerts: { some: { resolvedAt: null } },
+			},
+		});
+		return { ...counts, STUCK: stuck, NEEDS_ACTION: needsAction };
 	}
 
 	async list(
@@ -114,7 +126,7 @@ export class AdminOrdersService {
 			cursor?: string;
 		},
 	) {
-		const active = Object.keys(STUCK_AFTER_MINUTES) as OrderStatus[];
+		const active = ACTIVE;
 		const rows = await this.prisma.order.findMany({
 			where: {
 				...this.scope(admin, q.districtId),
@@ -125,6 +137,7 @@ export class AdminOrdersService {
 				shop: { select: { name: true } },
 				district: { select: { nameEn: true } },
 				items: { select: { quantity: true } },
+				staffAlerts: { where: { resolvedAt: null }, select: { kind: true } },
 			},
 			orderBy: { id: 'desc' },
 			take: q.stuck === 'true' ? 500 : q.limit + 1,
@@ -143,10 +156,11 @@ export class AdminOrdersService {
 				fulfilment: o.fulfilment,
 				minutesInStatus: s.minutes,
 				stuck: s.stuck,
+				needsAction: active.includes(o.status) ? o.staffAlerts.map((a) => a.kind) : [],
 			};
 		});
 		if (q.stuck === 'true') {
-			items = items.filter((i) => i.stuck).slice(0, q.limit);
+			items = items.filter((i) => i.stuck || i.needsAction.length).slice(0, q.limit);
 			return { items, nextCursor: null };
 		}
 		const page = items.slice(0, q.limit);
@@ -185,6 +199,14 @@ export class AdminOrdersService {
 				at: e.createdAt.toISOString(),
 			})),
 			money: await this.trail.orderTrail(o.id),
+			alerts: (ACTIVE as readonly string[]).includes(o.status)
+				? (
+						await this.prisma.staffAlert.findMany({
+							where: { orderId: o.id, resolvedAt: null },
+							orderBy: { createdAt: 'asc' },
+						})
+					).map((a) => ({ kind: a.kind, at: a.createdAt.toISOString() }))
+				: [],
 		};
 	}
 

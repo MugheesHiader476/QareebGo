@@ -56,6 +56,9 @@ export class OrderEventsHandler implements OnModuleInit {
 		this.bus.on('user.reset_code_issued', (e) => this.onSecurity(e, 'securityResetCodeIssued'));
 		this.bus.on('user.password_changed', (e) => this.onSecurity(e, 'securityPasswordChanged'));
 		this.bus.on('shop.auto_accept.stopped', (e) => this.onAutoAcceptStopped(e));
+		// Staff paused / restored the shop, or it followed the owner's account (D-113).
+		this.bus.on('shop.suspended', (e) => this.onShopStatus(e, 'shopSuspended'));
+		this.bus.on('shop.restored', (e) => this.onShopStatus(e, 'shopRestored'));
 		this.bus.on('product.low_stock', (e) => this.onLowStock(e));
 		this.bus.on('shop.verification.approved', (e) =>
 			this.onVerification(e, 'verificationApproved'),
@@ -157,7 +160,9 @@ export class OrderEventsHandler implements OnModuleInit {
 					await toShop('orderCancelledShop', { ...opts, push: 'orders' });
 				} else {
 					await toBuyer('orderCancelledBuyer', { ...opts, push: 'updates' }, why());
-					if (p.actor === 'ADMIN') await toShop('orderCancelledShop', { ...opts, push: 'orders' });
+					// A shop cancelled because its owner was suspended or banned is not told (logged out).
+					if (p.actor === 'ADMIN' && p.reason !== 'SHOP_UNAVAILABLE')
+						await toShop('orderCancelledShop', { ...opts, push: 'orders' });
 				}
 				return;
 			case 'order.ready':
@@ -204,6 +209,18 @@ export class OrderEventsHandler implements OnModuleInit {
 		await this.notifications.notify(
 			p.userId,
 			p.by === 'ADMIN' ? 'autoAcceptStoppedByStaff' : 'autoAcceptStopped',
+			{},
+			{ eventId: event.eventId, push: 'updates', data: { shopId: p.shopId } },
+		);
+	}
+
+	private async onShopStatus(event: PublishedEvent, key: 'shopSuspended' | 'shopRestored') {
+		const p = event.payload as { shopId: string; userId: string; source: 'ACCOUNT' | 'STAFF' };
+		// A banned or suspended account is logged out; it gets nothing about the shop it lost with it.
+		if (p.source === 'ACCOUNT' && key === 'shopSuspended') return;
+		await this.notifications.notify(
+			p.userId,
+			key,
 			{},
 			{ eventId: event.eventId, push: 'updates', data: { shopId: p.shopId } },
 		);

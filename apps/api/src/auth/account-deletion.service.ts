@@ -137,13 +137,21 @@ export class AccountDeletionService {
 			if (user.shop)
 				await tx.shop.update({
 					where: { id: user.shop.id },
-					data: { status: 'CLOSED', isOpen: false, phonePublic: null },
+					data: {
+						status: 'CLOSED',
+						isOpen: false,
+						phonePublic: null,
+						suspensionSource: null,
+						suspendedAt: null,
+						suspensionReason: null,
+					},
 				});
 			if (user.riderProfile)
 				await tx.riderProfile.update({
 					where: { id: user.riderProfile.id },
 					data: {
 						status: 'SUSPENDED',
+						suspensionSource: 'ACCOUNT',
 						availability: 'OFFLINE',
 						emergencyContact: null,
 						emergencyContactName: null,

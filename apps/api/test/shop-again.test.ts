@@ -99,7 +99,10 @@ describe('shop again', () => {
 		const other = await loginAs(t, '03001110009');
 		expect((await shopAgain(other.auth)).body).toEqual({ last: null });
 
-		await t.prisma.shop.update({ where: { id: m.shop.id }, data: { status: 'SUSPENDED' } });
+		await t.prisma.shop.update({
+			where: { id: m.shop.id },
+			data: { status: 'SUSPENDED', suspensionSource: 'STAFF' },
+		});
 		expect((await shopAgain()).body).toEqual({ last: null });
 	});
 

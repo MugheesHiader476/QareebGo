@@ -10,7 +10,8 @@
  *  - delivery.returning     → shop: give the rider the return code
  *  - delivery.cancelled     → rider: job cancelled; open offers revoked
  *  - order.cancelled/rejected → stop the search / release the rider
- *  - rider.verification.*, rider.suspended → the rider
+ *  - rider.verification.*, rider.suspended → the rider (a suspended rider's unpicked jobs go back to
+ *    dispatch first, D-113)
  */
 import { Injectable, type OnModuleInit } from '@nestjs/common';
 import { formatPKR } from '@qareebgo/shared';
@@ -68,7 +69,14 @@ export class DeliveryEventsHandler implements OnModuleInit {
 		this.bus.on('rider.verification.approved', (e) => this.onRider(e, 'riderApproved'));
 		this.bus.on('rider.verification.rejected', (e) => this.onRider(e, 'riderRejected'));
 		this.bus.on('rider.verification.needs_info', (e) => this.onRider(e, 'riderNeedsInfo'));
-		this.bus.on('rider.suspended', (e) => this.onRider(e, 'riderSuspended'));
+		this.bus.on('rider.suspended', async (e) => {
+			// Hand back jobs not yet picked up first, then tell the rider (D-113).
+			const p = e.payload as { riderId: string; reason?: 'STRIKES' | 'ADMIN' | 'ACCOUNT' };
+			await this.dispatch.releaseStoppedRider(p.riderId);
+			// A banned / suspended account is logged out everywhere; no rider message on top.
+			if (p.reason === 'ACCOUNT') return;
+			await this.onRider(e, p.reason === 'ADMIN' ? 'riderSuspendedByStaff' : 'riderSuspended');
+		});
 	}
 
 	private async onOffers(event: PublishedEvent) {
@@ -224,7 +232,12 @@ export class DeliveryEventsHandler implements OnModuleInit {
 
 	private async onRider(
 		event: PublishedEvent,
-		key: 'riderApproved' | 'riderRejected' | 'riderNeedsInfo' | 'riderSuspended',
+		key:
+			| 'riderApproved'
+			| 'riderRejected'
+			| 'riderNeedsInfo'
+			| 'riderSuspended'
+			| 'riderSuspendedByStaff',
 	) {
 		const p = event.payload as { userId: string };
 		if (!p.userId) return;

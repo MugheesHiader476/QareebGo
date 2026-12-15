@@ -270,6 +270,7 @@ describe('district-limited staff see and change nothing outside their districts'
 				{ direction: 'CREDIT', amountPaisa: 100, reason: 'district sweep' },
 			],
 			[/shops\/:id\/auto-accept\/off$/, { reason: 'district sweep' }],
+			[/shops\/:id\/status$/, { status: 'SUSPENDED', reason: 'district sweep' }],
 			[/tickets\/:id\/messages$/, { message: 'district sweep' }],
 			[
 				/tickets\/:id\/resolve$/,
@@ -338,6 +339,7 @@ describe('district-limited staff see and change nothing outside their districts'
 			'/v1/admin/orders',
 			'/v1/admin/orders/counts',
 			'/v1/admin/riders',
+			'/v1/admin/shops',
 			'/v1/admin/bills',
 			`/v1/admin/finance/report?${range}`,
 			`/v1/admin/finance/report.csv?${range}`,

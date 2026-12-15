@@ -127,7 +127,8 @@ export class DispatchService implements OnModuleInit {
 			include: { delivery: true },
 		});
 		if (!order) throw AppError.notFound('ORDER_NOT_FOUND');
-		if (shop.status !== 'ACTIVE')
+		// A shop paused by staff may still get a rider for orders it already accepted (D-113).
+		if (shop.status !== 'ACTIVE' && shop.status !== 'SUSPENDED')
 			throw AppError.forbidden('SHOP_NOT_ACTIVE', 'Your shop is not active.');
 		return { shop, order };
 	}
@@ -522,7 +523,7 @@ export class DispatchService implements OnModuleInit {
 
 	private async restartSearch(
 		d: DeliveryRow,
-		actor: 'SHOP' | 'ADMIN' | 'RIDER',
+		actor: 'SHOP' | 'ADMIN' | 'RIDER' | 'SYSTEM',
 		bumpPaisa = 0,
 		opts: { strike?: StrikeReason; reason?: string } = {},
 	) {
@@ -574,7 +575,7 @@ export class DispatchService implements OnModuleInit {
 		) {
 			await tx.riderProfile.update({
 				where: { id: riderId },
-				data: { status: 'SUSPENDED', availability: 'OFFLINE' },
+				data: { status: 'SUSPENDED', availability: 'OFFLINE', suspensionSource: 'STRIKES' },
 			});
 			await this.outbox.add(tx, {
 				aggregateType: 'rider',
@@ -717,6 +718,43 @@ export class DispatchService implements OnModuleInit {
 				'After pickup the job cannot be dropped. Use "Problem".',
 			);
 		await this.restartSearch(d, 'RIDER', 0, { strike: 'DROPPED_AFTER_ACCEPT', reason: reasonCode });
+	}
+
+	/**
+	 * A rider was suspended or banned (staff, strikes or the whole account — D-113): their open offers
+	 * close and any job not yet picked up goes back to dispatch. A parcel already in their hands stays
+	 * on the job and its order gets a staff alert (shown on the orders board as needing action).
+	 * Safe to run twice.
+	 */
+	async releaseStoppedRider(riderId: string): Promise<{ released: number; alerted: number }> {
+		await this.prisma.deliveryOffer.updateMany({
+			where: { riderId, response: 'PENDING' },
+			data: { response: 'EXPIRED', respondedAt: new Date() },
+		});
+		const held = await this.prisma.delivery.findMany({
+			where: { riderId, status: { in: ['ASSIGNED', 'AT_PICKUP'] } },
+			select: { id: true },
+		});
+		let released = 0;
+		for (const { id } of held) {
+			const d = await this.load(this.prisma, id);
+			if (!d || d.riderId !== riderId || (d.status !== 'ASSIGNED' && d.status !== 'AT_PICKUP'))
+				continue;
+			try {
+				await this.restartSearch(d, 'SYSTEM', 0, { reason: 'RIDER_SUSPENDED' });
+				released += 1;
+			} catch (error) {
+				// Changed meanwhile (picked up, cancelled): nothing to release.
+				if (!(error instanceof AppError && error.status === 409)) throw error;
+			}
+		}
+		const carrying = await this.prisma.delivery.findMany({
+			where: { riderId, status: { in: ['PICKED_UP', 'AT_DROP', 'FAILED', 'RETURNING'] } },
+			select: { order: { select: { id: true, districtId: true } } },
+		});
+		for (const { order } of carrying)
+			await this.orders.raiseAlert(this.prisma, 'RIDER_STOPPED_WITH_PARCEL', order);
+		return { released, alerted: carrying.length };
 	}
 
 	// ───────────────────────────── order ended ─────────────────────────────

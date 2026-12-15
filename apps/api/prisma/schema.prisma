@@ -211,6 +211,19 @@ enum RiderStatus {
   BANNED
 }
 
+/// Why a shop or rider profile is suspended (D-113). Mirrors SuspensionSource in packages/shared.
+enum SuspensionSource {
+  ACCOUNT
+  STAFF
+  STRIKES
+}
+
+/// Why staff must look at an order now (D-113). Mirrors StaffAlertKind in packages/shared.
+enum StaffAlertKind {
+  SHOP_OWNER_STOPPED
+  RIDER_STOPPED_WITH_PARCEL
+}
+
 enum RiderAvailability {
   OFFLINE
   ONLINE
@@ -695,6 +708,11 @@ model Shop {
   holidayFrom           DateTime?                              @map("holiday_from") @db.Date
   holidayTo             DateTime?                              @map("holiday_to") @db.Date
   holidayNote           String?                                @map("holiday_note") @db.VarChar(120)
+  /// Set only while status = SUSPENDED (CHECK in the migration). ACCOUNT = the owner's account was
+  /// suspended/banned and restoring it brings the shop back; STAFF = stays until staff restore it (D-113).
+  suspensionSource      SuspensionSource?                      @map("suspension_source")
+  suspendedAt           DateTime?                              @map("suspended_at") @db.Timestamptz(6)
+  suspensionReason      String?                                @map("suspension_reason") @db.VarChar(500)
   deliveryMode          ShopDeliveryMode                       @default(BOTH) @map("delivery_mode")
   maxDeliveryKm         Int                                    @default(10) @map("max_delivery_km")
   minOrderPaisa         BigInt                                 @default(0) @map("min_order_paisa")
@@ -990,6 +1008,7 @@ model Order {
   shop           Shop                 @relation(fields: [shopId], references: [id])
   district       District             @relation(fields: [districtId], references: [id])
   items          OrderItem[]
+  staffAlerts    StaffAlert[]
   events         OrderEvent[]
   delivery       Delivery?
   reviews        Review[]
@@ -1105,6 +1124,8 @@ model RiderProfile {
   emergencyContactName String?                                @map("emergency_contact_name")
   /// When the rider last finished or was offered a job — fairness in dispatch ranking.
   lastJobAt            DateTime?                              @map("last_job_at") @db.Timestamptz(6)
+  /// Set only while status is SUSPENDED or BANNED (CHECK in the migration); see Shop.suspensionSource (D-113).
+  suspensionSource     SuspensionSource?                      @map("suspension_source")
   createdAt            DateTime                               @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt            DateTime                               @updatedAt @map("updated_at") @db.Timestamptz(6)
 
@@ -1663,4 +1684,23 @@ model KpiDaily {
   @@id([districtId, day])
   @@index([day])
   @@map("kpi_daily")
+}
+
+/// Orders staff must act on (D-113): one row per kind and order — raising it again reopens it.
+/// Shown on the orders board while unresolved and the order is still running.
+model StaffAlert {
+  id         String         @id @default(uuid(7)) @db.Uuid
+  kind       StaffAlertKind
+  orderId    String         @map("order_id") @db.Uuid
+  districtId String         @map("district_id") @db.Uuid
+  createdAt  DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  resolvedAt DateTime?      @map("resolved_at") @db.Timestamptz(6)
+  resolvedBy String?        @map("resolved_by") @db.Uuid
+
+  order Order @relation(fields: [orderId], references: [id])
+
+  @@unique([kind, orderId])
+  @@index([districtId, resolvedAt])
+  @@index([orderId])
+  @@map("staff_alerts")
 }

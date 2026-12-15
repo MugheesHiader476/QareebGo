@@ -152,6 +152,7 @@ export class DeliveryViewsService implements DeliveryViewProvider, OnModuleInit 
 			bumpPaisa: Number(d.bumpPaisa),
 			cashToCollectPaisa: Number(d.cashToCollectPaisa),
 			cashCollectedPaisa: d.cashCollectedPaisa === null ? null : Number(d.cashCollectedPaisa),
+			cashHandedOverAt: d.cashHandedOverAt?.toISOString() ?? null,
 			wave: d.currentWave,
 			searchingSince: d.searchingSince?.toISOString() ?? null,
 			pickup: { lat: d.pickupLat, lng: d.pickupLng },

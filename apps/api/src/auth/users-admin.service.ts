@@ -25,6 +25,7 @@ import type { AuthAdmin } from './auth-context.js';
 import { AppError } from '../common/app-error.js';
 import { RateLimitService } from '../common/rate-limit.service.js';
 import { OutboxService } from '../events/outbox.service.js';
+import { OrdersService } from '../orders/orders.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { PasswordService } from './password.service.js';
 import { SessionService } from './session.service.js';
@@ -51,6 +52,7 @@ export class UsersAdminService {
 		private readonly sessions: SessionService,
 		private readonly rateLimit: RateLimitService,
 		private readonly outbox: OutboxService,
+		private readonly orders: OrdersService,
 	) {}
 
 	async lookup(phone: string): Promise<AdminUserView> {
@@ -103,6 +105,17 @@ export class UsersAdminService {
 		return { code: reset.code, expiresAt: reset.expiresAt.toISOString() };
 	}
 
+	/**
+	 * Suspend / ban / restore an account (D-108, D-113). In the same transaction:
+	 *  - the owner's shop and rider profile stop too (source ACCOUNT) — a banned shop owner's shop
+	 *    disappears from buyers at once, a banned rider goes offline and gets no new jobs (the worker
+	 *    hands any job not yet picked up back to dispatch, on `rider.suspended`);
+	 *  - the owner cannot log in any more, so the shop's orders not yet handed over are cancelled as
+	 *    SHOP_UNAVAILABLE (buyer told why) and orders already out or coming back get a staff alert;
+	 *  - restoring the account brings back ONLY what the account suspension stopped; a shop or rider
+	 *    that staff (or strikes) stopped stays stopped until staff restore it;
+	 *  - a ban also blocks the number and the CNIC(s) on the account's KYC from signing up again.
+	 */
 	async setStatus(
 		admin: AuthAdmin,
 		userId: string,
@@ -111,19 +124,109 @@ export class UsersAdminService {
 		requireAllDistricts(admin);
 		const user = await this.prisma.user.findUnique({
 			where: { id: userId },
-			select: { status: true, phoneE164: true },
+			select: {
+				status: true,
+				phoneE164: true,
+				shop: { select: { id: true } },
+				riderProfile: { select: { id: true } },
+			},
 		});
 		if (!user || user.status === 'DELETED') throw NOT_FOUND();
+		const stopping = body.status !== 'ACTIVE';
 		await this.prisma.$transaction(async (tx) => {
 			await tx.user.update({ where: { id: userId }, data: { status: body.status } });
+			const shop = user.shop;
+			if (shop) {
+				const changed = stopping
+					? await tx.shop.updateMany({
+							where: { id: shop.id, status: 'ACTIVE' },
+							data: {
+								status: 'SUSPENDED',
+								suspensionSource: 'ACCOUNT',
+								suspendedAt: new Date(),
+								suspensionReason: body.reason,
+							},
+						})
+					: await tx.shop.updateMany({
+							where: { id: shop.id, status: 'SUSPENDED', suspensionSource: 'ACCOUNT' },
+							data: {
+								status: 'ACTIVE',
+								suspensionSource: null,
+								suspendedAt: null,
+								suspensionReason: null,
+							},
+						});
+				// The owner can no longer log in (suspended and banned accounts are refused), so nothing
+				// they still had to do will happen: cancel what was not handed over yet, alert staff about
+				// what is already out. Also when staff had paused the shop before.
+				if (stopping) await this.orders.stopForOwner(tx, shop.id, admin.id, body.reason);
+				if (changed.count)
+					await this.outbox.add(tx, {
+						aggregateType: 'shop',
+						aggregateId: shop.id,
+						eventType: stopping ? 'shop.suspended' : 'shop.restored',
+						payload: { shopId: shop.id, userId, source: 'ACCOUNT' },
+					});
+			}
+			const rider = user.riderProfile;
+			if (rider) {
+				const riderStatus = body.status === 'BANNED' ? 'BANNED' : 'SUSPENDED';
+				const changed = stopping
+					? await tx.riderProfile.updateMany({
+							where: {
+								id: rider.id,
+								OR: [
+									{ status: 'ACTIVE' },
+									// Suspended account now banned: the rider profile follows.
+									{ status: { in: ['SUSPENDED', 'BANNED'] }, suspensionSource: 'ACCOUNT' },
+								],
+							},
+							data: { status: riderStatus, suspensionSource: 'ACCOUNT', availability: 'OFFLINE' },
+						})
+					: await tx.riderProfile.updateMany({
+							where: {
+								id: rider.id,
+								status: { in: ['SUSPENDED', 'BANNED'] },
+								suspensionSource: 'ACCOUNT',
+							},
+							data: { status: 'ACTIVE', suspensionSource: null, availability: 'OFFLINE' },
+						});
+				if (changed.count && stopping)
+					await this.outbox.add(tx, {
+						aggregateType: 'rider',
+						aggregateId: rider.id,
+						eventType: 'rider.suspended',
+						payload: { riderId: rider.id, userId, reason: 'ACCOUNT' },
+					});
+			}
 			if (body.status === 'BANNED') {
 				const already = await tx.bannedIdentity.findFirst({ where: { phoneE164: user.phoneE164 } });
 				if (!already)
 					await tx.bannedIdentity.create({
 						data: { phoneE164: user.phoneE164, reason: body.reason, bannedBy: admin.id },
 					});
+				// The CNIC(s) from the account's shop / rider KYC: a new SIM must not get a new shop.
+				const subjects = [shop?.id, rider?.id].filter((id): id is string => Boolean(id));
+				const kyc = subjects.length
+					? await tx.verificationRequest.findMany({
+							where: { subjectId: { in: subjects }, cnicHmac: { not: null } },
+							select: { cnicHmac: true },
+						})
+					: [];
+				const seen = new Set<string>();
+				for (const { cnicHmac } of kyc) {
+					if (!cnicHmac) continue;
+					const key = Buffer.from(cnicHmac).toString('hex');
+					if (seen.has(key)) continue;
+					seen.add(key);
+					const listed = await tx.bannedIdentity.findFirst({ where: { cnicHmac } });
+					if (!listed)
+						await tx.bannedIdentity.create({
+							data: { cnicHmac, reason: body.reason, bannedBy: admin.id },
+						});
+				}
 			}
-			if (body.status !== 'ACTIVE')
+			if (stopping)
 				await this.sessions.revokeAllForUser(userId, `STAFF_${body.status}`, undefined, tx);
 		});
 		return this.view(userId);

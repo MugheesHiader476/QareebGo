@@ -82,6 +82,7 @@ export async function createShop(
 			lat: 31.52,
 			lng: 74.35,
 			status,
+			...(status === 'SUSPENDED' ? { suspensionSource: 'STAFF' as const } : {}),
 		},
 	});
 }

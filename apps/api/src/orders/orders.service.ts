@@ -28,6 +28,7 @@ import {
 	type BuyerDeliveryView,
 	type ShopDeliveryView,
 	type SizeClass,
+	type StaffAlertKind,
 	maskPhone,
 } from '@qareebgo/shared';
 import { createHash } from 'node:crypto';
@@ -116,6 +117,11 @@ const DELIVERY_LIVE = [
 	'FAILED',
 	'RETURNING',
 ];
+
+/** Orders a stopped shop owner had not handed over yet: cancelled at once (D-113). */
+const OWNER_CANCELS = ['PLACED', 'CONFIRMED', 'READY_FOR_PICKUP'] as const;
+/** Orders already out or coming back: a staff alert, staff finish them (D-113). */
+const OWNER_ALERTS = ['OUT_FOR_DELIVERY', 'DELIVERY_FAILED'] as const;
 
 @Injectable()
 export class OrdersService implements OnModuleInit {
@@ -565,6 +571,61 @@ export class OrdersService implements OnModuleInit {
 			await this.restoreStock(tx, order.id);
 	}
 
+	/**
+	 * Raise a staff alert on an order (D-113). One row per kind and order: raising it again reopens a
+	 * resolved one. Safe inside a transaction (no failing insert) and safe to run twice.
+	 */
+	async raiseAlert(tx: Db, kind: StaffAlertKind, order: { id: string; districtId: string }) {
+		await tx.$executeRaw`
+			INSERT INTO staff_alerts (id, kind, order_id, district_id)
+			VALUES (${uuidv7()}::uuid, ${kind}::"StaffAlertKind", ${order.id}::uuid, ${order.districtId}::uuid)
+			ON CONFLICT (kind, order_id) DO UPDATE
+			SET resolved_at = NULL, resolved_by = NULL, created_at = now()
+			WHERE staff_alerts.resolved_at IS NOT NULL`;
+	}
+
+	/**
+	 * The shop owner's account was suspended or banned (D-113): they can no longer log in, so nothing
+	 * they still had to do can happen. In the caller's transaction, every order the shop has not handed
+	 * over yet (placed, accepted, packed) is cancelled through the state machine as SHOP_UNAVAILABLE
+	 * (order_event + outbox + stock back; the buyer is told why, the worker cancels any rider job), and
+	 * every order already out or coming back gets a staff alert — staff must finish those by hand.
+	 */
+	async stopForOwner(
+		tx: Db,
+		shopId: string,
+		adminId: string,
+		note: string,
+	): Promise<{ cancelled: number; alerted: number }> {
+		const open = await tx.order.findMany({
+			where: { shopId, status: { in: [...OWNER_CANCELS, ...OWNER_ALERTS] } },
+			select: {
+				id: true,
+				status: true,
+				orderNo: true,
+				shopId: true,
+				buyerUserId: true,
+				totalPaisa: true,
+				districtId: true,
+			},
+		});
+		let cancelled = 0;
+		let alerted = 0;
+		for (const order of open) {
+			if ((OWNER_CANCELS as readonly string[]).includes(order.status)) {
+				await this.move(tx, order, 'CANCELLED', 'ADMIN', adminId, {
+					reason: 'SHOP_UNAVAILABLE',
+					data: { cancelReasonCode: 'SHOP_UNAVAILABLE', cancelledBy: 'ADMIN', cancelNote: note },
+				});
+				cancelled += 1;
+			} else {
+				await this.raiseAlert(tx, 'SHOP_OWNER_STOPPED', order);
+				alerted += 1;
+			}
+		}
+		return { cancelled, alerted };
+	}
+
 	// ───────────────────────────── buyer ─────────────────────────────
 
 	private async loadOrder(
@@ -865,7 +926,10 @@ export class OrdersService implements OnModuleInit {
 		body: { prepMinutes?: number; reasonCode?: string; note?: string } = {},
 	): Promise<ShopOrderView> {
 		const { shop, order } = await this.myShopOrder(user, orderId);
-		if (shop.status !== 'ACTIVE')
+		// A shop paused by staff (D-113) takes no new orders but may still finish or refuse the ones
+		// already running, so no buyer is left waiting.
+		const mayFinish = shop.status === 'SUSPENDED' && action !== 'accept';
+		if (shop.status !== 'ACTIVE' && !mayFinish)
 			throw AppError.forbidden('SHOP_NOT_ACTIVE', 'Your shop is not active.');
 		await this.prisma.$transaction(async (tx) => {
 			switch (action) {

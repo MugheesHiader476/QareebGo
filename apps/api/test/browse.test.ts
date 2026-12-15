@@ -51,7 +51,10 @@ describe('browse & search', () => {
 
 	it('shops out of delivery range or suspended are not listed', async () => {
 		await otherShop(31.65); // ~13 km away, range 10 km
-		await t.prisma.shop.update({ where: { id: m.shop.id }, data: { status: 'SUSPENDED' } });
+		await t.prisma.shop.update({
+			where: { id: m.shop.id },
+			data: { status: 'SUSPENDED', suspensionSource: 'STAFF' },
+		});
 		const res = await request(t.http).get(`/v1/shops?${at}`).expect(200);
 		expect(res.body.items).toEqual([]);
 	});
