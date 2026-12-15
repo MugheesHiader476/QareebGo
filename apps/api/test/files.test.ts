@@ -87,6 +87,16 @@ describe('photo uploads', () => {
 		expect((await fetch(view.body.url)).status).toBe(200); // short-lived signed link works
 		const direct = await fetch(`http://127.0.0.1:9000/qareebgo-private/${row.key}`);
 		expect(direct.status).toBe(403); // but the private photo is not publicly readable
+		// A signed link stops working when it expires, and an edited signature never works (P5.5).
+		const short = await storage.presignGet(row.key, 1);
+		expect((await fetch(short)).status).toBe(200);
+		const tampered = short.replace(
+			/X-Amz-Signature=([0-9a-f])/,
+			(_m, c: string) => `X-Amz-Signature=${c === '0' ? '1' : '0'}`,
+		);
+		expect((await fetch(tampered)).status).toBe(403);
+		await new Promise((r) => setTimeout(r, 2_100));
+		expect((await fetch(short)).status).toBe(403);
 	});
 
 	it('product photo: published as WebP in 4 sizes, public, without GPS', async () => {
