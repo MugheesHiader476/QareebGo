@@ -9,16 +9,10 @@
  * Bodies are empty ({}), so a 400 validation answer counts as "refused"; valid-body cross-tenant checks
  * for the id routes live next to each feature (expectNotYours).
  */
-import { RequestMethod } from '@nestjs/common';
-import { PATH_METADATA, METHOD_METADATA } from '@nestjs/common/constants.js';
-import { ModulesContainer, Reflector } from '@nestjs/core';
 import { Prisma } from '../src/generated/prisma/client.js';
 import { writeFileSync } from 'node:fs';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { ADMIN_PERMISSIONS } from '../src/auth/decorators.js';
-import { IS_PUBLIC } from '../src/auth/public.decorator.js';
-import { API_PREFIX } from '../src/bootstrap.js';
 import { CategoryIndexService } from '../src/catalog/category-index.service.js';
 import { SettingsService } from '../src/settings/settings.service.js';
 import { createTestApp, type TestApp } from './helpers/app.js';
@@ -26,8 +20,8 @@ import { loginAs } from './helpers/cross-tenant.js';
 import { createShop } from './helpers/catalog.js';
 import { resetDatabase } from './helpers/db.js';
 import { setupMarket, SHOP_POINT } from './helpers/market.js';
+import { discoverRoutes as discover } from './helpers/routes.js';
 
-type Route = { method: string; path: string; auth: 'public' | 'user' | 'admin' };
 type Caller = {
 	name: string;
 	type: 'BUYER' | 'SHOP_OWNER' | 'RIDER';
@@ -56,36 +50,6 @@ const TABLES = [
 	'files',
 	'verification_requests',
 ];
-
-function discover(t: TestApp): Route[] {
-	const reflector = t.app.get(Reflector);
-	const routes: Route[] = [];
-	for (const w of [...t.app.get(ModulesContainer).values()].flatMap((mod) => [
-		...mod.controllers.values(),
-	])) {
-		const cls = w.metatype as (new (...a: unknown[]) => unknown) | undefined;
-		if (!cls) continue;
-		const base = [Reflect.getMetadata(PATH_METADATA, cls)].flat()[0] ?? '';
-		for (const name of Object.getOwnPropertyNames(cls.prototype)) {
-			const h = (cls.prototype as Record<string, unknown>)[name];
-			if (typeof h !== 'function' || Reflect.getMetadata(METHOD_METADATA, h) === undefined)
-				continue;
-			const method = String(RequestMethod[Reflect.getMetadata(METHOD_METADATA, h) as number]);
-			for (const p of [Reflect.getMetadata(PATH_METADATA, h) ?? ''].flat()) {
-				const bare = ['', base, p].join('/').replace(/\/+/g, '/').replace(/\/$/, '');
-				if (bare.startsWith('/health')) continue;
-				const targets = [h, cls] as unknown as Parameters<Reflector['getAllAndOverride']>[1];
-				const auth = reflector.getAllAndOverride<boolean>(IS_PUBLIC, targets)
-					? 'public'
-					: reflector.getAllAndOverride(ADMIN_PERMISSIONS, targets)
-						? 'admin'
-						: 'user';
-				routes.push({ method, path: `/${API_PREFIX}${bare}`, auth });
-			}
-		}
-	}
-	return routes;
-}
 
 /** Which account type a route family belongs to (null = every signed-in user, own data only). */
 const family = (path: string): Caller['type'] | null =>
