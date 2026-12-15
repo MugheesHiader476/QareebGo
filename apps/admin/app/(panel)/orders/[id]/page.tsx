@@ -257,6 +257,33 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
 							))}
 						</ol>
 					</Card>
+					{d && d.history.length ? (
+						<Card title="Rider job history">
+							<ol className="space-y-3">
+								{d.history.map((e, i) => (
+									<li key={`${e.at}-${i}`} className="flex gap-3 text-sm">
+										<span
+											className="mt-1 size-2.5 shrink-0 rounded-full bg-brand-600"
+											aria-hidden
+										/>
+										<span>
+											<span className="font-semibold text-ink-strong">
+												{`${e.from ? `${e.from.replaceAll('_', ' ').toLowerCase()} → ` : ''}${e.to.replaceAll('_', ' ').toLowerCase()}`}
+											</span>
+											<span className="ml-2 text-ink-muted">
+												{pkTime.format(new Date(e.at))} · by {e.actor.toLowerCase()}
+												{e.riderName ? ` · rider ${e.riderName}` : ''}
+												{e.previousRiderName && e.previousRiderName !== e.riderName
+													? ` · was ${e.previousRiderName}`
+													: ''}
+												{e.reason ? ` · ${e.reason.replaceAll('_', ' ').toLowerCase()}` : ''}
+											</span>
+										</span>
+									</li>
+								))}
+							</ol>
+						</Card>
+					) : null}
 				</div>
 				<div className="space-y-6">
 					<Card title="People">
