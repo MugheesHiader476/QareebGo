@@ -303,5 +303,32 @@ describe('district-limited staff see and change nothing outside their districts'
 		const after = await snapshot();
 		const changed = TABLES.filter((x) => before[x] !== after[x]);
 		expect({ findings, changed }).toEqual({ findings: [], changed: [] });
+
+		// A district filter in the query narrows the staff member's scope, never widens it (T-05):
+		// asking for district A is 404, like any record that is not yours.
+		const range = 'from=2020-01-01&to=2099-12-31';
+		const filtered = [
+			'/v1/admin/orders',
+			'/v1/admin/orders/counts',
+			'/v1/admin/riders',
+			'/v1/admin/bills',
+			`/v1/admin/finance/report?${range}`,
+			`/v1/admin/finance/report.csv?${range}`,
+			'/v1/admin/verifications',
+			'/v1/admin/verifications?subject=RIDER',
+			'/v1/admin/kpi',
+			'/v1/admin/kpi/shops',
+			'/v1/admin/fee-rules',
+		];
+		const widened: string[] = [];
+		for (const url of filtered) {
+			const res = await request(t.http)
+				.get(`${url}${url.includes('?') ? '&' : '?'}districtId=${m.district.id}`)
+				.set(staff.auth);
+			const text = JSON.stringify(res.body ?? '') + (res.text ?? '');
+			if (res.status !== 404 || markers.some((mk) => text.includes(mk)))
+				widened.push(`${res.status} ${url}`);
+		}
+		expect(widened).toEqual([]);
 	});
 });

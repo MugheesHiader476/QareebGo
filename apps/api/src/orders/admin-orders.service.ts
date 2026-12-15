@@ -6,6 +6,7 @@
 import { Injectable } from '@nestjs/common';
 import { type AdminOrderDetail, maskPhone, orderMachine, type OrderStatus } from '@qareebgo/shared';
 import type { AuthAdmin } from '../auth/auth-context.js';
+import { districtWhere, staffDistricts } from '../auth/staff-districts.js';
 import { AppError } from '../common/app-error.js';
 import { Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
@@ -44,10 +45,7 @@ export class AdminOrdersService {
 	) {}
 
 	private scope(admin: AuthAdmin, districtId?: string): Prisma.OrderWhereInput {
-		return {
-			...(admin.districtIds.length ? { districtId: { in: admin.districtIds } } : {}),
-			...(districtId ? { districtId } : {}),
-		};
+		return districtWhere(staffDistricts(admin, districtId));
 	}
 
 	private stuck(o: {
@@ -92,13 +90,9 @@ export class AdminOrdersService {
 		const counts = Object.fromEntries(rows.map((r) => [r.status, r._count._all]));
 		// Stuck orders across the active statuses.
 		let stuck = 0;
+		const districts = staffDistricts(admin, districtId);
 		for (const [status, limit] of Object.entries(STUCK_AFTER_MINUTES)) {
 			const column = Prisma.raw(STATUS_SINCE[status as OrderStatus]);
-			const districts = admin.districtIds.length
-				? admin.districtIds
-				: districtId
-					? [districtId]
-					: null;
 			const [row] = await this.prisma.$queryRaw<{ n: bigint }[]>`
 				SELECT count(*) AS n FROM orders
 				WHERE status = ${status}::"OrderStatus"

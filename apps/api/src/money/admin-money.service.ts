@@ -13,6 +13,7 @@ import {
 } from '@qareebgo/shared';
 import type { z } from 'zod';
 import type { AuthAdmin } from '../auth/auth-context.js';
+import { districtWhere, staffDistricts } from '../auth/staff-districts.js';
 import { AppError } from '../common/app-error.js';
 import { OutboxService } from '../events/outbox.service.js';
 import type { Prisma } from '../generated/prisma/client.js';
@@ -43,7 +44,7 @@ export class AdminMoneyService {
 	) {
 		const rows = await this.prisma.shopBill.findMany({
 			where: {
-				shop: { ...this.shopScope(admin), ...(q.districtId ? { districtId: q.districtId } : {}) },
+				shop: districtWhere(staffDistricts(admin, q.districtId)),
 				...(q.status ? { status: q.status as never } : {}),
 				...(q.overdue === 'true'
 					? {
@@ -253,8 +254,7 @@ export class AdminMoneyService {
 			throw AppError.badRequest('BAD_RANGE', 'The start date is after the end date.');
 		const from = pkStart(q.from);
 		const to = pkEnd(q.to);
-		const districts = [...admin.districtIds, ...(q.districtId ? [q.districtId] : [])];
-		const shopFilter = districts.length ? districts : null;
+		const shopFilter = staffDistricts(admin, q.districtId);
 		const rows = await this.prisma.$queryRaw<
 			{
 				shop_id: string;

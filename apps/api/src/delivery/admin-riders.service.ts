@@ -19,6 +19,7 @@ import {
 } from '@qareebgo/shared';
 import type { z } from 'zod';
 import type { AuthAdmin } from '../auth/auth-context.js';
+import { districtWhere, staffDistricts } from '../auth/staff-districts.js';
 import { AppError } from '../common/app-error.js';
 import { OutboxService } from '../events/outbox.service.js';
 import type { Prisma } from '../generated/prisma/client.js';
@@ -58,10 +59,9 @@ export class AdminRidersService {
 	) {
 		const rows = await this.prisma.riderProfile.findMany({
 			where: {
-				...this.scope(admin),
+				...districtWhere(staffDistricts(admin, q.districtId)),
 				...(q.status ? { status: q.status as never } : {}),
 				...(q.availability ? { availability: q.availability as never } : {}),
-				...(q.districtId ? { districtId: q.districtId } : {}),
 				...(q.cursor ? { id: { lt: q.cursor } } : {}),
 			},
 			include: {

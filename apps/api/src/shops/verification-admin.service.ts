@@ -29,6 +29,7 @@ import sharp from 'sharp';
 import type { z } from 'zod';
 import { AuditService } from '../admin/audit.service.js';
 import type { AuthAdmin } from '../auth/auth-context.js';
+import { staffDistricts } from '../auth/staff-districts.js';
 import { AppError } from '../common/app-error.js';
 import { OutboxService } from '../events/outbox.service.js';
 import { StorageService } from '../files/storage.service.js';
@@ -77,10 +78,8 @@ export class VerificationAdminService {
 		const cursor = query.cursor && /^[0-9a-f-]{36}$/i.test(query.cursor) ? query.cursor : undefined;
 		// One join for just this page (never load every shop/rider): status + district filters, oldest first.
 		const statuses = query.status ? [query.status] : ['SUBMITTED', 'UNDER_REVIEW'];
-		const districts = [
-			...(admin.districtIds.length ? [admin.districtIds] : []),
-			...(query.districtId ? [[query.districtId]] : []),
-		];
+		const scope = staffDistricts(admin, query.districtId);
+		const districts = scope ? [scope] : [];
 		const join =
 			subject === 'RIDER'
 				? Prisma.sql`JOIN rider_profiles s ON s.id = vr.subject_id`
