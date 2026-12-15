@@ -1,6 +1,6 @@
 import type { IconName } from '@/lib/nav';
 
-const PATHS: Record<IconName | 'logout' | 'lock' | 'check' | 'clock' | 'arrow', string> = {
+const PATHS: Record<IconName | 'logout' | 'lock' | 'check' | 'clock' | 'arrow' | 'bell', string> = {
 	home: 'M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z',
 	shield: 'M12 3 4 6v6c0 4.5 3.4 8.2 8 9 4.6-.8 8-4.5 8-9V6z M9 12l2 2 4-4',
 	users:
@@ -21,6 +21,7 @@ const PATHS: Record<IconName | 'logout' | 'lock' | 'check' | 'clock' | 'arrow', 
 	check: 'M5 12l5 5L20 7',
 	clock: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18 M12 7v5l3 3',
 	arrow: 'M5 12h14 M13 6l6 6-6 6',
+	bell: 'M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9 M10.3 21a1.9 1.9 0 0 0 3.4 0',
 };
 
 export function Icon({

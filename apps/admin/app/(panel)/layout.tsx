@@ -1,13 +1,20 @@
 import { Brand } from '@/components/brand';
 import { Icon } from '@/components/icons';
 import { SidebarNav } from '@/components/sidebar';
-import { requireSession } from '@/lib/auth';
+import type { AdminAlertList } from '@qareebgo/shared';
+import Link from 'next/link';
+import { requireSession, staffApi } from '@/lib/auth';
 import { ROLE_LABELS, visibleNav } from '@/lib/nav';
 import { logoutAction } from '../actions';
 
 export default async function PanelLayout({ children }: { children: React.ReactNode }) {
-	const { admin } = await requireSession();
+	const session = await requireSession();
+	const { admin } = session;
 	const nav = visibleNav(admin.permissions);
+	// Bell (D-117): open alerts in the staff member's districts. A failed count never breaks the page.
+	const alerts = admin.permissions.includes('orders.view')
+		? await staffApi<AdminAlertList>(session, '/admin/alerts').catch(() => null)
+		: null;
 
 	return (
 		<div className="min-h-screen">
@@ -35,6 +42,19 @@ export default async function PanelLayout({ children }: { children: React.ReactN
 
 			<div className="min-w-0 lg:pl-64">
 				<header className="sticky top-0 z-10 flex h-16 items-center justify-end gap-3 border-b border-surface-line bg-white/90 px-4 backdrop-blur sm:px-6">
+					{alerts ? (
+						<Link
+							href="/alerts"
+							aria-label={`Alerts: ${alerts.open} open`}
+							className="relative inline-flex min-h-touch items-center gap-2 rounded-xl border border-surface-line-strong px-3 text-sm font-semibold text-ink hover:bg-surface-soft">
+							<Icon name="bell" className="size-5" />
+							{alerts.open ? (
+								<span className="rounded-full bg-red-600 px-2 py-0.5 text-xs font-bold text-white">
+									{alerts.open > 99 ? '99+' : alerts.open}
+								</span>
+							) : null}
+						</Link>
+					) : null}
 					<span className="hidden text-sm text-ink-muted sm:inline">{admin.email}</span>
 					<form action={logoutAction}>
 						<button
