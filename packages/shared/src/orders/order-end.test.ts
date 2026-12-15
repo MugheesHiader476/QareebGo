@@ -32,6 +32,12 @@ describe('why an order ended (D-101)', () => {
 		expect(orderEndKey('DELIVERED', 'RIDER', null)).toBeNull();
 	});
 
+	it('a shop whose owner was suspended or banned says so, not "the team cancelled" (D-113)', () => {
+		expect(orderEndKey('CANCELLED', 'ADMIN', 'SHOP_UNAVAILABLE')).toBe('SHOP_UNAVAILABLE');
+		expect(ORDER_END_TEXTS.SHOP_UNAVAILABLE.en).toContain('no longer available');
+		expect(ORDER_END_TEXTS.SHOP_UNAVAILABLE.ur.length).toBeGreaterThan(10);
+	});
+
 	it('reads who and why from the order timeline', () => {
 		const timeout = explainOrderEnd({
 			status: 'CANCELLED',

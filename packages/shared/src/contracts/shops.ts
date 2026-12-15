@@ -3,7 +3,14 @@
  * 10 §3.3 "Open your shop", 11 Verification).
  */
 import { z } from 'zod';
-import { PayoutMethod, ShopDeliveryMode, ShopStatus, VerificationStatus } from '../enums';
+import {
+	PayoutMethod,
+	ShopDeliveryMode,
+	ShopStatus,
+	SuspensionSource,
+	UserStatus,
+	VerificationStatus,
+} from '../enums';
 import {
 	cnicSchema,
 	paginatedSchema,
@@ -463,3 +470,96 @@ export const adminAutoAcceptOffResponse = z.object({
 	autoAccept: z.boolean(),
 });
 export type AdminAutoAcceptOffResponse = z.infer<typeof adminAutoAcceptOffResponse>;
+
+// ───────────────────────────── admin: shops (11 §2 Shops, D-113) ─────────────────────────────
+
+export const adminShopQuery = paginationQuerySchema
+	.extend({
+		/** Shop name (English or Urdu), or the owner's phone number. */
+		q: z.string().trim().min(1).max(100).optional(),
+		status: ShopStatus.schema.optional(),
+		districtId: z.uuid().optional(),
+	})
+	.strict();
+export type AdminShopQuery = z.input<typeof adminShopQuery>;
+
+export const adminShopItem = z.object({
+	id: z.uuid(),
+	name: z.string(),
+	nameUr: z.string().nullable(),
+	status: ShopStatus.schema,
+	/** Why it is suspended (only while SUSPENDED). */
+	suspensionSource: SuspensionSource.schema.nullable(),
+	isOpenNow: z.boolean(),
+	districtName: z.string(),
+	ownerName: z.string().nullable(),
+	ownerPhoneMasked: z.string(),
+	ratingAvg: z.number(),
+	ratingCount: z.number().int(),
+	createdAt: z.iso.datetime(),
+});
+export type AdminShopItem = z.infer<typeof adminShopItem>;
+export const adminShopPage = paginatedSchema(adminShopItem);
+export type AdminShopPage = z.infer<typeof adminShopPage>;
+
+export const adminShopReview = z.object({
+	id: z.uuid(),
+	stars: z.number().int(),
+	tags: z.array(z.string()),
+	comment: z.string().nullable(),
+	authorFirstName: z.string().nullable(),
+	hidden: z.boolean(),
+	createdAt: z.iso.datetime(),
+});
+
+export const adminShopDetail = adminShopItem.extend({
+	ownerUserId: z.uuid(),
+	ownerStatus: UserStatus.schema,
+	shopType: z.string().nullable(),
+	landmarkText: z.string().nullable(),
+	addressText: z.string().nullable(),
+	lat: z.number(),
+	lng: z.number(),
+	isOpen: z.boolean(),
+	suspendedAt: z.iso.datetime().nullable(),
+	suspensionReason: z.string().nullable(),
+	holiday: shopHolidayView.nullable(),
+	autoAccept: z.boolean(),
+	deliveredCount: z.number().int(),
+	/** Last 30 days, basis points; null = no decided orders yet. */
+	acceptanceRateBps: z.number().int().nullable(),
+	activeProducts: z.number().int(),
+	unpaidBills: z.object({ count: z.number().int(), amountPaisa: z.number().int() }),
+	recentBills: z.array(
+		z.object({
+			id: z.uuid(),
+			periodStart: z.iso.date(),
+			periodEnd: z.iso.date(),
+			amountPaisa: z.number().int(),
+			status: z.enum(['ISSUED', 'PAYMENT_SUBMITTED', 'PAID', 'WAIVED']),
+		}),
+	),
+	recentOrders: z.array(
+		z.object({
+			id: z.uuid(),
+			orderNo: z.string(),
+			status: z.string(),
+			totalPaisa: z.number().int(),
+			placedAt: z.iso.datetime(),
+		}),
+	),
+	reviews: z.array(adminShopReview),
+});
+export type AdminShopDetail = z.infer<typeof adminShopDetail>;
+
+/**
+ * Staff pause or restore a shop (D-113). SUSPENDED by staff stays until staff restore it, even if the
+ * owner's account is restored; a shop stopped with the owner's account comes back with the account.
+ */
+export const adminShopStatusBody = z
+	.object({
+		status: z.enum(['ACTIVE', 'SUSPENDED']),
+		reason: z.string().trim().min(5).max(500),
+	})
+	.strict();
+export type AdminShopStatusBody = z.input<typeof adminShopStatusBody>;

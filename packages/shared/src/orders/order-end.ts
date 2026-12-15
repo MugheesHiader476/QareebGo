@@ -16,6 +16,10 @@ export const ORDER_END_TEXTS = {
 		'QareebGo cancelled this order automatically.',
 		'QareebGo نے یہ آرڈر خودبخود منسوخ کر دیا۔',
 	),
+	SHOP_UNAVAILABLE: T(
+		'The shop is no longer available on QareebGo, so the order was cancelled. Please try another shop.',
+		'یہ دکان اب QareebGo پر دستیاب نہیں، اس لیے آرڈر منسوخ کر دیا گیا۔ کسی اور دکان سے آرڈر کریں۔',
+	),
 	BUYER: T('You cancelled this order.', 'آپ نے یہ آرڈر منسوخ کیا۔'),
 	ADMIN: T(
 		'The QareebGo team cancelled this order. Contact support if you have a question.',
@@ -108,6 +112,7 @@ export function orderEndKey(
 			return pick('SHOP_REJECT', code);
 		case 'CANCELLED':
 			if (code === 'SHOP_TIMEOUT') return 'SHOP_TIMEOUT';
+			if (code === 'SHOP_UNAVAILABLE') return 'SHOP_UNAVAILABLE';
 			if (actor === 'BUYER') return 'BUYER';
 			if (actor === 'ADMIN') return 'ADMIN';
 			if (actor === 'SHOP') return pick('SHOP_CANCEL', code);

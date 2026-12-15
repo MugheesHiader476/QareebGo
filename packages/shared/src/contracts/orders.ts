@@ -3,7 +3,7 @@
  * Every amount is computed on the server; the app only sends what and how many.
  */
 import { z } from 'zod';
-import { OrderStatus, SizeClass, VehicleClass } from '../enums';
+import { OrderStatus, SizeClass, StaffAlertKind, VehicleClass } from '../enums';
 import { paginatedSchema, paginationQuerySchema } from '../schemas/common';
 import { orderMoneyTrail } from './money';
 import { adminDeliveryView, buyerDeliveryView, shopDeliveryView } from './riders';
@@ -321,6 +321,8 @@ export const adminOrderItem = orderListItem.extend({
 	fulfilment: z.string(),
 	minutesInStatus: z.number().int(),
 	stuck: z.boolean(),
+	/** Open staff alerts on this order (D-113): staff must act, whatever the time in status. */
+	needsAction: z.array(StaffAlertKind.schema),
 });
 export const adminOrderPage = paginatedSchema(adminOrderItem);
 export const adminOrderCounts = z.record(z.string(), z.number().int());
@@ -338,6 +340,8 @@ export const adminOrderDetail = orderView
 		timeline: z.array(orderEventView.extend({ actorId: z.uuid().nullable() })),
 		/** Commission per item, ledger postings and the weekly bill (D-100). */
 		money: orderMoneyTrail,
+		/** Open staff alerts (D-113). */
+		alerts: z.array(z.object({ kind: StaffAlertKind.schema, at: z.iso.datetime() })),
 	});
 export type AdminOrderDetail = z.infer<typeof adminOrderDetail>;
 export const adminCancelOrderBody = z

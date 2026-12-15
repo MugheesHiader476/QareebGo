@@ -139,6 +139,22 @@ export type OfferResponse = (typeof OfferResponse.values)[number];
 export const RiderStatus = list(['PENDING_VERIFICATION', 'ACTIVE', 'SUSPENDED', 'BANNED']);
 export type RiderStatus = (typeof RiderStatus.values)[number];
 
+/**
+ * Why a shop or rider profile is suspended (D-113). ACCOUNT = the owner's whole account was suspended
+ * or banned; restoring the account brings it back. STAFF = staff stopped the shop or rider itself; it
+ * stays stopped until staff restore it. STRIKES = three strikes in 7 days (riders, D-069).
+ */
+export const SuspensionSource = list(['ACCOUNT', 'STAFF', 'STRIKES']);
+export type SuspensionSource = (typeof SuspensionSource.values)[number];
+
+/**
+ * Why staff must look at an order now (D-113). SHOP_OWNER_STOPPED = the shop owner's account was
+ * suspended or banned while the order was already out or coming back, so the owner cannot finish it;
+ * RIDER_STOPPED_WITH_PARCEL = the rider was suspended or banned while holding the parcel.
+ */
+export const StaffAlertKind = list(['SHOP_OWNER_STOPPED', 'RIDER_STOPPED_WITH_PARCEL']);
+export type StaffAlertKind = (typeof StaffAlertKind.values)[number];
+
 export const RiderAvailability = list(['OFFLINE', 'ONLINE', 'ON_JOB']);
 export type RiderAvailability = (typeof RiderAvailability.values)[number];
 

@@ -425,6 +425,8 @@ export const adminDeliveryView = z.object({
 	bumpPaisa: z.number().int(),
 	cashToCollectPaisa: z.number().int(),
 	cashCollectedPaisa: z.number().int().nullable(),
+	/** When the rider gave the collected cash back to the shop (shop or staff confirmed), else null. */
+	cashHandedOverAt: z.iso.datetime().nullable(),
 	wave: z.number().int(),
 	searchingSince: z.iso.datetime().nullable(),
 	pickup: point,

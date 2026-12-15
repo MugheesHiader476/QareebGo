@@ -97,6 +97,13 @@ describe('delivery status rules', () => {
 		expect(deliveryMachine.can('SEARCHING', 'NO_RIDER_FOUND', 'SHOP')).toBe(false);
 	});
 
+	it('a stopped rider’s job goes back to dispatch only before pickup (D-113)', () => {
+		expect(deliveryMachine.can('ASSIGNED', 'SEARCHING', 'SYSTEM')).toBe(true);
+		expect(deliveryMachine.can('AT_PICKUP', 'SEARCHING', 'SYSTEM')).toBe(true);
+		expect(deliveryMachine.can('PICKED_UP', 'SEARCHING', 'SYSTEM')).toBe(false);
+		expect(deliveryMachine.can('AT_DROP', 'SEARCHING', 'SYSTEM')).toBe(false);
+	});
+
 	it('failed delivery returns to the shop', () => {
 		expect(deliveryMachine.can('AT_DROP', 'FAILED', 'RIDER')).toBe(true);
 		expect(deliveryMachine.can('FAILED', 'RETURNING', 'RIDER')).toBe(true);

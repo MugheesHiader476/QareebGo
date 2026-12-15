@@ -39,6 +39,20 @@ export const NOTIFICATION_TEMPLATES = {
 			en: 'The QareebGo team turned off auto-accept for your shop. Please accept orders yourself now.',
 		},
 	},
+	shopSuspended: {
+		title: { ur: 'آپ کی دکان روک دی گئی ہے', en: 'Your shop is paused' },
+		body: {
+			ur: 'QareebGo ٹیم نے آپ کی دکان روک دی ہے۔ نئے آرڈرز نہیں آئیں گے، جاری آرڈرز مکمل کریں۔ مدد کے لیے سپورٹ سے رابطہ کریں۔',
+			en: 'The QareebGo team paused your shop. No new orders will come; please finish the running ones. Contact support for help.',
+		},
+	},
+	shopRestored: {
+		title: { ur: 'آپ کی دکان دوبارہ کھل گئی', en: 'Your shop is back' },
+		body: {
+			ur: 'آپ کی دکان دوبارہ خریداروں کو نظر آ رہی ہے اور آرڈرز لے سکتی ہے۔',
+			en: 'Buyers can see your shop again and it can take orders.',
+		},
+	},
 	testRing: {
 		title: { ur: 'آزمائشی گھنٹی', en: 'Test ring' },
 		body: {
@@ -217,6 +231,13 @@ export const NOTIFICATION_TEMPLATES = {
 		body: {
 			ur: 'بار بار کام چھوڑنے کی وجہ سے۔ سپورٹ سے رابطہ کریں۔',
 			en: 'Too many dropped jobs. Please contact support.',
+		},
+	},
+	riderSuspendedByStaff: {
+		title: { ur: 'رائیڈر اکاؤنٹ معطل', en: 'Rider account suspended' },
+		body: {
+			ur: 'QareebGo ٹیم نے آپ کا رائیڈر اکاؤنٹ روک دیا ہے۔ سپورٹ سے رابطہ کریں۔',
+			en: 'The QareebGo team stopped your rider account. Please contact support.',
 		},
 	},
 	// ── M5 money, ratings & complaints ──
