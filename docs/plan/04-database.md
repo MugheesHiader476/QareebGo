@@ -146,6 +146,8 @@ Index `(entity_type, entity_id)`, `(actor_id, created_at)`.
 | address_text, landmark_text               | text                                                      |                                                          |
 | location                                  | geography(Point) GiST                                     | captured on-site at registration                         |
 | status                                    | enum `PENDING_VERIFICATION`,`ACTIVE`,`SUSPENDED`,`CLOSED` | only `ACTIVE` shops are visible/can list                 |
+| suspension_source                         | enum `ACCOUNT`,`STAFF`,`STRIKES` null                     | why SUSPENDED; set only then (D-113)                     |
+| suspended_at, suspension_reason           | timestamptz, varchar(500)                                 | set only while SUSPENDED (D-113)                         |
 | is_open                                   | bool                                                      | manual toggle                                            |
 | auto_accept                               | bool default false                                        |                                                          |
 | delivery_mode                             | enum `PLATFORM`,`SELF`,`BOTH`                             |                                                          |
@@ -260,6 +262,8 @@ Indexes: `(shop_id, status, placed_at desc)`, `(buyer_user_id, placed_at desc)`,
 
 **order_events** (append-only) — `id`, `order_id`, `from_status`, `to_status`, `actor_type`, `actor_id`, `reason`, `meta jsonb`, `created_at`.
 
+**staff_alerts** (D-114) — `id`, `kind` (`SHOP_OWNER_STOPPED`, `RIDER_STOPPED_WITH_PARCEL`), `order_id`, `district_id`, `created_at`, `resolved_at null`, `resolved_by null`; unique (`kind`, `order_id`) — raising it again reopens it. Orders staff must act on now; shown on the orders board while the order runs.
+
 **outbox** — `id`, `aggregate_type`, `aggregate_id`, `event_type`, `payload jsonb`, `created_at`, `published_at null`. Relay polls `published_at is null` (with `FOR UPDATE SKIP LOCKED`).
 
 **idempotency_keys** — `key`, `user_id`, `request_hash`, `response jsonb`, `status_code`, `created_at` (TTL 24h via cleanup job).
@@ -280,6 +284,7 @@ Indexes: `(shop_id, status, placed_at desc)`, `(buyer_user_id, placed_at desc)`,
 | vehicle_capacity_kg                                      | int                                                       |                                                                           |
 | status                                                   | enum `PENDING_VERIFICATION`,`ACTIVE`,`SUSPENDED`,`BANNED` |                                                                           |
 | availability                                             | enum `OFFLINE`,`ONLINE`,`ON_JOB`                          |                                                                           |
+| suspension_source                                        | enum `ACCOUNT`,`STAFF`,`STRIKES` null                     | set only while SUSPENDED / BANNED (CHECK); see shops (D-113)              |
 | trust_tier                                               | enum `NEW`,`STANDARD`,`TRUSTED`                           | controls max parcel value & cash limit                                    |
 | max_parcel_value_paisa                                   | bigint                                                    | from tier, admin can override                                             |
 | cash_limit_paisa                                         | bigint                                                    |                                                                           |

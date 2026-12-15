@@ -43,6 +43,10 @@ Notes on method:
 
 `pnpm turbo run lint typecheck test build --force --continue` → **`Tasks: 29 successful, 29 total · Cached: 0 cached, 29 total`, exit 0.**
 
+Evidence note (added during the fixes): the exit code of this run was printed by a wrapper that was later found
+to be unreliable for another run. The pass is still **VERIFIED**: turbo's own summary line in the run log reads
+`Tasks: 29 successful, 29 total` / `Cached: 0 cached, 29 total` and the log has no `run failed` line.
+
 | Package               | Result                                                                                 |
 | --------------------- | -------------------------------------------------------------------------------------- |
 | api                   | `Test Files 43 passed (43) · Tests 337 passed (337)`; build `TSC Found 0 issues`       |
@@ -84,6 +88,7 @@ The other serious gap is delivery history that is deleted after 7 days.
 
 Panel / Layer: Admin + API
 Status: **VERIFIED** (code + runtime)
+Fix: **FIXED** in `b75f549`, `9c24912`, `f224982`, `ece89cc` (D-113, D-114) — the owner's shop and rider profile stop with the account; open orders the owner can no longer finish are cancelled as `SHOP_UNAVAILABLE`, orders already out get a staff alert; staff can pause / restore a shop. Tests: `apps/api/test/shop-suspension.test.ts`.
 Evidence:
 
 - Runtime on `qareebgo_audit` (API on :4001): test shop owner `03000000002` banned through the real staff endpoint
@@ -191,6 +196,7 @@ Effort: L
 
 Panel / Layer: Admin + API
 Status: **VERIFIED** (code)
+Fix: **FIXED** in `b75f549`, `9c24912`, `f224982` (D-115) — `GET /admin/shops`, `GET /admin/shops/:id`, `POST /admin/shops/:id/status` and the Shops list and detail pages.
 Evidence: no `app/(panel)/shops` route (`find apps/admin/app -name page.tsx`); no `GET /admin/shops` route in the API
 route table (`openapi.json`). Staff can reach a shop only through a verification, an order or the KPI missed-orders
 list.
@@ -205,6 +211,7 @@ Effort: M
 
 Panel / Layer: Admin
 Status: **VERIFIED** (code)
+Fix: **FIXED** in `f224982` (D-115) — review hide / show and credit / charge on the shop page, "Cash given to shop" on the order page (the API endpoints and their tests already existed).
 Evidence (no caller anywhere in `apps/admin`):
 
 - `POST /admin/reviews/:id/hide` (`apps/api/src/money/money.module.ts:593-598`). D-076 says "staff can hide a review".
@@ -246,6 +253,7 @@ Effort: M
 
 Panel / Layer: API
 Status: **VERIFIED** (runtime) for the gap; **INFERRED** for the mitigation
+Fix: **FIXED** in `9c24912` (D-113) — a ban also copies the CNIC HMACs from the account's KYC into `banned_identities`. Test: "a ban blocks the CNIC …" in `shop-suspension.test.ts`.
 Evidence: after the ban in API-001, `banned_identities` held one row with `phone_e164` set and `cnic_hmac` NULL
 (`select phone_e164 is not null, cnic_hmac is not null from banned_identities` → `t|f`). Code:
 `users-admin.service.ts:120-125` writes only `phoneE164`. Nothing else writes `banned_identities`.
@@ -360,6 +368,7 @@ Effort: S
 
 Panel / Layer: Docs
 Status: **VERIFIED**
+Fix: **FIXED** in `4d1922c` — DEC-M02-01..04 recorded as D-109..D-112 in `docs/plan/17-decisions-log.md`.
 Evidence: `grep -c "DEC-M02" docs/plan/17-decisions-log.md` → 0. DEC-M02-01..04 (owner alerts, RPO ≤ 5 min, shop pause +
 user ban before launch, permanent delivery history) are written only in `.qa/BLOCKERS.md` and `.qa/reports`, which git
 does not track. D-108 covers the ban routes but not the other decisions. Plan 12 §2 and 14 §9 were not amended
@@ -460,3 +469,22 @@ deletes it.
 - k6 runs against staging (6.2), staging server, production alerts (6.3).
 - Play Console, signing, testing tracks, real business details in `apps/web/lib/site.ts` (6.4).
 - Map tile service for production (D-086). Owner accounts per `docs/runbooks/launch-checklist.md`.
+
+## 9. Fix log
+
+Every check below was run with the exit code captured directly (`pnpm check --force --continue > log 2>&1; echo "EXIT=$?"`).
+
+### Group 1 — API-001, API-004, ADM-002, ADM-003 (+ X-001 earlier)
+
+Commits: `b75f549` feat(shared), `9c24912` feat(api) (migrations `20261215090000_suspension_source`,
+`20261215100000_staff_alerts`), `f224982` feat(admin), `ece89cc` feat(mobile); decisions D-113, D-114, D-115.
+
+- Uncached check before the commits: `EXIT=0` · `Tasks: 29 successful, 29 total` · `Cached: 0 cached, 29 total`;
+  api `Test Files 44 passed (44)` / `Tests 354 passed (354)`, shared `Tests 244 passed (244)`, api-client 106,
+  mobile 30, category-seed 13, design-tokens 27; no skipped tests.
+- `prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --script --exit-code` → `DIFF_EXIT=0`
+  (`-- This is an empty migration.`).
+- `pnpm format:check` → only `app.json` (X-002, untracked, waits for the Phase G approval).
+- Fail-first proof: with the order-cancel call disabled, the two cancel tests fail (`Tests 2 failed | 1 passed`).
+- Uncached check again on the committed code (after the commit hooks formatted it): `EXIT=0` ·
+  `Tasks: 29 successful, 29 total` · `Cached: 0 cached, 29 total`; api `Tests 354 passed (354)`.
