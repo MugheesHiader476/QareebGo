@@ -49,10 +49,11 @@ local Docker stack are used. Nothing is pushed.
 
 ## FINDINGS
 
-| id   | severity  | task | file:line                                                                                                                            | status      |
-| ---- | --------- | ---- | ------------------------------------------------------------------------------------------------------------------------------------ | ----------- |
-| F-01 | LOW (doc) | P2.3 | apps/api/src/admin/permissions.ts:38 FINANCE has orders.view (since 1.5); 05 §3 table lacks it and the OPS audit.view row            | NEEDS-OWNER |
-| F-02 | MEDIUM    | P2.4 | apps/api/src/money/money.module.ts:537 staff cash-handover ignored the staff member's districts (cross-district write to rider cash) | FIXED       |
+| id   | severity  | task | file:line                                                                                                                                         | status      |
+| ---- | --------- | ---- | ------------------------------------------------------------------------------------------------------------------------------------------------- | ----------- |
+| F-01 | LOW (doc) | P2.3 | apps/api/src/admin/permissions.ts:38 FINANCE has orders.view (since 1.5); 05 §3 table lacks it and the OPS audit.view row                         | NEEDS-OWNER |
+| F-02 | MEDIUM    | P2.4 | apps/api/src/money/money.module.ts:537 staff cash-handover ignored the staff member's districts (cross-district write to rider cash)              | FIXED       |
+| F-03 | MEDIUM    | P2.4 | apps/api/src/money/reviews-tickets.service.ts:502 staff review hide ignored the staff member's districts (changes another district's shop rating) | FIXED       |
 
 ## Coverage map (API module → tests, 2026-12-15)
 

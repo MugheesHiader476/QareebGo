@@ -958,6 +958,18 @@ describe('money (M5)', () => {
 				.set(cat.auth)
 				.send({ hidden: true })
 				.expect(403);
+			// Support staff of another district cannot hide it (F-03): 404, review stays visible.
+			const elsewhere = await loginAdmin(t, 'sup-review-b@qareebgo.test', 'SUPPORT', [
+				(await createDistrict(t.prisma, 'review-other')).id,
+			]);
+			await request(t.http)
+				.post(`/v1/admin/reviews/${review.id}/hide`)
+				.set(elsewhere.auth)
+				.send({ hidden: true })
+				.expect(404);
+			expect((await t.prisma.review.findUniqueOrThrow({ where: { id: review.id } })).isHidden).toBe(
+				false,
+			);
 			const support = await loginAdmin(t, 'sup-review@qareebgo.test', 'SUPPORT');
 			await request(t.http)
 				.post(`/v1/admin/reviews/${review.id}/hide`)
