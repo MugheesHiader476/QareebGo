@@ -447,9 +447,17 @@ export class MoneyService implements OnModuleInit {
 		deliveryId: string,
 		confirmedBy: string,
 		shopId?: string,
+		/** Staff limited to districts (empty = all) only reach deliveries there; others are 404. */
+		districtIds: string[] = [],
 	): Promise<void> {
 		const d = await this.prisma.delivery.findFirst({
-			where: { id: deliveryId, ...(shopId ? { order: { shopId } } : {}) },
+			where: {
+				id: deliveryId,
+				order: {
+					...(shopId ? { shopId } : {}),
+					...(districtIds.length ? { districtId: { in: districtIds } } : {}),
+				},
+			},
 			select: {
 				id: true,
 				riderId: true,

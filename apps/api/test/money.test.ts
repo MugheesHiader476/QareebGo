@@ -14,7 +14,7 @@ import { loginAdmin } from './helpers/admin.js';
 import { createShop } from './helpers/catalog.js';
 import { createTestApp, type TestApp } from './helpers/app.js';
 import { expectNotYours, loginAs } from './helpers/cross-tenant.js';
-import { resetDatabase } from './helpers/db.js';
+import { createDistrict, resetDatabase } from './helpers/db.js';
 import { uploadPhoto } from './helpers/files.js';
 import { BUYER_POINT, SHOP_POINT, setupMarket } from './helpers/market.js';
 
@@ -1010,6 +1010,14 @@ describe('money (M5)', () => {
 				.post(`/v1/admin/deliveries/${delivery.id}/cash-handover`)
 				.set(fin.auth)
 				.expect(403);
+			// Staff of another district cannot confirm it (F-02): 404 and the rider still owes the cash.
+			const other = await createDistrict(t.prisma, 'cash-other');
+			const opsElsewhere = await loginAdmin(t, 'ops-cash-b@qareebgo.test', 'OPS', [other.id]);
+			await request(t.http)
+				.post(`/v1/admin/deliveries/${delivery.id}/cash-handover`)
+				.set(opsElsewhere.auth)
+				.expect(404);
+			expect(await cash()).toBe(30_000);
 			const ops = await loginAdmin(t, 'ops-cash@qareebgo.test', 'OPS');
 			await request(t.http)
 				.post(`/v1/admin/deliveries/${delivery.id}/cash-handover`)

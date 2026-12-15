@@ -534,7 +534,7 @@ export class AdminMoneyController {
 		params: { id: 'Delivery id' },
 	})
 	async cashHandover(@CurrentAdmin() admin: AuthAdmin, @id() deliveryId: string) {
-		await this.money.confirmCashHandover(deliveryId, admin.id);
+		await this.money.confirmCashHandover(deliveryId, admin.id, undefined, admin.districtIds);
 	}
 
 	@AdminOnly('tickets.manage')
