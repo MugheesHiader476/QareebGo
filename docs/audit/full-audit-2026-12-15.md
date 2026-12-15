@@ -41,11 +41,13 @@ Notes on method:
 
 ### 1.1 Uncached `pnpm check` (lint + typecheck + test + build)
 
-`pnpm turbo run lint typecheck test build --force --continue` → **`Tasks: 29 successful, 29 total · Cached: 0 cached, 29 total`, exit 0.**
+`pnpm turbo run lint typecheck test build --force --continue` → `Tasks: 29 successful, 29 total · Cached: 0 cached, 29 total`.
+**Status: NOT VERIFIED** (owner's rule, 2026-12-15).
 
-Evidence note (added during the fixes): the exit code of this run was printed by a wrapper that was later found
-to be unreliable for another run. The pass is still **VERIFIED**: turbo's own summary line in the run log reads
-`Tasks: 29 successful, 29 total` / `Cached: 0 cached, 29 total` and the log has no `run failed` line.
+The exit code of this run was printed by a wrapper that was later found to print exit 0 even when a task failed, so the
+"exit 0" here cannot be trusted. It is **replaced** by the uncached runs in §9, whose exit code was captured directly
+(`EXIT=0`, `Tasks: 29 successful, 29 total`, `Cached: 0 cached, 29 total` — Group 1 and Group 2). The package counts
+below are kept only as the starting point the later counts grew from.
 
 | Package               | Result                                                                                 |
 | --------------------- | -------------------------------------------------------------------------------------- |
