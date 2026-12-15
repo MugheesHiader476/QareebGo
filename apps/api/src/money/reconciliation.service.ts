@@ -8,6 +8,7 @@
  *   4. commission revenue = Σ commission of posted orders + credits/charges
  *   5. each rider's cash in hand = cash collected − cash handed back to shops (drift is fixed)
  */
+import { StaffAlertsService } from '../alerts/staff-alerts.service.js';
 import { Injectable, Logger, type OnModuleInit } from '@nestjs/common';
 import type { ReconciliationView } from '@qareebgo/shared';
 import { type TimerJob, TimersService } from '../events/timers.service.js';
@@ -33,6 +34,7 @@ export class ReconciliationService implements OnModuleInit {
 		private readonly prisma: PrismaService,
 		private readonly money: MoneyService,
 		private readonly timers: TimersService,
+		private readonly alerts: StaffAlertsService,
 	) {}
 
 	onModuleInit(): void {
@@ -159,9 +161,15 @@ export class ReconciliationService implements OnModuleInit {
 		});
 
 		const ok = checks.every((c) => c.ok);
-		const done = await this.prisma.reconciliationRun.update({
-			where: { id: started.id },
-			data: { ok, checks, finishedAt: new Date() },
+		const done = await this.prisma.$transaction(async (tx) => {
+			const run = await tx.reconciliationRun.update({
+				where: { id: started.id },
+				data: { ok, checks, finishedAt: new Date() },
+			});
+			// Staff are told (bell + email, D-117); the email names no account, only the panel page.
+			if (!ok)
+				await this.alerts.raise(tx, 'RECONCILIATION_FAILED', { reconciliationRunId: run.id });
+			return run;
 		});
 		if (!ok) this.logger.warn({ runId: done.id }, 'Money checks found problems');
 		return this.view(done);

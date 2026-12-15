@@ -1,4 +1,5 @@
 /** Notifications (task 3.5): inbox API, push fan-out from domain events, ack re-ring. */
+import { AlertsModule } from '../alerts/alerts.module.js';
 import { Controller, Get, HttpCode, Module, Post } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { ackBody, notificationPage, orderListQuery, testRingResponse } from '@qareebgo/shared';
@@ -66,7 +67,7 @@ export class NotificationsController {
 }
 
 @Module({
-	imports: [OrdersModule],
+	imports: [OrdersModule, AlertsModule],
 	controllers: [NotificationsController],
 	providers: [
 		NotificationsService,

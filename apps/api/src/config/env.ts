@@ -18,6 +18,20 @@ const csv = z
 	);
 
 const PLACEHOLDER = /replace-me/i;
+const LOOPBACK = /^(localhost|127\.\d+\.\d+\.\d+|\[::1\])$/;
+/** The only mail hosts allowed outside production: this computer or the compose `mail` (Mailpit) service. */
+const MAIL_CATCHER = /^(localhost|127\.\d+\.\d+\.\d+|\[::1\]|mail|mailpit)$/;
+
+/** Host of an smtp:// or smtps:// URL, or null when it is missing or not one. */
+function smtpHost(url: string | undefined): string | null {
+	if (!url) return null;
+	try {
+		const u = new URL(url);
+		return u.protocol === 'smtp:' || u.protocol === 'smtps:' ? u.hostname : null;
+	} catch {
+		return null;
+	}
+}
 
 const envSchema = z
 	.object({
@@ -81,8 +95,15 @@ const envSchema = z
 		PUSH_PROVIDER: z.enum(['console', 'fcm']).default('console'),
 		/** Firebase service-account JSON, base64-encoded (only for PUSH_PROVIDER=fcm). Never commit it. */
 		FIREBASE_SERVICE_ACCOUNT: z.string().optional(),
+		/**
+		 * Staff alert email (D-117): console (log only) or smtp. Outside production SMTP_URL must be the
+		 * local mail catcher (Mailpit from infra:up) — never a real mail server.
+		 */
 		MAIL_PROVIDER: z.enum(['smtp', 'console']).default('console'),
 		SMTP_URL: z.string().optional(),
+		MAIL_FROM: z.string().min(3).default('QareebGo alerts <alerts@qareebgo.local>'),
+		/** Staff panel address used in alert email links (no other data goes into the email). */
+		ADMIN_PUBLIC_URL: z.url().default('http://127.0.0.1:3100'),
 		/** Category-suggestion AI fallback (docs/plan/07 §2.3). `none` = deterministic steps only. */
 		LLM_PROVIDER: z.enum(['none', 'anthropic']).default('none'),
 		/** Smallest/cheapest current Claude model, per the plan; change only with an owner decision. */
@@ -108,6 +129,23 @@ const envSchema = z
 				path: ['ANTHROPIC_API_KEY'],
 				message: 'is required when LLM_PROVIDER=anthropic',
 			});
+		}
+		if (env.MAIL_PROVIDER === 'smtp') {
+			const host = smtpHost(env.SMTP_URL);
+			if (!host) {
+				ctx.addIssue({
+					code: 'custom',
+					path: ['SMTP_URL'],
+					message: 'is required when MAIL_PROVIDER=smtp (smtp:// or smtps:// URL)',
+				});
+			} else if (env.NODE_ENV !== 'production' && !MAIL_CATCHER.test(host)) {
+				ctx.addIssue({
+					code: 'custom',
+					path: ['SMTP_URL'],
+					message:
+						'outside production must point at the local mail catcher (Mailpit on 127.0.0.1:1025), not a real mail server',
+				});
+			}
 		}
 		const key = Buffer.from(env.DATA_ENCRYPTION_KEY, 'base64');
 		if (key.length !== 32) {
@@ -145,6 +183,13 @@ const envSchema = z
 				ctx.addIssue({ code: 'custom', path: [name], message: 'looks like a development value' });
 			}
 		}
+		if (LOOPBACK.test(new URL(env.ADMIN_PUBLIC_URL).hostname)) {
+			ctx.addIssue({
+				code: 'custom',
+				path: ['ADMIN_PUBLIC_URL'],
+				message: 'must be the public staff panel address in production (used in alert emails)',
+			});
+		}
 		if (env.TRUST_PROXY_HOPS === undefined) {
 			ctx.addIssue({
 				code: 'custom',
@@ -173,8 +218,6 @@ export function parseEnv(source: Record<string, string | undefined> = process.en
 
 /** Number of trusted proxy hops; 0 (no proxy) when not set outside production. */
 export const trustProxyHops = (env: Env) => env.TRUST_PROXY_HOPS ?? 0;
-
-const LOOPBACK = /^(localhost|127\.\d+\.\d+\.\d+|\[::1\])$/;
 
 /**
  * Development warnings that do not stop the API but explain a broken phone feature:

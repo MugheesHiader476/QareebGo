@@ -20,6 +20,10 @@ process.env.LOG_LEVEL = 'silent';
 process.env.LOG_PRETTY = 'false';
 // Never reach real services from tests, whatever the developer's .env says (e.g. PUSH_PROVIDER=fcm).
 process.env.PUSH_PROVIDER = 'console';
+// Alert email only ever goes to the local mail catcher (Mailpit from infra:up), never a real server (D-117).
+process.env.MAIL_PROVIDER = 'smtp';
+process.env.SMTP_URL = `smtp://127.0.0.1:${process.env.MAIL_SMTP_PORT ?? '1025'}`;
+process.env.ADMIN_PUBLIC_URL = 'http://127.0.0.1:3100';
 process.env.LLM_PROVIDER = 'none'; // no paid Claude calls with product text
 process.env.ANTHROPIC_API_KEY = '';
 process.env.SENTRY_DSN = ''; // test errors must not reach error monitoring

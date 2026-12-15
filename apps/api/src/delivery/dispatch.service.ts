@@ -515,8 +515,13 @@ export class DispatchService implements OnModuleInit {
 			await tx.$queryRaw`SELECT id FROM deliveries WHERE id = ${deliveryId}::uuid FOR UPDATE`;
 			const d = await this.load(tx, deliveryId);
 			if (!d || d.status !== 'SEARCHING' || d.searchingSince?.getTime() !== since.getTime()) return;
+			// Plan 12 §2: staff are alerted when a job finds no rider for the second time (D-117).
+			const before = await tx.deliveryEvent.count({
+				where: { deliveryId: d.id, toStatus: 'NO_RIDER_FOUND' },
+			});
 			await moveDelivery(tx, this.outbox, d, d.order, 'NO_RIDER_FOUND', 'SYSTEM');
 			await this.closeOffers(tx, d.id, 'EXPIRED');
+			if (before >= 1) await this.orders.raiseAlert(tx, 'NO_RIDER_FOUND_AGAIN', d.order);
 		});
 	}
 

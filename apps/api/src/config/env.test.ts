@@ -63,8 +63,16 @@ describe('parseEnv', () => {
 	});
 
 	it('blocks development shortcuts and placeholder secrets in production', () => {
-		const prod = { ...base, NODE_ENV: 'production', TRUST_PROXY_HOPS: '2' };
+		const prod = {
+			...base,
+			NODE_ENV: 'production',
+			TRUST_PROXY_HOPS: '2',
+			ADMIN_PUBLIC_URL: 'https://admin.qareebgo.pk',
+		};
 		expect(() => parseEnv(prod)).not.toThrow(); // production boots without any SMS provider
+		expect(() => parseEnv({ ...prod, ADMIN_PUBLIC_URL: 'http://127.0.0.1:3100' })).toThrow(
+			/ADMIN_PUBLIC_URL/,
+		);
 		expect(() => parseEnv({ ...base, PHONE_VERIFICATION: 'sms' })).toThrow(/PHONE_VERIFICATION/);
 		expect(() => parseEnv({ ...prod, DEV_ANY_LOCATION: 'true' })).toThrow(/DEV_ANY_LOCATION/);
 		expect(() =>

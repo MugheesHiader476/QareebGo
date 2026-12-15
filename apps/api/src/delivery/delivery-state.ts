@@ -10,6 +10,7 @@ import {
 	type DeliveryStatus,
 	deliveryMachine,
 } from '@qareebgo/shared';
+import { resolveStaffAlerts } from '../alerts/staff-alerts.service.js';
 import { AppError } from '../common/app-error.js';
 import type { OutboxService } from '../events/outbox.service.js';
 import type { Prisma } from '../generated/prisma/client.js';
@@ -60,6 +61,8 @@ export async function moveDelivery(
 	if (moved.count !== 1)
 		throw AppError.conflict('DELIVERY_CHANGED', 'This job just changed. Please refresh.');
 	const riderId = opts.data && 'riderId' in opts.data ? opts.data.riderId : d.riderId;
+	// A rider took the job: "no rider found again" no longer applies (D-117).
+	if (to === 'ASSIGNED') await resolveStaffAlerts(tx, order.id, ['NO_RIDER_FOUND_AGAIN']);
 	await recordDeliveryEvent(tx, {
 		deliveryId: d.id,
 		orderId: order.id,

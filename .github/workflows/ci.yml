@@ -39,10 +39,11 @@ jobs:
       - name: Formatting
         run: pnpm format:check
 
-      # The API's integration tests use a real PostgreSQL/PostGIS, Redis and S3 storage.
-      - name: Start database, Redis and storage
+      # The API's integration tests use a real PostgreSQL/PostGIS, Redis, S3 storage and Mailpit
+      # (alert emails are sent to the local mail catcher only — D-117).
+      - name: Start database, Redis, storage and mail catcher
         run: |
-          docker compose -f infra/docker/docker-compose.dev.yml up -d --wait db redis storage
+          docker compose -f infra/docker/docker-compose.dev.yml up -d --wait db redis storage mail
           docker compose -f infra/docker/docker-compose.dev.yml run --rm storage-init
 
       # Fresh throw-away secrets for this CI run only (copied from .env.example + generated keys).

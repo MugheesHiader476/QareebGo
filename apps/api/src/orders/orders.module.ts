@@ -2,6 +2,7 @@
  * Checkout & orders (tasks 3.3, 3.4, 3.8): buyer checkout and orders, shop order handling,
  * staff orders board. Timers (shop response, completion) are registered by OrdersService.
  */
+import { AlertsModule } from '../alerts/alerts.module.js';
 import { Controller, Get, Headers, HttpCode, Module, Post } from '@nestjs/common';
 import { ApiBearerAuth, ApiHeader, ApiTags } from '@nestjs/swagger';
 import {
@@ -335,7 +336,7 @@ export class AdminOrdersController {
 }
 
 @Module({
-	imports: [CatalogModule],
+	imports: [CatalogModule, AlertsModule],
 	controllers: [OrdersController, ShopOrdersController, AdminOrdersController],
 	// MoneyTrailService lives in money/ but is provided here: MoneyModule already imports this
 	// module, and the staff order page needs it (D-100).

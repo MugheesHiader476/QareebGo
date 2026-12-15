@@ -3,6 +3,7 @@
  * a module's onModuleInit are available in the worker. Add new feature modules here.
  */
 import { AdminModule } from './admin/admin.module.js';
+import { AlertsModule } from './alerts/alerts.module.js';
 import { AuthModule } from './auth/auth.module.js';
 import { BrowseModule } from './browse/browse.module.js';
 import { CatalogModule } from './catalog/catalog.module.js';
@@ -25,6 +26,7 @@ export const FEATURE_MODULES = [
 	AuthModule,
 	FilesModule,
 	AdminModule,
+	AlertsModule,
 	GeoModule,
 	CatalogModule,
 	ShopsModule,

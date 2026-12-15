@@ -521,6 +521,7 @@ export class JobsService {
 		const file = body.photoFileId ? await this.proofFile(user, body.photoFileId) : null;
 		const { delivery, order } = this.ref(d);
 		await this.prisma.$transaction(async (tx) => {
+			await this.orders.raiseAlert(tx, 'DELIVERY_FAILED', d.order);
 			await moveDelivery(tx, this.outbox, delivery, order, 'FAILED', 'RIDER', {
 				actorId: user.id,
 				reason: body.reasonCode,

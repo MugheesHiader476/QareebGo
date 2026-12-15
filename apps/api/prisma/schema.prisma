@@ -222,6 +222,11 @@ enum SuspensionSource {
 enum StaffAlertKind {
   SHOP_OWNER_STOPPED
   RIDER_STOPPED_WITH_PARCEL
+  SHOP_NOT_ACKNOWLEDGED
+  ORDER_STUCK
+  NO_RIDER_FOUND_AGAIN
+  DELIVERY_FAILED
+  RECONCILIATION_FAILED
 }
 
 enum RiderAvailability {
@@ -1465,6 +1470,8 @@ model ReconciliationRun {
   startedAt  DateTime  @default(now()) @map("started_at") @db.Timestamptz(6)
   finishedAt DateTime? @map("finished_at") @db.Timestamptz(6)
 
+  staffAlerts StaffAlert[]
+
   @@index([startedAt])
   @@map("reconciliation_runs")
 }
@@ -1690,20 +1697,31 @@ model KpiDaily {
 
 /// Orders staff must act on (D-113): one row per kind and order — raising it again reopens it.
 /// Shown on the orders board while unresolved and the order is still running.
+/// Something staff must look at (D-114, D-117): shown in the panel bell and the orders board; emailed
+/// once (`emailed_at`) within the hourly cap, otherwise marked `email_suppressed_at`.
 model StaffAlert {
-  id         String         @id @default(uuid(7)) @db.Uuid
-  kind       StaffAlertKind
-  orderId    String         @map("order_id") @db.Uuid
-  districtId String         @map("district_id") @db.Uuid
-  createdAt  DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
-  resolvedAt DateTime?      @map("resolved_at") @db.Timestamptz(6)
-  resolvedBy String?        @map("resolved_by") @db.Uuid
+  id                  String         @id @default(uuid(7)) @db.Uuid
+  kind                StaffAlertKind
+  /// One alert per kind and subject: `order:<id>` or `reconciliation:<run id>`.
+  dedupeKey           String         @map("dedupe_key")
+  orderId             String?        @map("order_id") @db.Uuid
+  reconciliationRunId String?        @map("reconciliation_run_id") @db.Uuid
+  /// Null for alerts not tied to a district (money check): only staff without a district limit see them.
+  districtId          String?        @map("district_id") @db.Uuid
+  createdAt           DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  resolvedAt          DateTime?      @map("resolved_at") @db.Timestamptz(6)
+  /// Staff member who resolved it; null with resolved_at set = resolved by the system (order moved on).
+  resolvedBy          String?        @map("resolved_by") @db.Uuid
+  emailedAt           DateTime?      @map("emailed_at") @db.Timestamptz(6)
+  emailSuppressedAt   DateTime?      @map("email_suppressed_at") @db.Timestamptz(6)
 
-  order Order @relation(fields: [orderId], references: [id])
+  order             Order?             @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  reconciliationRun ReconciliationRun? @relation(fields: [reconciliationRunId], references: [id], onDelete: Restrict)
 
-  @@unique([kind, orderId])
+  @@unique([kind, dedupeKey])
   @@index([districtId, resolvedAt])
   @@index([orderId])
+  @@index([emailedAt])
   @@map("staff_alerts")
 }
 

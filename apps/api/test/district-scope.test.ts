@@ -29,7 +29,7 @@ const NEAR = { lat: 31.5255, lng: 74.35 };
 const GLOBAL =
 	/\/admin\/(categories|category-keywords|keyword-candidates|master-products|fee-rules|users|audit-logs|me$|auth\/|finance\/bills\/generate|finance\/reconciliation|kpi\/refresh)/;
 const MAIN_NOT_FOUND =
-	/^(BILL|DELIVERY|ORDER|PRODUCT|REPORT|REVIEW|RIDER|SHOP|TICKET|VERIFICATION|PHOTO)_NOT_FOUND$/;
+	/^(ALERT|BILL|DELIVERY|ORDER|PRODUCT|REPORT|REVIEW|RIDER|SHOP|TICKET|VERIFICATION|PHOTO)_NOT_FOUND$/;
 const TABLES = [
 	'orders',
 	'order_events',
@@ -47,6 +47,7 @@ const TABLES = [
 	'products',
 	'shops',
 	'verification_requests',
+	'staff_alerts',
 ];
 
 describe('district-limited staff see and change nothing outside their districts', () => {
@@ -231,6 +232,15 @@ describe('district-limited staff see and change nothing outside their districts'
 				submittedAt: new Date(),
 			},
 		});
+		const alert = await t.prisma.staffAlert.create({
+			data: {
+				kind: 'ORDER_STUCK',
+				dedupeKey: `order:${order.id}`,
+				orderId: order.id,
+				districtId: (await t.prisma.order.findUniqueOrThrow({ where: { id: order.id } }))
+					.districtId,
+			},
+		});
 		const shopName = (await t.prisma.shop.findUniqueOrThrow({ where: { id: m.shop.id } })).name;
 
 		// ── Staff of district B with every permission ──
@@ -241,6 +251,7 @@ describe('district-limited staff see and change nothing outside their districts'
 			if (param === 'messageId') return ticketMsg.id;
 			if (param === 'documentId') return '01900000-0000-7000-8000-0000000000d1';
 			const rules: [RegExp, string][] = [
+				[/\/admin\/alerts\/:id/, alert.id],
 				[/\/admin\/orders\/:id/, order.id],
 				[/\/admin\/deliveries\/:id/, delivery.id],
 				[/\/admin\/riders\/:id/, rider.id],

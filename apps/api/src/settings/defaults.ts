@@ -57,6 +57,8 @@ export const DEFAULT_APP_SETTINGS = {
 	/** Weekly shop bills: days to pay; auto-pause of unpaid shops is OFF (0) until the owner decides. */
 	'finance.bills': { dueDays: 7, autoPauseOverdueDays: 0 },
 	llm: { dailyBudgetPaisa: 50_000, perShopPerHour: 60 },
+	/** Staff alert email (D-117): no recipients = no email (set them in app_settings; panel editor in Group 4). */
+	'alerts.email': { recipients: [] as string[], maxPerHour: 20 },
 } as const;
 
 export type AppSettingKey = keyof typeof DEFAULT_APP_SETTINGS;

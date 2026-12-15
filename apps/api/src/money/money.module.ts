@@ -2,6 +2,7 @@
  * Money (M5): ledger postings, weekly shop bills and payments, rider cash handover, finance
  * reports and reconciliation, ratings and complaints. Owner's model: D-067, D-074.
  */
+import { AlertsModule } from '../alerts/alerts.module.js';
 import { Controller, Get, Headers, HttpCode, Module, Post, Req, Res } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import {
@@ -609,7 +610,7 @@ export class AdminMoneyController {
 }
 
 @Module({
-	imports: [OrdersModule, DeliveryModule, NotificationsModule, AdminModule],
+	imports: [OrdersModule, DeliveryModule, NotificationsModule, AdminModule, AlertsModule],
 	controllers: [ShopMoneyController, BuyerAfterSalesController, AdminMoneyController],
 	providers: [
 		LedgerService,

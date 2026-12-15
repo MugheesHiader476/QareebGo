@@ -17,6 +17,7 @@ import {
 } from '@qareebgo/shared';
 import { v7 as uuidv7 } from 'uuid';
 import type { AuthUser } from '../auth/auth-context.js';
+import { StaffAlertsService } from '../alerts/staff-alerts.service.js';
 import { AppError } from '../common/app-error.js';
 import { RateLimitService } from '../common/rate-limit.service.js';
 import { type TimerJob, TimersService } from '../events/timers.service.js';
@@ -43,6 +44,7 @@ export class NotificationsService implements OnModuleInit {
 	private readonly logger = new Logger('Notifications');
 
 	constructor(
+		private readonly alerts: StaffAlertsService,
 		private readonly prisma: PrismaService,
 		private readonly redis: RedisService,
 		private readonly push: PushProvider,
@@ -143,9 +145,13 @@ export class NotificationsService implements OnModuleInit {
 		if (data.orderId) {
 			const order = await this.prisma.order.findUnique({
 				where: { id: data.orderId },
-				select: { status: true },
+				select: { id: true, status: true, districtId: true },
 			});
 			if (order?.status !== 'PLACED') return;
+			// Lasting alert in the bell (and email), not only a live hint (D-117).
+			await this.prisma.$transaction((tx) =>
+				this.alerts.raise(tx, 'SHOP_NOT_ACKNOWLEDGED', { order }),
+			);
 		}
 		const [row, user] = await Promise.all([
 			this.prisma.notification.findUnique({

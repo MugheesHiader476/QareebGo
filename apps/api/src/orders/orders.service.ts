@@ -9,6 +9,7 @@
  *    an outbox event in the same transaction (CLAUDE.md rule 3). Stock comes back on
  *    REJECTED / CANCELLED / RETURNED.
  */
+import { resolveStaffAlerts, StaffAlertsService } from '../alerts/staff-alerts.service.js';
 import { Injectable, Logger, type OnModuleInit } from '@nestjs/common';
 import {
 	type Actor,
@@ -141,6 +142,7 @@ export class OrdersService implements OnModuleInit {
 		private readonly timers: TimersService,
 		private readonly settings: SettingsService,
 		private readonly storage: StorageService,
+		private readonly alerts: StaffAlertsService,
 	) {}
 
 	// ───────────────────────────── timers (run in the worker) ─────────────────────────────
@@ -174,6 +176,8 @@ export class OrdersService implements OnModuleInit {
 				eventType: 'order.reminder',
 				payload: this.payload(order, 'PLACED', 'SYSTEM'),
 			});
+			// A shop silent this long is stuck (D-117): staff see it before the auto-cancel.
+			await this.alerts.raise(tx, 'ORDER_STUCK', { order });
 		});
 	}
 
@@ -567,6 +571,8 @@ export class OrdersService implements OnModuleInit {
 				eventType,
 				payload: this.payload(order, to, actor, opts.reason),
 			});
+		// The order moved on: "not seen" and "stuck" no longer apply (raised again if it sticks later).
+		await resolveStaffAlerts(tx, order.id, ['SHOP_NOT_ACKNOWLEDGED', 'ORDER_STUCK']);
 		if ((ORDER_STATUSES_RESTORING_STOCK as readonly string[]).includes(to))
 			await this.restoreStock(tx, order.id);
 	}
@@ -576,12 +582,7 @@ export class OrdersService implements OnModuleInit {
 	 * resolved one. Safe inside a transaction (no failing insert) and safe to run twice.
 	 */
 	async raiseAlert(tx: Db, kind: StaffAlertKind, order: { id: string; districtId: string }) {
-		await tx.$executeRaw`
-			INSERT INTO staff_alerts (id, kind, order_id, district_id)
-			VALUES (${uuidv7()}::uuid, ${kind}::"StaffAlertKind", ${order.id}::uuid, ${order.districtId}::uuid)
-			ON CONFLICT (kind, order_id) DO UPDATE
-			SET resolved_at = NULL, resolved_by = NULL, created_at = now()
-			WHERE staff_alerts.resolved_at IS NOT NULL`;
+		await this.alerts.raise(tx, kind, { order: { id: order.id, districtId: order.districtId } });
 	}
 
 	/**
