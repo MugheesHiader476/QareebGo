@@ -138,6 +138,7 @@ Expected: CLAUDE.md rule 3 ("every order/delivery status change … writes `orde
 transaction"); 01 §7 Auditability ("every order status change … append-only and attributable"); owner decision
 DEC-M02-04 ("delivery history must be permanent", in `.qa/` only).
 Actual: delivery status history lives in the outbox and disappears after a week.
+Fix: **FIXED** in `d1de00f`, `76fb199`, `aa66b11` (D-116, option b — owner chose a new table) — append-only `delivery_events`, one row per delivery status change in the same transaction (rider before and after, actor, reason), never purged; the migration backfills what the outbox still holds; staff see it as “Rider job history” on the order page. Tests: `apps/api/test/delivery-history.test.ts`.
 Fix: in `moveDelivery` and in the accept path, write an append-only row for each delivery transition. Two options
 (owner question OQ-2): (a) an `order_events` row with `meta.delivery = {deliveryId, from, to, riderId}`; or (b) a new
 `delivery_events` table with the same append-only trigger as `order_events`. Add a D-xxx row and update 04.
@@ -312,6 +313,7 @@ without `deliveryMachine.can`. The behaviour is the same (the conditional UPDATE
 written. This is the one exception to the "ONLY way" comment in `delivery-state.ts:1-4`. Fixing API-002 should route this
 through the same event write. DEC-M02-05 (re-using a CANCELLED delivery row, `dispatch.service.ts:230`) is still an
 owner question (OQ-5).
+Fix: **FIXED** in `76fb199` (D-116) — accept now goes through `moveDelivery` (`deliveryMachine.can(SEARCHING, ASSIGNED, RIDER)`, event row, outbox); the conditional update still decides the race (test: “two riders accepting at once”). The re-used cancelled row (DEC-M02-05 / OQ-5) is a real `CANCELLED → SEARCHING` move for the shop in `deliveryMachine`.
 Effort: S
 
 ### ADM-006 LOW — Audit log cannot be filtered by staff member or date
@@ -448,7 +450,7 @@ deletes it.
 
 - **OQ-1 (API-001):** when a shop owner is **suspended** (not banned), should the shop also be suspended at once? And when
   staff restore the owner, should the shop come back on automatically?
-- **OQ-2 (API-002):** keep delivery history inside `order_events` (no new table) or in a new `delivery_events` table?
+- **OQ-2 (API-002):** keep delivery history inside `order_events` (no new table) or in a new `delivery_events` table? **Answered 2026-12-15: new table — done (D-116).**
 - **OQ-3 (API-003):** besides a bell in the admin panel, how should the owner be told about stuck orders and failed
   money checks when the panel is closed? SMS is gone (D-089). Options: email through the existing mail settings, or a
   push to a phone that has the QareebGo app.
@@ -456,7 +458,7 @@ deletes it.
   accounts and app settings (collection account, minimum app version, cash limits, timers). Can commission rules and
   service-area maps stay seed-only for R1?
 - **OQ-5 (DEC-M02-05):** a re-requested rider re-uses the cancelled delivery row outside the state machine. Accept it as
-  is (record a D-row), or model it in `deliveryMachine`?
+  is (record a D-row), or model it in `deliveryMachine`? **Answered 2026-12-15: model it in the machine — done (D-116).**
 - **OQ-6 (DB-001, ADM-002):** drop the unused legacy tables and columns (`cash_deposits`, `payouts`, the old delivery code
   hashes) or keep them for R2? And are commission override and payout-account verification wanted on the shop page?
 - **OQ-7 (X-001):** may I record DEC-M02-01..04 as D-rows in doc 17 now?
@@ -488,3 +490,18 @@ Commits: `b75f549` feat(shared), `9c24912` feat(api) (migrations `20261215090000
 - Fail-first proof: with the order-cancel call disabled, the two cancel tests fail (`Tests 2 failed | 1 passed`).
 - Uncached check again on the committed code (after the commit hooks formatted it): `EXIT=0` ·
   `Tasks: 29 successful, 29 total` · `Cached: 0 cached, 29 total`; api `Tests 354 passed (354)`.
+
+### Group 2 — API-002, API-005, OQ-5
+
+Commits: `d1de00f` feat(shared), `76fb199` feat(api) (migration `20261215110000_delivery_events`), `aa66b11`
+feat(admin); decision D-116.
+
+- `delivery-history.test.ts`: `EXIT=0`, `Tests 7 passed (7)`. Fail-first proof: with the `delivery_events` write turned
+  off, `EXIT=1`, `Tests 7 failed (7)`; the real code was restored.
+- Uncached check before the commits: `EXIT=0` · `Tasks: 29 successful, 29 total` · `Cached: 0 cached, 29 total`;
+  api `Test Files 45 passed (45)` / `Tests 361 passed (361)`, shared `Tests 245 passed (245)`, api-client 106,
+  mobile 30, category-seed 13, design-tokens 27; no skipped tests.
+- `prisma migrate diff … --exit-code` → `DIFF_EXIT=0`. `pnpm format:check` → only `app.json` (X-002).
+- Dev DB: the first apply failed on a type mismatch in the backfill join (`uuid = text`); Prisma had left an empty
+  `delivery_events` table (0 rows). It was dropped, the migration marked rolled back, the join fixed (`::text`) and the
+  migration wrapped in `BEGIN`/`COMMIT`; the second apply passed (backfill 0 rows: the dev outbox held no delivery events).

@@ -262,6 +262,8 @@ Indexes: `(shop_id, status, placed_at desc)`, `(buyer_user_id, placed_at desc)`,
 
 **order_events** (append-only) — `id`, `order_id`, `from_status`, `to_status`, `actor_type`, `actor_id`, `reason`, `meta jsonb`, `created_at`.
 
+**delivery_events** (append-only, never purged — D-116) — `id`, `delivery_id`, `order_id`, `from_status null`, `to_status`, `actor_type`, `actor_id`, `rider_id`, `previous_rider_id`, `reason`, `meta jsonb`, `created_at`.
+
 **staff_alerts** (D-114) — `id`, `kind` (`SHOP_OWNER_STOPPED`, `RIDER_STOPPED_WITH_PARCEL`), `order_id`, `district_id`, `created_at`, `resolved_at null`, `resolved_by null`; unique (`kind`, `order_id`) — raising it again reopens it. Orders staff must act on now; shown on the orders board while the order runs.
 
 **outbox** — `id`, `aggregate_type`, `aggregate_id`, `event_type`, `payload jsonb`, `created_at`, `published_at null`. Relay polls `published_at is null` (with `FOR UPDATE SKIP LOCKED`).
@@ -381,7 +383,7 @@ Balances: materialised `account_balances (account_id, balance_paisa, updated_at)
 - **Migrations**: `prisma migrate dev` locally; `prisma migrate deploy` in CI/CD before new API version starts. Rules: expand → migrate data → contract (never drop/rename a column in the same release that stops using it).
 - **Seed**: districts, service areas, full category tree + keywords (`packages/category-seed`), fee & commission defaults, a SUPER_ADMIN from env, demo shops/products for `local`/`staging` only.
 - **Backups**: managed Postgres daily snapshots (≥ 14 days) + point-in-time recovery (WAL) 7 days; weekly logical dump to a different provider/bucket; quarterly restore drill.
-- **DB roles**: `app_rw` (no DDL, no UPDATE/DELETE on ledger_*/audit_logs/order_events), `migrator` (DDL), `readonly_analytics` (replica).
+- **DB roles**: `app_rw` (no DDL, no UPDATE/DELETE on ledger_*/audit_logs/order_events/delivery_events), `migrator` (DDL), `readonly_analytics` (replica).
 
 ## 6. Data retention
 

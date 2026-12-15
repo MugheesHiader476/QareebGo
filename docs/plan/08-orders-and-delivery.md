@@ -63,7 +63,10 @@ stateDiagram-v2
     RETURNING --> RETURNED: shop return code
     SEARCHING --> CANCELLED
     ASSIGNED --> CANCELLED
+    CANCELLED --> SEARCHING: shop asks for a rider again (same row, D-116)
 ```
+
+Every delivery status change also writes a permanent `delivery_events` row (D-116).
 
 `SHOP_DELIVERY` fulfilment skips SEARCHING/ASSIGNED; the shop owner acts as the courier
 in their app (same OTP handover, so COD and commission are still recorded).
