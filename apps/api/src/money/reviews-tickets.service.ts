@@ -500,7 +500,7 @@ export class ReviewsTicketsService {
 
 	/** Staff can hide an unfair or abusive review (never deleted). */
 	async hideReview(admin: AuthAdmin, reviewId: string, hidden: boolean) {
-		// Staff limited to districts only reach reviews of orders there (F-03).
+		// Staff limited to districts only reach reviews of orders there (T-03).
 		const r = await this.prisma.review.findFirst({
 			where: {
 				id: reviewId,
