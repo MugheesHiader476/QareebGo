@@ -1,6 +1,8 @@
 /**
  * Delivery (rider job) status rules (docs/plan/08-orders-and-delivery.md §2).
  * Shop self-delivery skips SEARCHING/ASSIGNED and does not use this machine's rider steps.
+ * An order has one delivery row: when the shop asks for a rider again after cancelling the search,
+ * that row goes CANCELLED → SEARCHING (D-116), so CANCELLED is not terminal here.
  */
 import { DeliveryStatus } from '../enums';
 import { defineMachine } from './machine';
@@ -9,7 +11,7 @@ export const deliveryMachine = defineMachine<DeliveryStatus>({
 	name: 'delivery',
 	states: DeliveryStatus.values,
 	initial: 'SEARCHING',
-	terminal: ['DELIVERED', 'RETURNED', 'CANCELLED'],
+	terminal: ['DELIVERED', 'RETURNED'],
 	transitions: [
 		{
 			from: 'SEARCHING',
@@ -22,6 +24,12 @@ export const deliveryMachine = defineMachine<DeliveryStatus>({
 			to: 'NO_RIDER_FOUND',
 			actors: ['SYSTEM'],
 			description: 'All offer waves ended without an accept',
+		},
+		{
+			from: 'CANCELLED',
+			to: 'SEARCHING',
+			actors: ['SHOP'],
+			description: 'Shop asks for a rider again after the search was cancelled (same delivery row)',
 		},
 		{
 			from: 'NO_RIDER_FOUND',

@@ -459,6 +459,19 @@ export const adminDeliveryView = z.object({
 	trail: z.array(riderLocationView),
 	canAssign: z.boolean(),
 	canRedispatch: z.boolean(),
+	/** Every status change of this job, oldest first — permanent (D-112, D-116). */
+	history: z.array(
+		z.object({
+			from: DeliveryStatus.schema.nullable(),
+			to: DeliveryStatus.schema,
+			actor: z.string(),
+			/** Rider on the job after the change, and before it (who accepted, dropped, failed…). */
+			riderName: z.string().nullable(),
+			previousRiderName: z.string().nullable(),
+			reason: z.string().nullable(),
+			at: z.iso.datetime(),
+		}),
+	),
 });
 export type AdminDeliveryView = z.infer<typeof adminDeliveryView>;
 

@@ -104,6 +104,14 @@ describe('delivery status rules', () => {
 		expect(deliveryMachine.can('AT_DROP', 'SEARCHING', 'SYSTEM')).toBe(false);
 	});
 
+	it('the shop may ask again after cancelling the search; nobody else revives a cancelled job (D-116)', () => {
+		expect(deliveryMachine.can('CANCELLED', 'SEARCHING', 'SHOP')).toBe(true);
+		for (const actor of ['RIDER', 'ADMIN', 'SYSTEM', 'BUYER'] as const)
+			expect(deliveryMachine.can('CANCELLED', 'SEARCHING', actor)).toBe(false);
+		expect(deliveryMachine.next('CANCELLED', 'SHOP')).toEqual(['SEARCHING']);
+		expect(deliveryMachine.isTerminal('CANCELLED')).toBe(false);
+	});
+
 	it('failed delivery returns to the shop', () => {
 		expect(deliveryMachine.can('AT_DROP', 'FAILED', 'RIDER')).toBe(true);
 		expect(deliveryMachine.can('FAILED', 'RETURNING', 'RIDER')).toBe(true);
